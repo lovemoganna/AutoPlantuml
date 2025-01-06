@@ -1,0 +1,7 @@
+{"level": 1, "background_color": "Azure", "size": "24", "is_bold": true, "text": "输出规范"}
+{"level": 2, "size": "18", "text_color": "Indigo", "is_bold": true, "text": "数据格式"}
+{"level": 2, "size": "18", "text_color": "Indigo", "is_bold": true, "text": "代码规范"}
+{"level": 2, "size": "18", "text_color": "Indigo", "is_bold": true, "text": "文档要求"}
+{"level": 2, "size": "18", "text_color": "Indigo", "is_bold": true, "text": "质量检查标准"}
+{"level": 2, "size": "18", "text_color": "Indigo", "is_bold": true, "text": "性能要求"}
+{"level": 2, "size": "18", "text_color": "Indigo", "is_bold": true, "text": "安全准则"}

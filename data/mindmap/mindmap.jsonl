@@ -1,0 +1,41 @@
+{"level": 1, "background_color": "Crimson", "size": "18", "text": "联系方式"}
+{"level": 2, "is_bold": true, "text": "正常联系方式"}
+{"text": "==定义=="}
+{"text": "个人或机构为了"}
+{"text": "便于与他人或公众"}
+{"text": "进行交流和沟通，"}
+{"text": "提供的各种可以"}
+{"text": "直接联系"}
+{"text": "到自己的方式。"}
+{"text": ";"}
+{"level": 3, "text": "线上联系方式"}
+{"level": 4, "has_line": true, "text": "电子邮箱"}
+{"level": 4, "has_line": true, "text": "IM帐号"}
+{"level": 4, "has_line": true, "text": "网址链接"}
+{"level": 4, "has_line": true, "text": "二维码"}
+{"level": 3, "text": "线下联系方式"}
+{"level": 4, "has_line": true, "text": "手机号码"}
+{"level": 4, "has_line": true, "text": "地址"}
+{"text": "left side"}
+{"level": 2, "is_bold": true, "text": "变体联系方式"}
+{"text": "==定义=="}
+{"text": "个人或组织为了"}
+{"text": "特定目的，"}
+{"text": "采用同音、同形、乱序"}
+{"text": "等非常规拼写方式，"}
+{"text": "以提供各种可以"}
+{"text": "间接联系"}
+{"text": "到自己的方法。"}
+{"text": ";"}
+{"level": 3, "text": "线上变体联系方式"}
+{"level": 4, "has_line": true, "text": "变体电子邮箱"}
+{"level": 4, "has_line": true, "text": "变体IM帐号"}
+{"level": 4, "has_line": true, "text": "变体网址链接"}
+{"level": 3, "text": "线下变体联系方式"}
+{"level": 4, "has_line": true, "text": "变体手机号码"}
+{"level": 4, "has_line": true, "text": "变体地址"}
+{"text": "header"}
+{"text": "定义：联系方式是指用于与个人或组织进行沟通、交流或联络的信息，通常包括线上联系方式（电子邮箱地址、IM帐号、网址、二维码）与线下联系方式（电话号码、地址）。"}
+{"text": "endheader"}
+{"text": "' *** Raspmbc => OSMC"}
+{"text": "' *** Raspyfi => Volumio"}

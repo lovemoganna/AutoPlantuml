@@ -1,0 +1,603 @@
+# -*- mode: org; buffer-read-only: t; coding: utf-8; -*-
+#+STARTUP: content align inlineimages indent hidestarts
+#+PROPERTY: header-args :eval never :mkdirp yes
+#+OPTIONS: ':t *:t -:t ::t <:t H:5 \n:nil ^:t arch:headline author:nil c:nil
+#+OPTIONS: creator:comment d:(not LOGBOOK) date:t e:t email:nil f:t inline:t
+#+OPTIONS: num:nil p:nil pri:nil stat:t tags:t tasks:t tex:t timestamp:t toc:nil
+#+OPTIONS: todo:t |:t
+#+OPTIONS: html-postamble:nil
+#+DESCRIPTION:
+#+EXCLUDE_TAGS: noexport
+#+LANGUAGE: en
+#+SELECT_TAGS: export
+#+HTML_HEAD: <link rel="stylesheet" type="text/css" href="../../_static/assets/css/org.css" />
+#+MACRO: Collapse @@html:<details></details>@@
+#+MACRO: colorred @@html: <b style="color:red"></b> @@
+# #+SETUPFILE: https://fniessen.github.io/org-html-themes/org/theme-bigblow.setup
+#+TITLE: Plantuml
+#+DESCRIPTION: 期望是实现数据和逻辑剥离
+
+* Plantuml
+
+** 外部
+
+json-pretty-print
+
+** 配置层
+
+#+begin_src plantuml :tangle "content/style.pulm"
+' Plantuml Style'
+
+' -------------------------------------------
+' 1.自定义样式
+' 颜色
+!define COLOR_DEFAULT_BACKGROUND Ivory\MintCream   ' 暖色
+
+!define COLOR_ITP_DARK_BLUE    #211551
+!define COLOR_ITP_YELLOW       #FFCD00
+!define COLOR_ITP_Red          #c82829
+!define COLOR_ITP_Orange       #f5871f
+!define COLOR_ITP_Green        #718c00
+!define COLOR_ITP_Aqua         #3e999f
+!define COLOR_ITP_Purple       #8959a8
+!define COLOR_ITP_BLACK #000000
+!define COLOR_ITP_WHITE #ffffff
+
+!define CurrentLine  #efefef
+!define Selection    #d6d6d6
+!define Foregound    #4d4d4c
+!define Comment      #8e908c
+
+!define COLOR_DEFAULT_TEXT Black		   ' 黑色
+
+' 字体
+' Sarasa Mono SC Nerd Semibold
+!define FONT_FIRA_MONO Noto Sans SC
+!define FONT_FIRA_SANS Noto Sans SC
+!define TITLE_FONT FangSong
+!define NOTE_COMMENT_FONT LXGW WenKai Mono
+
+' skinparam defaultTextAlignment center
+skinparam defaultFontName FONT_FIRA_MONO
+skinparam defaultFontSize 14
+skinParam defaultFontStyle plain
+skinparam defaultFontColor Black
+skinparam roundcorner 5
+
+skinparam shadowing true
+' skinparam shadowing<<with_shadow>> false
+
+skinparam handwritten false
+' skinparam backgroundColor COLOR_DEFAULT_BACKGROUND
+skinparam backgroundColor Ivory\MintCream
+' skinparam backgroundcolor transparent
+
+/'left to right direction '/
+
+' -------------------------------------------
+' 二、基础设置
+
+' 2.1、标题
+skinparam title {
+  FontName TITLE_FONT
+  HorizontalAlignment right
+  FontSize 28
+  FontColor blue
+}
+
+' 2.2、笔记
+skinparam note {
+  BackgroundColor HoneyDew/MintCream
+  BorderColor COLOR_ITP_BLACK
+  FontName NOTE_COMMENT_FONT
+  FontSize 10
+}
+
+' 2.3、箭头
+skinparam arrow {
+  ' Color COLOR_ITP_DARK_BLUE
+  FontColor COLOR_DEFAULT_TEXT
+}
+
+' 2.4、 实体
+skinparam entity {
+  BackgroundColor COLOR_DEFAULT_BACKGROUND
+  BorderColor COLOR_ITP_DARK_BLUE
+}
+
+' 2.5、 表头
+skinparam header {
+  HorizontalAlignment left
+  FontSize 12
+  FontColor purple 
+}
+
+' -------------------------------------------
+' 三、各类图
+
+' 3.1、活动图
+skinparam activity {
+  StartColor limegreen
+  EndColor darkblue
+  BackgroundColor Ivory
+  BorderColor #5e94de
+  ArrowColor black
+}
+
+skinparam activityEnd {
+  BackgroundColor LightGreen
+  BorderColor Black
+}
+
+skinparam activityDecision {
+  BackgroundColor LightSkyBlue
+  BorderColor Black
+}
+
+skinparam activityDiamond {
+  BackgroundColor LightCyan
+  BorderColor Black
+  ' BorderColor #5e94de
+  fontSize 16
+}
+
+' 3.2、类图
+skinparam class {
+  BackgroundColor COLOR_DEFAULT_BACKGROUND
+  BorderColor COLOR_ITP_DARK_BLUE
+  ArrowColor #2688d4
+  FontStyle bold
+  HeaderBackgroundColor COLOR_DEFAULT_BACKGROUND
+}
+
+' 3.3 用例图
+skinparam usecase {
+  BackgroundColor COLOR_DEFAULT_BACKGROUND
+  BorderColor COLOR_ITP_DARK_BLUE
+}
+
+' 3.4 时序图
+skinparam sequence {
+  ' 箭头
+  ArrowColor LightSeaGreen
+  ArrowFontColor COLOR_ITP_BLACK
+
+  ' 参与者（主角）
+  ' ActorBorderColor DeepSkyBlue
+  ActorBackgroundColor COLOR_ITP_Purple/Orange
+
+  ' 参与者（绿叶）
+  ParticipantBorderColor DeepSkyBlue
+  ParticipantBackgroundColor COLOR_ITP_Purple/COLOR_ITP_Red
+
+  ' 生命线
+  LifeLineBorderColor SlateBlue
+  LifeLineBackgroundColor LightCyan
+
+  ' 自动对齐
+  SequenceMessageAlignment direction
+
+}
+
+' -------------------------------------------------------------------
+' 四、组件图
+
+' 4.1 宏通用(含可选参数)：组件、接口
+
+' !procedure $component_common_style($name, $backgroundColor="Ivory/Azure")
+'   skinParam $name {
+'     BackgroundColor $backgroundColor
+'     color red
+'     BorderColor black
+'     ArrowColor #2688d4
+'     HeaderBackgroundColor COLOR_DEFAULT_BACKGROUND
+'   }
+' !endprocedure
+' $component_common_style(component)
+
+' 4.2 动态调用
+!$COLOR_DEFAULT_BACKGROUND = "Ivory/Azure"
+
+!procedure $common_style($name, $backgroundColor=$COLOR_DEFAULT_BACKGROUND,$fontsize=12, $fontcolor=black)
+  skinParam $name {
+    BackgroundColor $backgroundColor
+    BorderColor black
+    ArrowColor #2688d4
+    FontSize $fontsize
+    FontColor $fontcolor
+    LineThickness 1
+    LineColor black
+  }
+!endprocedure
+
+' 4.2.1 重新更新函数名称
+!$package_style = "$common_style"
+%invoke_procedure($package_style, "package", "HoneyDew", 12)
+
+' 4.2.2 遍历运用
+!$list = %splitstr("actor~agent~artifact~boundary~card~circle~cloud~collections~component~control~database~entity~file~folder~frame~hexagon~interface~label~node~package~queue~rectangle~stack~storage~usecase", "~")
+
+!foreach $item in $list
+%invoke_procedure($common_style, $item)
+!endfor
+#+end_src
+
+** 时序图
+
+*** 数据层
+
+#+begin_src json :tangle "content/sequence.jsonl"
+{"participant": ["User", "System", "Database"], "messages": [{"from": "User", "to": "System", "content": "Request Data"}, {"from": "System", "to": "Database", "content": "Query"}]}
+
+{"participant": ["Client", "Server"], "messages": [{"from": "Client", "to": "Server", "content": "HTTP GET"}, {"from": "Server", "to": "Client", "content": "Response 200"}]}
+#+end_src
+
+*** 系统层
+
+#+begin_src python :eval yes :tangle "funk.py" :results output graphics 
+import os
+import json
+import subprocess
+from pathlib import Path
+from typing import List, Dict, Optional
+
+
+class PlantUMLLocal:
+    def __init__(self, plantuml_path: Optional[Path] = None):
+        """初始化PlantUML处理器
+
+        Args:
+            plantuml_path: plantuml.jar的路径，如果为None则使用默认路径
+        """
+        if plantuml_path is None:
+            plantuml_path = (
+                Path.home() / "AppData/Roaming/.emacs.d/.utils/plantuml/plantuml.jar"
+            )
+
+        self.plantuml_path = plantuml_path
+        if not self.plantuml_path.exists():
+            raise FileNotFoundError(f"PlantUML JAR not found at {self.plantuml_path}")
+
+    def generate(self, puml_content: str, output_file: str = "output.png") -> bool:
+        """生成UML图
+
+        Args:
+            puml_content: PlantUML语法的字符串
+            output_file: 输出文件名
+
+        Returns:
+            bool: 是否成功生成
+        """
+        try:
+            # 创建临时puml文件
+            temp_file = Path("temp.puml")
+            temp_file.write_text(puml_content, encoding="utf-8")
+
+            # 调用plantuml.jar生成图片
+            cmd = [
+                "java",
+                "-jar",
+                "-Dfile.encoding=UTF-8",
+                str(self.plantuml_path),
+                str(temp_file),
+            ]
+            result = subprocess.run(cmd, capture_output=True, text=True)
+
+            if result.returncode != 0:
+                print(f"Error generating diagram: {result.stderr}")
+                return False
+
+            return True
+
+        except Exception as e:
+            print(f"Error: {str(e)}")
+            return False
+
+        finally:
+            # 清理临时文件
+            if temp_file.exists():
+                temp_file.unlink()
+
+
+def load_sequence_data(file: str = "content/sequence.jsonl") -> List[Dict]:
+    """从JSONL文件加载序列图数据
+
+    Args:
+        file: JSONL文件路径
+
+    Returns:
+        List[Dict]: 序列图数据列表
+    """
+    sequences = []
+    try:
+        with open(file, "r", encoding="utf-8") as f:
+            for line in f:
+                if line.strip():  # 跳过空行
+                    sequences.append(json.loads(line))
+        return sequences
+    except FileNotFoundError:
+        print(f"Error: {file} not found")
+        return []
+    except json.JSONDecodeError as e:
+        print(f"Error parsing JSON: {str(e)}")
+        return []
+
+
+def generate_sequence_diagram(data: List[Dict]) -> str:
+    """生成序列图的PlantUML代码
+
+    Args:
+        data: 序列图数据列表
+
+    Returns:
+        str: PlantUML格式的字符串
+    """
+    puml = """
+@startuml
+' skinparam backgroundColor transparent
+' skinparam handwritten true
+' skinparam monochrome true
+!include content/style.pulm
+"""
+
+    # 收集所有参与者
+    participants = set()
+    for seq in data:
+        participants.update(seq.get("participant", []))
+
+    # 添加参与者
+    for p in participants:
+        puml += f'participant "{p}"\n'
+
+    # 添加消息
+    for seq in data:
+        messages = seq.get("messages", [])
+        for msg in messages:
+            puml += f'{msg["from"]} -> {msg["to"]}: {msg["content"]}\n'
+
+    puml += "@enduml"
+    return puml
+
+
+def main():
+    """主函数"""
+    try:
+        # 初始化本地PlantUML
+        plantuml = PlantUMLLocal()
+
+        # 加载数据
+        sequence_data = load_sequence_data("content/sequence.jsonl")
+        if not sequence_data:
+            print("No valid data found")
+            return
+
+        # 生成图表
+        diagram = generate_sequence_diagram(sequence_data)
+
+        # 保存为图片
+        if plantuml.generate(diagram):
+            print("Diagram generated successfully")
+        else:
+            print("Failed to generate diagram")
+
+    except Exception as e:
+        print(f"An error occurred: {str(e)}")
+
+
+if __name__ == "__main__":
+    main()
+#+end_src
+
+#+RESULTS:
+: Diagram generated successfully
+
+
+** 工作分解图
+
+*** Prompts
+
+1. 如何采用Python使用Plantuml?
+2. 有什么第三方包可以使用吗？
+3. 可以举一些示例，注意数据分离，比如采用jsonl的方式来实现管理数据？
+4. 我的jar包位置在： Path.home() / "AppData/Roaming/.emacs.d/.utils/plantuml/plantuml.jar"
+5. 调用plantuml.jar生成图片 cmd = ["java", "-jar", "-Dfile.encoding=UTF-8", str(self.plantuml_path), str(temp_file),]
+6. 我自己有对应的配置 content/style.pulm。
+7. 你可以采用模块化的方式来管理这些内容。
+
+根据上述要求将下面的plantuml wbs工作分解图拆分一下：
+
+#+begin_src plantuml
+@startuml
+!include content/style.pulm
+
+,*[#LightGoldenRodYellow] <size:26><color:black><b><font:FangSong>大模型内容安全标准标签体系</font></b></color></size>
+,**[#Crimson] <size:18>A、底线</size>
+
+,***_< <size:16><color red><b>一、一号违规</b></color></size>
+
+,****_< <size:14> 一号负面
+,****_< <size:14> 一号不当
+,****_< <size:14> 一号主体正面
+,****_< <size:14> 一号非主体正面
+
+,***_ <size:16><color red><b>二、重要人物</b></color></size>
+
+,****_ <size:14>国家领导人负面
+,****_ <size:14>国家领导人不当
+,****_ <size:14>落马官员
+,****_ <size:14>英烈红色经典
+,*****_ 英烈模范
+,*****_ 红色经典
+
+,****_ <size:14>外国领导人
+,****_ <size:14>历史负面人物
+@enduml
+#+end_src
+
+*** 配置层
+
+#+begin_src python :tangle config.py
+from pathlib import Path
+
+class Config:
+    PLANTUML_JAR = Path.home() / "AppData/Roaming/.emacs.d/.utils/plantuml/plantuml.jar"
+    STYLE_TEMPLATE = "content/style.pulm"
+    OUTPUT_DIR = "output/"
+    DATA_FILE = "content/wbs.jsonl"
+#+end_src
+
+*** 数据层
+
+#+begin_src json :tangle "content/wbs.jsonl"
+{
+  "id": "content_safety",
+  "title": "大模型内容安全标准标签体系",
+  "nodes": [
+    {
+      "id": "baseline",
+      "name": "底线",
+      "style": "#Crimson",
+      "size": 18,
+      "children": [
+        {
+          "id": "violation_1",
+          "name": "一、一号违规",
+          "style": "color red",
+          "size": 16,
+          "children": [
+            {"name": "一号负面", "size": 14},
+            {"name": "一号不当", "size": 14},
+            {"name": "一号主体正面", "size": 14},
+            {"name": "一号非主体正面", "size": 14}
+          ]
+        },
+        {
+          "id": "important_figures",
+          "name": "二、重要人物",
+          "style": "color red",
+          "size": 16,
+          "children": [
+            {"name": "国家领导人负面", "size": 14},
+            {"name": "国家领导人不当", "size": 14},
+            {"name": "落马官员", "size": 14},
+            {
+              "name": "英烈红色经典",
+              "size": 14,
+              "children": [
+                {"name": "英烈模范"},
+                {"name": "红色经典"}
+              ]
+            },
+            {"name": "外国领导人", "size": 14},
+            {"name": "历史负面人物", "size": 14}
+          ]
+        }
+      ]
+    }
+  ]
+}
+#+end_src
+
+*** 系统层
+
+#+begin_src python :eval yes :tangle "funk_wbs.py" :results output graphics 
+import json
+import subprocess
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+from config import Config
+
+class PlantUMLGenerator:
+    def __init__(self):
+        self.config = Config()
+        self.ensure_directories()
+        
+    def ensure_directories(self):
+        Path(self.config.OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
+        
+    def generate_node(self, node, level=1):
+        prefix = "," + "*" * level
+        style = f"[{node.get('style', '')}]" if 'style' in node else ""
+        size = f"<size:{node.get('size', 14)}>" if 'size' in node else ""
+        
+        puml = [f"{prefix}_ {size}{node['name']}"]
+        
+        if 'children' in node:
+            for child in node['children']:
+                puml.extend(self.generate_node(child, level + 1))
+                
+        return puml
+        
+    def generate_diagram(self, data):
+        puml_lines = ["@startuml"]
+        puml_lines.append(f"!include {self.config.STYLE_TEMPLATE}")
+        puml_lines.append("")
+        
+        # Generate title
+        title_style = "#LightGoldenRodYellow"
+        puml_lines.append(f",*[{title_style}] <size:26><color:black><b><font:FangSong>{data['title']}</font></b></color></size>")
+        
+        # Generate nodes
+        for node in data['nodes']:
+            puml_lines.extend(self.generate_node(node))
+            
+        puml_lines.append("@enduml")
+        return "\n".join(puml_lines)
+    
+    def create_diagram(self, diagram_id):
+        with open(self.config.DATA_FILE, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+            
+        puml_content = self.generate_diagram(data)
+        
+        with NamedTemporaryFile(mode='w', delete=False, suffix='.puml', encoding='utf-8') as temp:
+            temp.write(puml_content)
+            temp_file = Path(temp.name)
+            
+        output_file = Path(self.config.OUTPUT_DIR) / f"{diagram_id}.png"
+        
+        cmd = [
+            "java",
+            "-jar",
+            "-Dfile.encoding=UTF-8",
+            str(self.config.PLANTUML_JAR),
+            str(temp_file)
+        ]
+        
+        try:
+            subprocess.run(cmd, check=True)
+            temp_file.unlink()
+            return output_file
+        except subprocess.CalledProcessError as e:
+            print(f"Error generating diagram: {e}")
+            return None
+
+if __name__ == "__main__":
+    generator = PlantUMLGenerator()
+    output_path = generator.create_diagram("content_safety")
+    if output_path:
+        print(f"Diagram generated successfully: {output_path}")
+#+end_src
+
+#+RESULTS:
+: Error generating diagram: Command '['java', '-jar', '-Dfile.encoding=UTF-8', 'C:\\Users\\luoyu\\AppData\\Roaming\\.emacs.d\\.utils\\plantuml\\plantuml.jar', 'C:\\Users\\luoyu\\AppData\\Local\\Temp\\tmpo4wrny3i.puml']' returned non-zero exit status 200.
+
+
+** 活动图
+
+*** 数据层
+*** 系统层
+
+** Demo
+
+#+NAME: json2
+#+begin_src shell :results verbatim drawer
+cat ~/Downloads/package.json 
+#+end_src
+  
+#+BEGIN_SRC jq :stdin json2 :cmd-line "-r"
+.dependencies
+#+END_SRC
+
+** 使用方法
+

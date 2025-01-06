@@ -1,0 +1,31 @@
+title 用户登录流程
+
+actor User
+participant "Frontend" as FE
+participant "Backend" as BE
+database "Database" as DB
+
+User -> FE: 输入用户名和密码
+activate FE
+
+FE -> BE: POST /api/login
+activate BE
+
+BE -> DB: 查询用户信息
+activate DB
+DB --> BE: 返回用户数据
+deactivate DB
+
+BE -> BE: 验证密码
+BE --> FE: 返回登录结果
+deactivate BE
+
+alt 登录成功
+    FE -> FE: 保存 token
+    FE --> User: 显示成功消息
+    FE -> FE: 跳转到首页
+else 登录失败
+    FE --> User: 显示错误消息
+end
+
+deactivate FE

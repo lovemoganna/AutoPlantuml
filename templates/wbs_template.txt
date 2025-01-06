@@ -1,0 +1,5 @@
+@startwbs
+!include ${style_file}
+${content}
+
+@endwbs

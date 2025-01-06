@@ -1,0 +1,7 @@
+actor User
+participant "System" as Sys
+
+User -> Sys: 请求数据
+activate Sys
+Sys --> User: 返回数据
+deactivate Sys

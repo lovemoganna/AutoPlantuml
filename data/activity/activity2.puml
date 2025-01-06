@@ -1,0 +1,17 @@
+TITLE AI提示词工程设计流程
+
+"最佳实践" -r->[经验总结] "1. 需求分析" as requirement_analysis
+"用户反馈" -u->[场景需求] "1. 需求分析" as requirement_analysis
+"现有模板" -u->[参考借鉴] "1. 需求分析" as requirement_analysis
+"问题案例" -->[优化方向] "1. 需求分析" as requirement_analysis
+"领域专家建议" -->[专业指导] "1. 需求分析" as requirement_analysis
+
+requirement_analysis -r->[输入] "2. 提示词设计师" as prompt_engineer
+
+prompt_engineer -d->[设计] "3. 提示词要素提取" as prompt_elements_extraction
+note right
+1. 设计师构建基础框架。
+2. 迭代优化并补充细节要素。
+end note
+
+prompt_elements_extraction -d-> "4. 建立提示词模板库"

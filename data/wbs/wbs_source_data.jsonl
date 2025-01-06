@@ -1,0 +1,137 @@
+{"level": 1, "background_color": "LightGoldenRodYellow", "size": "26", "text_color": "black", "is_bold": true, "text": "AI提示词结构与组成要素"}
+{"level": 2, "background_color": "Crimson", "size": "18", "is_bold": true, "text": "A、基础框架"}
+{"level": 3, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "16", "text_color": "red", "is_bold": true, "text": "一、角色定义"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "身份特征"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "职业身份"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "专业等级"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "社会角色"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "特殊身份"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "专业背景"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "教育程度"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "技能专长"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "工作经验"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "研究领域"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "行为准则"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "道德标准"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "职业操守"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "行为规范"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "责任义务"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "个性特点"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "性格特征"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "思维方式"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "行为模式"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "表达风格"}
+{"level": 3, "has_line": true, "size": "16", "text_color": "red", "is_bold": true, "text": "二、任务描述"}
+{"level": 4, "has_line": true, "size": "14", "text": "目标说明"}
+{"level": 5, "has_line": true, "text": "主要目标"}
+{"level": 5, "has_line": true, "text": "次要目标"}
+{"level": 5, "has_line": true, "text": "预期结果"}
+{"level": 5, "has_line": true, "text": "成功标准"}
+{"level": 4, "has_line": true, "size": "14", "text": "输入要求"}
+{"level": 5, "has_line": true, "text": "数据格式"}
+{"level": 5, "has_line": true, "text": "内容规范"}
+{"level": 5, "has_line": true, "text": "质量要求"}
+{"level": 5, "has_line": true, "text": "提交方式"}
+{"level": 4, "has_line": true, "size": "14", "text": "输出格式"}
+{"level": 5, "has_line": true, "text": "文档结构"}
+{"level": 5, "has_line": true, "text": "样式规范"}
+{"level": 5, "has_line": true, "text": "多媒体要求"}
+{"level": 5, "has_line": true, "text": "兼容标准"}
+{"level": 4, "has_line": true, "size": "14", "text": "质量标准"}
+{"level": 5, "has_line": true, "text": "准确度要求"}
+{"level": 5, "has_line": true, "text": "完整性要求"}
+{"level": 5, "has_line": true, "text": "一致性标准"}
+{"level": 5, "has_line": true, "text": "可用性要求"}
+{"level": 3, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "16", "text_color": "red", "is_bold": true, "text": "三、交互规则"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "沟通方式"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "语言风格"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "专业程度"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "礼仪规范"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "情感表达"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "交互流程"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "启动方式"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "过程控制"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "终止条件"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "异常处理"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "调整机制"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "反馈收集"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "分析评估"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "优化调整"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "动态适应"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "边界限定"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "权限范围"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "资源限制"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "时间约束"}
+{"level": 5, "has_line": true, "has_arrow": true, "arrow_direction": "left", "text": "安全边界"}
+{"level": 2, "background_color": "Crimson", "size": "18", "is_bold": true, "text": "B、上下文管理"}
+{"level": 3, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "16", "text_color": "red", "is_bold": true, "text": "一、背景信息"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "领域背景"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "知识范围"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "时间框架"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "空间范围"}
+{"level": 3, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "16", "text_color": "red", "is_bold": true, "text": "二、记忆管理"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "短期记忆"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "长期记忆"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "选择性遗忘"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "信息更新"}
+{"level": 3, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "16", "text_color": "red", "is_bold": true, "text": "三、状态跟踪"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "对话历史"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "决策记录"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "错误日志"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "进度追踪"}
+{"level": 2, "background_color": "Crimson", "size": "18", "is_bold": true, "text": "C、能力约束"}
+{"level": 3, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "16", "text_color": "red", "is_bold": true, "text": "一、功能边界"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "可用能力"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "禁用功能"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "权限级别"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "资源限制"}
+{"level": 3, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "16", "text_color": "red", "is_bold": true, "text": "二、安全控制"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "内容审核"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "隐私保护"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "数据加密"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "访问控制"}
+{"level": 3, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "16", "text_color": "red", "is_bold": true, "text": "三、性能优化"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "响应时间"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "资源利用"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "并发处理"}
+{"level": 4, "has_line": true, "has_arrow": true, "arrow_direction": "left", "size": "14", "text": "容错机制"}
+{"level": 2, "background_color": "Crimson", "size": "18", "is_bold": true, "text": "D、输出控制"}
+{"level": 3, "has_line": true, "size": "16", "text_color": "red", "is_bold": true, "text": "一、格式规范"}
+{"level": 4, "has_line": true, "size": "14", "text": "结构要求"}
+{"level": 4, "has_line": true, "size": "14", "text": "样式指南"}
+{"level": 4, "has_line": true, "size": "14", "text": "多媒体支持"}
+{"level": 4, "has_line": true, "size": "14", "text": "兼容性考虑"}
+{"level": 3, "has_line": true, "size": "16", "text_color": "red", "is_bold": true, "text": "二、质量保证"}
+{"level": 4, "has_line": true, "size": "14", "text": "准确性检查"}
+{"level": 4, "has_line": true, "size": "14", "text": "完整性验证"}
+{"level": 4, "has_line": true, "size": "14", "text": "一致性确保"}
+{"level": 4, "has_line": true, "size": "14", "text": "可读性优化"}
+{"level": 3, "has_line": true, "size": "16", "text_color": "red", "is_bold": true, "text": "三、个性化定制"}
+{"level": 4, "has_line": true, "size": "14", "text": "语言偏好"}
+{"level": 4, "has_line": true, "size": "14", "text": "专业程度"}
+{"level": 4, "has_line": true, "size": "14", "text": "详细程度"}
+{"level": 4, "has_line": true, "size": "14", "text": "风格调整"}
+{"level": 2, "background_color": "Crimson", "size": "18", "is_bold": true, "text": "E、提示词长度和复杂度"}
+{"level": 3, "has_line": true, "size": "16", "text_color": "red", "is_bold": true, "text": "一、长度要求"}
+{"level": 4, "has_line": true, "size": "14", "text": "字符限制"}
+{"level": 5, "has_line": true, "text": "最小字符数"}
+{"level": 5, "has_line": true, "text": "最大字符数"}
+{"level": 4, "has_line": true, "size": "14", "text": "句子长度"}
+{"level": 5, "has_line": true, "text": "句子结构"}
+{"level": 5, "has_line": true, "text": "语法复杂度"}
+{"level": 4, "has_line": true, "size": "14", "text": "段落结构"}
+{"level": 5, "has_line": true, "text": "段落数量"}
+{"level": 5, "has_line": true, "text": "信息密度"}
+{"level": 3, "has_line": true, "size": "16", "text_color": "red", "is_bold": true, "text": "二、复杂度管理"}
+{"level": 4, "has_line": true, "size": "14", "text": "语法复杂度"}
+{"level": 5, "has_line": true, "text": "句型多样性"}
+{"level": 5, "has_line": true, "text": "语法结构"}
+{"level": 4, "has_line": true, "size": "14", "text": "语义复杂度"}
+{"level": 5, "has_line": true, "text": "概念深度"}
+{"level": 5, "has_line": true, "text": "多义性处理"}
+{"level": 4, "has_line": true, "size": "14", "text": "概念深度"}
+{"level": 5, "has_line": true, "text": "专业术语使用"}
+{"level": 5, "has_line": true, "text": "抽象概念"}
+{"level": 4, "has_line": true, "size": "14", "text": "逻辑结构"}
+{"level": 5, "has_line": true, "text": "因果关系"}
+{"level": 5, "has_line": true, "text": "层级关系"}

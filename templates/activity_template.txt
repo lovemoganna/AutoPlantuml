@@ -1,0 +1,8 @@
+@startuml
+!include ${style_file}
+
+${title}
+
+${content}
+
+@enduml 

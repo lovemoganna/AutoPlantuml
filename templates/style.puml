@@ -1,0 +1,189 @@
+!define COLOR_DEFAULT_BACKGROUND Ivory\MintCream   ' 暖色
+
+!define COLOR_ITP_DARK_BLUE    #211551
+!define COLOR_ITP_YELLOW       #FFCD00
+!define COLOR_ITP_Red          #c82829
+!define COLOR_ITP_Orange       #f5871f
+!define COLOR_ITP_Green        #718c00
+!define COLOR_ITP_Aqua         #3e999f
+!define COLOR_ITP_Purple       #8959a8
+!define COLOR_ITP_BLACK #000000
+!define COLOR_ITP_WHITE #ffffff
+
+!define CurrentLine  #efefef
+!define Selection    #d6d6d6
+!define Foregound    #4d4d4c
+!define Comment      #8e908c
+
+!define COLOR_DEFAULT_TEXT Black		   ' 黑色
+
+' 字体
+' Sarasa Mono SC Nerd Semibold
+!define FONT_FIRA_MONO Noto Sans SC
+!define FONT_FIRA_SANS Noto Sans SC
+!define TITLE_FONT FangSong
+!define NOTE_COMMENT_FONT LXGW WenKai Mono
+
+' skinparam defaultTextAlignment center
+skinparam defaultFontName FONT_FIRA_MONO
+skinparam defaultFontSize 14
+skinParam defaultFontStyle plain
+skinparam defaultFontColor Black
+skinparam roundcorner 5
+
+skinparam shadowing true
+' skinparam shadowing<<with_shadow>> false
+
+skinparam handwritten false
+' skinparam backgroundColor COLOR_DEFAULT_BACKGROUND
+skinparam backgroundColor Ivory\MintCream
+' skinparam backgroundcolor transparent
+
+/'left to right direction '/
+
+' -------------------------------------------
+' 二、基础设置
+
+' 2.1、标题
+skinparam title {
+  FontName TITLE_FONT
+  HorizontalAlignment right
+  FontSize 28
+  FontColor blue
+}
+
+' 2.2、笔记
+skinparam note {
+  BackgroundColor HoneyDew/MintCream
+  BorderColor COLOR_ITP_BLACK
+  FontName NOTE_COMMENT_FONT
+  FontSize 10
+}
+
+' 2.3、箭头
+skinparam arrow {
+  ' Color COLOR_ITP_DARK_BLUE
+  FontColor COLOR_DEFAULT_TEXT
+}
+
+' 2.4、 实体
+skinparam entity {
+  BackgroundColor COLOR_DEFAULT_BACKGROUND
+  BorderColor COLOR_ITP_DARK_BLUE
+}
+
+' 2.5、 表头
+skinparam header {
+  HorizontalAlignment left
+  FontSize 12
+  FontColor purple 
+}
+
+' -------------------------------------------
+' 三、各类图
+
+' 3.1、活动图
+skinparam activity {
+  StartColor limegreen
+  EndColor darkblue
+  BackgroundColor Ivory
+  BorderColor #5e94de
+  ArrowColor black
+}
+
+skinparam activityEnd {
+  BackgroundColor LightGreen
+  BorderColor Black
+}
+
+skinparam activityDecision {
+  BackgroundColor LightSkyBlue
+  BorderColor Black
+}
+
+skinparam activityDiamond {
+  BackgroundColor LightCyan
+  BorderColor Black
+  ' BorderColor #5e94de
+  fontSize 16
+}
+
+' 3.2、类图
+skinparam class {
+  BackgroundColor COLOR_DEFAULT_BACKGROUND
+  BorderColor COLOR_ITP_DARK_BLUE
+  ArrowColor #2688d4
+  FontStyle bold
+  HeaderBackgroundColor COLOR_DEFAULT_BACKGROUND
+}
+
+' 3.3 用例图
+skinparam usecase {
+  BackgroundColor COLOR_DEFAULT_BACKGROUND
+  BorderColor COLOR_ITP_DARK_BLUE
+}
+
+' 3.4 时序图
+skinparam sequence {
+  ' 箭头
+  ArrowColor LightSeaGreen
+  ArrowFontColor COLOR_ITP_BLACK
+
+  ' 参与者（主角）
+  ' ActorBorderColor DeepSkyBlue
+  ActorBackgroundColor COLOR_ITP_Purple/Orange
+
+  ' 参与者（绿叶）
+  ParticipantBorderColor DeepSkyBlue
+  ParticipantBackgroundColor COLOR_ITP_Purple/COLOR_ITP_Red
+
+  ' 生命线
+  LifeLineBorderColor SlateBlue
+  LifeLineBackgroundColor LightCyan
+
+  ' 自动对齐
+  SequenceMessageAlignment direction
+
+}
+
+' -------------------------------------------------------------------
+' 四、组件图
+
+' 4.1 宏通用(含可选参数)：组件、接口
+
+' !procedure $component_common_style($name, $backgroundColor="Ivory/Azure")
+'   skinParam $name {
+'     BackgroundColor $backgroundColor
+'     color red
+'     BorderColor black
+'     ArrowColor #2688d4
+'     HeaderBackgroundColor COLOR_DEFAULT_BACKGROUND
+'   }
+' !endprocedure
+' $component_common_style(component)
+
+' 4.2 动态调用
+!$COLOR_DEFAULT_BACKGROUND = "Ivory/Azure"
+
+!procedure $common_style($name, $backgroundColor=$COLOR_DEFAULT_BACKGROUND,$fontsize=12, $fontcolor=black)
+  skinParam $name {
+    BackgroundColor $backgroundColor
+    BorderColor black
+    ArrowColor #2688d4
+    FontSize $fontsize
+    FontColor $fontcolor
+    LineThickness 1
+    LineColor black
+  }
+!endprocedure
+
+' 4.2.1 重新更新函数名称
+!$package_style = "$common_style"
+%invoke_procedure($package_style, "package", "HoneyDew", 12)
+
+' 4.2.2 遍历运用
+!$list = %splitstr("actor~agent~artifact~boundary~card~circle~cloud~collections~component~control~database~entity~file~folder~frame~hexagon~interface~label~node~package~queue~rectangle~stack~storage~usecase", "~")
+
+!foreach $item in $list
+%invoke_procedure($common_style, $item)
+!endfor
