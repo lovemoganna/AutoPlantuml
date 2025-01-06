@@ -1,30 +1,24 @@
-import re, textwrap
 import json
 import os
-from pathlib import Path
-import pandas as pd
-import openpyxl
-from openpyxl.styles import PatternFill, Font, Alignment, Border, Side
-from rich.console import Console
-from rich.panel import Panel
-from rich.syntax import Syntax
-from rich.table import Table
-from rich.progress import Progress, SpinnerColumn, TextColumn
-from rich.live import Live
-from rich import print as rprint
-import os
-from typing import List, Dict
-from typing import List, Tuple, Optional
-from pathlib import Path
-from rich.console import Console
-from rich.syntax import Syntax
-from rich.table import Table
-from rich.panel import Panel
-from rich.padding import Padding
-from functools import lru_cache
+import re
 import textwrap
+from functools import lru_cache
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
 
-os.environ["NUMEXPR_MAX_THREADS"] = "16"  # 设置NumExpr使用16核
+import openpyxl
+import pandas as pd
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from rich import print as rprint
+from rich.console import Console
+from rich.live import Live
+from rich.padding import Padding
+from rich.panel import Panel
+from rich.progress import Progress, SpinnerColumn, TextColumn
+from rich.syntax import Syntax
+from rich.table import Table
+
+os.environ["NUMEXPR_MAX_THREADS"] = "18"  # 设置NumExpr使用16核
 
 console = Console()
 

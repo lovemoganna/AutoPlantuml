@@ -1,0 +1,27 @@
+# 基础依赖
+rich            # 用于控制台输出美化和进度显示
+pathlib         # 用于路径处理
+typing-extensions  # 用于类型提示
+
+# 数据处理
+pyyaml          # YAML文件处理
+jsonlines       # JSONL文件处理
+pandas          # 数据处理和Excel导出
+
+# 日志和调试
+loguru          # 日志管理
+
+# 异步支持
+aiofiles        # 异步文件操作
+asyncio         # 异步IO支持
+
+# 测试和开发工具（可选）
+pytest          # 单元测试
+black           # 代码格式化
+flake8          # 代码检查
+mypy            # 类型检查
+
+# 可选依赖
+openpyxl        # Excel文件支持（如果需要Excel导出功能）
+python-dotenv   # 环境变量管理
+tqdm            # 进度条显示（备选方案） 

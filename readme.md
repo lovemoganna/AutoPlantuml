@@ -1,5 +1,60 @@
 # PlantUML Diagram Generator
 
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        .metallic-title {
+            background: linear-gradient(
+                135deg,
+                #c5c5c5 0%,
+                #ffffff 50%,
+                #c5c5c5 100%
+            );
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: #333;
+            font-weight: bold;
+            display: inline-block;
+            position: relative;
+            box-shadow: 
+                inset 0 0 20px rgba(0,0,0,0.2),
+                0 5px 15px rgba(0,0,0,0.3);
+            margin: 10px 0;
+        }
+        .metallic-title::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(
+                45deg,
+                transparent 0%,
+                rgba(255,255,255,0.4) 45%,
+                rgba(255,255,255,0.7) 50%,
+                rgba(255,255,255,0.4) 55%,
+                transparent 100%
+            );
+            animation: metallic 3s infinite linear;
+            background-size: 200% 200%;
+        }
+        @keyframes metallic {
+            0% { background-position: -100% -100%; }
+            100% { background-position: 200% 200%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="metallic-title">由 AI Coding 强力驱动，为特征工程而生。</div>
+</body>
+</html>
+<br>
+
+## 内容简介
+
 一个强大的 PlantUML 图表生成工具，支持多种图表类型，包括思维导图、WBS、序列图和活动图等。本工具采用数据与展示分离的设计理念，使用 JSONL 格式存储图表数据，便于维护和扩展。
 
 ## 功能特点
@@ -9,6 +64,7 @@
   - WBS (Work Breakdown Structure)：工作分解结构图
   - 序列图 (Sequence Diagram)：对象交互时序图
   - 活动图 (Activity Diagram)：流程活动图
+  - JSON图表 (JSON Diagram)：JSON数据可视化
 - 数据格式：
   - 使用 JSONL 格式存储图表数据
   - 支持数据与样式分离
@@ -25,13 +81,14 @@
 
 ## 项目结构
 
-```
+```markdown
 project/
 ├── data/                    # 数据文件目录
 │   ├── mindmap/            # 思维导图数据
 │   ├── wbs/                # WBS 图表数据
 │   ├── sequences/          # 序列图数据
 │   └── activity/           # 活动图数据
+│   └── json/                # JSON 图表数据
 ├── templates/              # 模板文件目录
 │   └── style.puml         # 通用样式模板
 ├── utils/                  # 工具类目录
@@ -40,6 +97,9 @@ project/
 │   ├── sequence_generator.py   # 序列图生成器
 │   ├── activity_generator.py   # 活动图生成器
 │   └── logger.py              # 日志管理
+│   └── puml_to_jsonl.py       # PUML 转换为 JSONL
+│   └── yaml_to_json.py        # YAML 转换为 JSON
+│   └── json_renderer.py       # JSON 渲染器
 ├── output/                # 输出目录
 ├── config/               # 配置文件目录
 │   └── settings.py      # 全局配置
@@ -48,37 +108,26 @@ project/
 
 ## 使用方法
 
-### 1. 思维导图生成
+### 1. 数据篡改
 
-#### JSONL 数据格式
-```jsonl
-{"text": "title 图表标题"}
-{"level": 1, "background_color": "Crimson", "size": "18", "text": "根节点"}
-{"level": 2, "is_bold": true, "text": "子节点1"}
-{"level": 3, "has_line": true, "text": "叶子节点"}
-```
+重点在于修改 data 目录下的 puml 文件，修改 puml 文件中的内容，需要符合 PlantUML 的语法，建议利用少样本学习，快速生成符合要求的 puml 文件。
 
-#### 支持的属性
-- `level`: 节点层级（必需）
-- `text`: 节点文本（必需）
-- `background_color`: 背景颜色
-- `size`: 文本大小
-- `is_bold`: 是否加粗
-- `has_line`: 是否添加下划线
+
 
 ### 2. 命令行使用
 
 生成所有类型的图表：
-```bash
-python main.py
+```makefile
+make all
 ```
 
 仅生成特定类型的图表：
-```bash
-python main.py mindmap  # 生成思维导图
-python main.py wbs      # 生成WBS图
-python main.py sequence # 生成序列图
-python main.py activity # 生成活动图
+```makefile
+make mindmap                # 生成思维导图
+make wbs                    # 生成WBS图
+make sequences              # 生成序列图
+make activity               # 生成活动图
+make json                   # 生成JSON图
 ```
 
 ### 3. 样式定制
@@ -98,6 +147,40 @@ mindmapDiagram {
 }
 </style>
 ```
+
+### 4. 效果预览
+
+#### 4.1 活动图
+
+![简单](./output/all/activity_activity.svg)
+
+![复杂](./output/all/activity2_activity.svg)
+
+#### 4.2 思维导图
+
+![简单](./output/all/mindmap2_mindmap.svg)
+
+![复杂](./output/all/mindmap_mindmap.svg)
+
+#### 4.3 序列图
+
+![简单](./output/all/sequence_sequences.svg)
+
+![复杂1](./output/all/sequence2_sequences.svg)
+
+![复杂2](./output/all/sequence3_sequences.svg)
+
+#### 4.4 WBS 工作分解图
+
+![简单](./output/all/wbs_source_data2_wbs.svg)
+
+![复杂](./output/all/wbs_source_data_wbs.svg)
+
+#### 4.5 JSON 图表
+
+![简单](./output/all/json_complex.svg)
+
+![复杂](./output/all/json_simple.svg)
 
 ## 环境要求
 
