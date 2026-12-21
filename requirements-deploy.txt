@@ -1,0 +1,12 @@
+﻿fastapi
+uvicorn
+pydantic
+pyyaml
+rich
+jsonlines
+pandas
+openpyxl
+loguru
+aiofiles
+typing-extensions
+python-dotenv

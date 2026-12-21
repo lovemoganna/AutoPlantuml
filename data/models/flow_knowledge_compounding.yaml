@@ -1,0 +1,45 @@
+id: km_flow_compounding
+title: "DiagramLoop｜知识资产复利工作流与闭环演进"
+version: "1.0.0"
+diagram_type: "activity"
+theme: "tech_slate"
+
+metadata:
+  source: "DiagramLoop Architecture Whitepaper 2026"
+  unit: "阶段流转"
+  author: "Knowledge Modeling Expert"
+  updated_at: "2026-11-07"
+
+entities:
+  - name: "领域专家"
+    role: "输入事实与核心规则"
+  - name: "架构建模师"
+    role: "语义抽取与实体关系固化"
+  - name: "校验沙箱"
+    role: "PlantUML 语法、安全规则及语义校验"
+
+steps:
+  - type: "action"
+    text: "1. 接收非结构化知识或多源输入"
+    note: "保留不确定实体与未知字段，不得凭空补充假设"
+  - type: "action"
+    text: "2. 实体关系抽取与模式匹配 (Schema Modeling)"
+  - type: "decision"
+    condition: "是否存在核心事实缺失或矛盾"
+    yes: "记录为明确的悬挂未决事项 (Uncertainties)，暂不绘制推测边"
+    no: "固化结构化知识模型 (YAML/JSON)"
+  - type: "action"
+    text: "3. 检索可复用视觉主题与图形宏组件"
+    note: "优先参数化调用，杜绝全图手工复制"
+  - type: "action"
+    text: "4. 执行本地安全沙箱检测与语法检查"
+  - type: "decision"
+    condition: "安全校验与语法检查是否全部通过"
+    yes: "执行本地高保真矢量渲染 (SVG)"
+    no: "中断生成并输出具体错误堆栈"
+  - type: "action"
+    text: "5. 沉淀至资产清单 (Manifest) 并建立语义追溯链"
+
+uncertainties:
+  - "分布式跨库图表引用下的自动重绘依赖图遍历深度尚待基准测试"
+  - "第三方外部语义真实性校验（Ground Truth Audit）目前依赖专家抽检，尚未完全全自动"

@@ -29,31 +29,27 @@ class BaseDiagramGenerator:
             
     def _setup_logging(self):
         """设置日志系统"""
-        logging.basicConfig(
-            level=logging.INFO,
-            format="%(asctime)s - %(levelname)s - %(message)s"
-        )
         self.logger = logging.getLogger(self.__class__.__name__)
         
     def read_jsonl(self, file_path: Union[str, Path]) -> Union[Dict, List[Dict]]:
         """读取 JSONL 文件"""
-        self.logger.info(f"Reading JSONL file: {file_path}")
+        self.logger.debug(f"Reading JSONL file: {file_path}")
         try:
             with open(file_path, "r", encoding="utf-8") as f:
                 content = f.read().strip()
-                self.logger.info(f"JSONL content: {content}")
+                self.logger.debug(f"JSONL content: {content}")
                 if not content:
-                    self.logger.warning("Empty JSONL file")
+                    self.logger.warning(f"Empty JSONL file: {file_path}")
                     return []
                 # 尝试作为单个 JSON 对象解析
                 try:
                     data = json.loads(content)
-                    self.logger.info(f"Parsed JSON data: {data}")
+                    self.logger.debug(f"Parsed JSON data: {data}")
                     return data
                 except json.JSONDecodeError:
                     # 如果失败，按行解析
                     data = [json.loads(line) for line in content.split("\n") if line.strip()]
-                    self.logger.info(f"Parsed JSONL data: {data}")
+                    self.logger.debug(f"Parsed JSONL data: {data}")
                     return data
         except Exception as e:
             self.logger.error(f"Error reading JSONL file: {str(e)}")
@@ -74,6 +70,16 @@ class BaseDiagramGenerator:
             output_path = Path(output_file)
             if output_path.suffix.lower() != '.svg':
                 output_path = output_path.with_suffix('.svg')
+
+            # 优先复用常驻热 JVM (-pipe) 进程池渲染，免除临时文件与 JVM 冷启动开销
+            from utils.plantuml_pipe import get_plantuml_pipe_pool
+
+            pool = get_plantuml_pipe_pool(Path(self.plantuml_jar_path), self.settings.BASE_DIR)
+            ok_pipe, svg_text, _pipe_msg = pool.render_svg(puml_content, include_dir=self.settings.BASE_DIR)
+            if ok_pipe and svg_text:
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text(svg_text, encoding="utf-8")
+                return True
                 
             # 创建临时文件
             with tempfile.NamedTemporaryFile(mode='w', delete=False, suffix='.puml', encoding='utf-8') as temp:
@@ -92,7 +98,7 @@ class BaseDiagramGenerator:
                     temp_path
                 ]
                 
-                self.logger.info(f"Executing command: {' '.join(cmd)}")
+                self.logger.debug(f"Executing command: {' '.join(cmd)}")
                 result = subprocess.run(cmd, capture_output=True, text=True)
                 
                 if result.returncode != 0:
@@ -102,9 +108,12 @@ class BaseDiagramGenerator:
                 # 移动生成的文件到目标位置
                 generated_file = Path(temp_path).with_suffix('.svg')
                 if generated_file.exists():
+                    from utils.svg_beautifier import beautify_plantuml_svg
+                    raw_svg = generated_file.read_text(encoding="utf-8")
                     output_path.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(generated_file), str(output_path))
-                    self.logger.info(f"Successfully generated SVG diagram: {output_path}")
+                    output_path.write_text(beautify_plantuml_svg(raw_svg), encoding="utf-8")
+                    generated_file.unlink(missing_ok=True)
+                    self.logger.debug(f"Successfully generated SVG diagram: {output_path}")
                     return True
                     
                 self.logger.error("SVG file was not generated")
@@ -127,7 +136,7 @@ class BaseDiagramGenerator:
         """
         style_path = Path('templates/style.puml').resolve()
         if style_path.exists():
-            return f'!include {style_path}'
+            return f'!include {style_path.as_posix()}'
         self.logger.warning(f"Style file not found: {style_path}")
         return ""
         

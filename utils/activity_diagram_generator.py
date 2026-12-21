@@ -16,7 +16,7 @@ class ActivityDiagramGenerator(BaseDiagramGenerator):
 
     def generate_puml_content(self, diagram_data: Dict) -> str:
         """生成 PlantUML 内容"""
-        self.logger.info("Generating PlantUML content")
+        self.logger.debug("Generating PlantUML content")
         lines = ["@startuml"]
     
         # 添加标题
@@ -27,6 +27,9 @@ class ActivityDiagramGenerator(BaseDiagramGenerator):
         style_include = self.get_style_include()
         if style_include:
             lines.append(style_include)
+        lines.append("skinparam linetype ortho")
+        lines.append("skinparam nodesep 38")
+        lines.append("skinparam ranksep 48")
     
         # 获取边数据
         edges = diagram_data.get("edges", [])
@@ -87,10 +90,7 @@ class ActivityDiagramGenerator(BaseDiagramGenerator):
         puml_content = "\n".join(lines)
     
         # 记录生成的内容
-        self.logger.info("Generated PlantUML content:")
-        self.logger.info("-" * 40)
-        self.logger.info(puml_content)
-        self.logger.info("-" * 40)
+        self.logger.debug("Generated PlantUML content:\n" + puml_content)
     
         return puml_content
 

@@ -1,0 +1,59 @@
+id: km_zerotrust_mesh_nwdiag
+title: DiagramLoop｜零信任微隔离与多网格物理网络拓扑 (nwdiag)
+version: 1.0.0
+diagram_type: nwdiag
+theme: tech_slate
+
+metadata:
+  source: Cloud-Native Zero-Trust Security Specification 2026
+  unit: CIDR 网段与网络隔离域
+  updated_at: "2026-11-07"
+  confidence_score: 0.98
+
+networks:
+  - name: Public_DMZ
+    address: "198.51.100.0/24"
+    color: "#1e293b"
+    nodes:
+      - name: Cloud_Armor_WAF
+        address: "198.51.100.1"
+        shape: node
+        description: "L7 DDOS/WAF 过滤"
+      - name: Ingress_Envoy_LB
+        address: "198.51.100.2"
+        description: "mTLS 网关入口"
+
+  - name: K8s_Service_Mesh
+    address: "10.244.0.0/16"
+    color: "#0f172a"
+    nodes:
+      - name: Ingress_Envoy_LB
+        address: "10.244.0.1"
+      - name: Agent_Deliberation_Pod
+        address: "10.244.1.10"
+        description: "LLM 认知求解器"
+      - name: Controlled_Sandbox_Pod
+        address: "10.244.1.20"
+        description: "受限工具执行沙箱"
+      - name: Vector_Redis_Cache
+        address: "10.244.2.15"
+        description: "工作记忆向量缓存"
+
+  - name: Enclave_Database_VPC
+    address: "172.20.0.0/20"
+    color: "#1e293b"
+    nodes:
+      - name: Controlled_Sandbox_Pod
+        address: "172.20.0.5"
+      - name: Knowledge_Postgres
+        address: "172.20.1.50"
+        shape: database
+        description: "结构化知识资产主库"
+      - name: ZeroTrust_HSM_KMS
+        address: "172.20.1.99"
+        shape: node
+        description: "硬件级密钥管理安全隔离区"
+
+uncertainties:
+  - "跨集群网络切片在峰值并发情况下的 mTLS 双向认证握手抖动上限有待压测"
+  - "受限工具沙箱到内部数据库的单向只读数据管道物理熔断阈值尚未形式化标定"

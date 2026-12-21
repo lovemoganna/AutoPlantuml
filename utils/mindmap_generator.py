@@ -10,9 +10,11 @@ os.environ["NUMEXPR_MAX_THREADS"] = "16"  # 设置NumExpr使用16核
 
 class MindmapGenerator(BaseDiagramGenerator):
     """思维导图生成器"""
+    _LEGACY_BG_STRIP = {"crimson", "lightgoldenrodyellow", "azure", "ivory", "yellow", "red"}
+
     def generate_puml_content(self, jsonl_data: List[Dict]) -> str:
         """生成 PlantUML 内容"""
-        self.logger.info("Generating PlantUML content")
+        self.logger.debug("Generating PlantUML content")
         lines = ["@startmindmap", ""]  # 添加空行
         
         # 添加样式文件
@@ -68,26 +70,13 @@ class MindmapGenerator(BaseDiagramGenerator):
                 break
 
         if root_node:
-            # Add root node
-            line = "*"  # Root node always has one asterisk
-            if "background_color" in root_node:
-                line += f"[#{root_node['background_color']}]"
-            
-            text_parts = []
-            if "size" in root_node:
-                text_parts.append(f"<size:{root_node['size']}>")
-            if root_node.get("is_bold"):
-                text_parts.append("<b>")
-            
-            text_parts.append(root_node["text"])
-            
-            if root_node.get("is_bold"):
-                text_parts.append("</b>")
-            if "size" in root_node:
-                text_parts.append("</size>")
-            
-            line += f" {''.join(text_parts)}"
-            lines.extend([line, ""])  # 添加空行
+            # Add root node (let theme rootNode style control root colors & sizing cleanly)
+            line = "*"
+            bg_root = str(root_node.get("background_color", "")).strip()
+            if bg_root and bg_root.lower() not in self._LEGACY_BG_STRIP:
+                line += f"[#{bg_root}]"
+            line += f" {root_node['text']}"
+            lines.extend([line, ""])
 
         # Second pass: process other nodes
         for item in jsonl_data:
@@ -122,8 +111,9 @@ class MindmapGenerator(BaseDiagramGenerator):
                     line += "_"
                 
                 # Background color
-                if "background_color" in item:
-                    line += f"[#{item['background_color']}]"
+                bg_item = str(item.get("background_color", "")).strip()
+                if bg_item and bg_item.lower() not in self._LEGACY_BG_STRIP:
+                    line += f"[#{bg_item}]"
                 
                 # Add colon if node has definition
                 if has_definition:
@@ -178,7 +168,7 @@ class MindmapGenerator(BaseDiagramGenerator):
 
         lines.extend(["", "@endmindmap"])
         result = "\n".join(lines)
-        self.logger.info("Generated PlantUML content:\n" + result)
+        self.logger.debug("Generated PlantUML content:\n" + result)
         return result
 
     def _format_node(self, node: Dict) -> str:
@@ -286,7 +276,7 @@ class MindmapGenerator(BaseDiagramGenerator):
             for jsonl_file in jsonl_files:
                 try:
                     # 添加更详细的日志
-                    self.logger.info(f"Processing mindmap file: {jsonl_file}")
+                    self.logger.debug(f"Processing mindmap file: {jsonl_file}")
 
                     # 验证 JSONL 文件格式
                     if not self._validate_jsonl_format(jsonl_file):

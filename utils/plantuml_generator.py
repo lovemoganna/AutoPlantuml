@@ -33,12 +33,12 @@ class PlantUMLGenerator:
         """读取 JSONL 格式的数据文件"""
         data = []
         try:
-            self.logger.info(f"Reading JSONL file: {file_path}")
+            self.logger.debug(f"Reading JSONL file: {file_path}")
             with open(file_path, "r", encoding="utf-8") as f:
                 for line in f:
                     if line.strip():
                         data.append(json.loads(line))
-            self.logger.info(f"Successfully read {len(data)} items from JSONL")
+            self.logger.debug(f"Successfully read {len(data)} items from JSONL")
             return data
         except Exception as e:
             self.logger.error(f"Error reading JSONL file: {str(e)}")
@@ -109,41 +109,39 @@ class PlantUMLGenerator:
             self.logger.error(f"Error generating node: {str(e)}")
             return ""
 
+    _LEGACY_BG_STRIP = {"crimson", "lightgoldenrodyellow", "azure", "ivory", "yellow", "red"}
+    _LEGACY_TEXT_REMAP = {
+        "red": "#1E40AF",
+        "black": "",
+        "indigo": "#1E3A8A",
+        "blue": "#2563EB",
+    }
+
     def generate_wbs_diagram(self, data: List[Dict]) -> str:
         """生成WBS图的PlantUML代码"""
         try:
-            # 如果存在进度显示，暂时停止它
             if self.progress:
                 self.progress.stop()
 
-            # 清空当前行，确保输出整洁
-            print("\n" + "=" * 80)
-            print("BEGIN WBS DIAGRAM CONTENT")
-            print("=" * 80)
+            self.logger.debug("BEGIN WBS DIAGRAM CONTENT")
 
-            # 添加必要的PlantUML头部和样式
-            style_path = Path("templates/style.puml").resolve()
+            style_path = Path("templates/style.puml").resolve().as_posix()
             puml = [
                 "@startwbs",
                 f"!include {style_path}",
             ]
 
-            # 处理每一行数据
             for item in data:
-                # 确保item包含必要的键
                 if not isinstance(item, dict):
                     continue
-                    
-                # 获取level，如果不存在则跳过该项
+
                 level = item.get("level")
                 if level is None:
                     continue
 
-                # 生成缩进和前缀
                 indent = "*" * level
                 prefix = ""
 
-                # 添加箭头和线条样式
                 if item.get("has_line"):
                     prefix += "_"
                 if item.get("has_arrow"):
@@ -154,45 +152,37 @@ class PlantUMLGenerator:
                     elif item.get("arrow_direction") == "both":
                         prefix += "<>"
 
-                # 构建完整的行
-                line_parts = []
+                line_parts = [indent + prefix]
 
-                # 1. 添加缩进和前缀
-                line_parts.append(indent + prefix)
+                bg_raw = str(item.get("background_color", "")).strip()
+                if bg_raw and bg_raw.lower() not in self._LEGACY_BG_STRIP:
+                    line_parts.append(f"[#{bg_raw}]")
 
-                # 2. 添加背景色（如果有）
-                if "background_color" in item:
-                    line_parts.append(f"[#{item['background_color']}]")
-
-                # 3. 构建样式标签（保持原始顺序）
                 style_parts = []
 
-                # 大小标签
                 if "size" in item:
-                    style_parts.append(f"<size:{item['size']}>")
+                    raw_sz = int(item["size"]) if str(item["size"]).isdigit() else 13
+                    capped_sz = 15 if raw_sz >= 22 else (14 if raw_sz >= 17 else (13 if raw_sz >= 15 else raw_sz))
+                    if level > 2:
+                        style_parts.append(f"<size:{capped_sz}>")
 
-                # 颜色标签
                 if "text_color" in item:
-                    style_parts.append(f"<color:{item['text_color']}>")
+                    tc_raw = str(item["text_color"]).strip()
+                    mapped_tc = self._LEGACY_TEXT_REMAP.get(tc_raw.lower(), tc_raw)
+                    if mapped_tc and level > 2:
+                        style_parts.append(f"<color:{mapped_tc}>")
 
-                # 粗体标签
-                if item.get("is_bold"):
+                if item.get("is_bold") and level > 2:
                     style_parts.append("<b>")
 
-                # 字体标签
                 if "font" in item:
                     style_parts.append(f"<font:{item['font']}>")
 
-                # 添加文本内容
                 text = item.get("text", "").strip()
 
-                # 构建完整的样式文本
                 if style_parts:
-                    # 添加开始标签
                     line_parts.append(" " + "".join(style_parts))
-                    # 添加文本
                     line_parts.append(text)
-                    # 添加结束标签（反序）
                     for tag in reversed(style_parts):
                         if tag.startswith("<size"):
                             line_parts.append("</size>")
@@ -203,22 +193,17 @@ class PlantUMLGenerator:
                         elif tag.startswith("<font"):
                             line_parts.append("</font>")
                 else:
-                    # 如果没有样式，直接添加文本
                     line_parts.append(" " + text)
 
-                # 组合完整的行
-                line = "".join(line_parts)
-                puml.append(line)
+                puml.append("".join(line_parts))
 
             puml.append("@endwbs")
 
             # 生成最终内容
             puml_content = "\n".join(puml)
             
-            print(puml_content)
-            print("=" * 80)
-            print("END WBS DIAGRAM CONTENT")
-            print("=" * 80 + "\n")
+            self.logger.debug(f"WBS Content:\n{puml_content}")
+            self.logger.debug("END WBS DIAGRAM CONTENT")
 
             # 如果存在进度显示，恢复它
             if self.progress:
@@ -235,7 +220,7 @@ class PlantUMLGenerator:
 
     def generate_sequence_diagram(self, data: List[Dict]) -> str:
         """生成序列图的PlantUML代码"""
-        self.logger.info("Generating PlantUML content")
+        self.logger.debug("Generating PlantUML content")
 
         # 读取模板文件
         template_path = Path("templates/sequence_template.txt")
@@ -293,10 +278,7 @@ class PlantUMLGenerator:
         )
 
         # 记录生成的内容
-        self.logger.info("Generated PlantUML content:")
-        self.logger.info("-" * 40)
-        self.logger.info(puml_content)
-        self.logger.info("-" * 40)
+        self.logger.debug(f"Generated PlantUML content:\n{puml_content}")
 
         return puml_content
 
@@ -502,104 +484,58 @@ class PlantUMLGenerator:
                 self.logger.error("Failed to generate PlantUML content")
                 return False
 
-            # 创建临时文件
-            with tempfile.NamedTemporaryFile(
-                mode="w", suffix=".puml", delete=False, encoding="utf-8"
-            ) as temp_file:
-                temp_file.write(puml_content)
-                temp_path = temp_file.name
-
-            try:
-                # 执行 PlantUML 命令
-                cmd = [
-                    "java",
-                    "-DPLANTUML_LIMIT_SIZE=8192",
-                    "-jar",
-                    str(self.settings.BASE_DIR / "utils" / "src" / "plantuml.jar"),
-                    "-charset",
-                    "UTF-8",
-                    "-tsvg",
-                    temp_path,
-                ]
-
-                self.logger.info(f"Executing command: {' '.join(cmd)}")
-                result = subprocess.run(cmd, capture_output=True, text=True)
-
-                if result.returncode != 0:
-                    self.logger.error(f"PlantUML command failed: {result.stderr}")
-                    return False
-
-                # 移动生成的 SVG 文件到目标位置
-                generated_svg = Path(temp_path).with_suffix(".svg")
-                if generated_svg.exists():
-                    shutil.move(str(generated_svg), output_file)
-                    self.logger.info(
-                        f"Successfully generated SVG diagram: {output_file}"
-                    )
-                    return True
-                else:
-                    self.logger.error(f"SVG file not found: {generated_svg}")
-                    return False
-
-            finally:
-                # 清理临时文件
-                try:
-                    os.unlink(temp_path)
-                except Exception as e:
-                    self.logger.warning(f"Failed to remove temporary file: {str(e)}")
+            return self._generate_svg(puml_content, output_file)
 
         except Exception as e:
             self.logger.error(f"Error generating diagram: {str(e)}")
             return False
 
     def _generate_svg(self, puml_content: str, output_file: str) -> bool:
-        """生成 SVG 文件
-
-        Args:
-            puml_content: PlantUML 内容
-            output_file: 输出文件路径
-
-        Returns:
-            bool: 是否成功生成
-        """
+        """生成 SVG 文件（复用常驻热 JVM 管道 + SVG 矢量后处理美化）"""
         try:
-            # 创建临时文件
+            output_path = Path(output_file)
+            if output_path.suffix.lower() != ".svg":
+                output_path = output_path.with_suffix(".svg")
+
+            plantuml_jar_path = self.settings.BASE_DIR / "utils" / "src" / "plantuml.jar"
+            from utils.plantuml_pipe import get_plantuml_pipe_pool
+            from utils.svg_beautifier import beautify_plantuml_svg
+
+            pool = get_plantuml_pipe_pool(plantuml_jar_path, self.settings.BASE_DIR)
+            ok_pipe, svg_text, _pipe_msg = pool.render_svg(
+                puml_content, include_dir=self.settings.BASE_DIR
+            )
+            if ok_pipe and svg_text:
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text(svg_text, encoding="utf-8")
+                return True
+
             with tempfile.NamedTemporaryFile(
-                mode="w", suffix=".puml", delete=False
+                mode="w", suffix=".puml", delete=False, encoding="utf-8"
             ) as tmp:
                 tmp.write(puml_content)
                 tmp_path = tmp.name
 
-            # 构建命令
-            plantuml_jar = str(
-                self.settings.BASE_DIR / "utils" / "src" / "plantuml.jar"
-            )
             cmd = [
                 "java",
                 "-DPLANTUML_LIMIT_SIZE=8192",
                 "-jar",
-                plantuml_jar,
+                str(plantuml_jar_path),
                 "-charset",
                 "UTF-8",
                 "-tsvg",
                 tmp_path,
             ]
+            subprocess.run(cmd, capture_output=True, text=True, check=True)
 
-            # 执行命令
-            self.console.print(f"[bold blue]Executing command:[/] {' '.join(cmd)}")
-            result = subprocess.run(cmd, capture_output=True, text=True, check=True)
-
-            # 移动生成的文件
             generated_svg = Path(tmp_path).with_suffix(".svg")
             if generated_svg.exists():
-                shutil.move(str(generated_svg), output_file)
-                self.console.print(
-                    f"[bold green]Successfully generated SVG diagram: {output_file}[/]"
-                )
+                raw_svg = generated_svg.read_text(encoding="utf-8")
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text(beautify_plantuml_svg(raw_svg), encoding="utf-8")
+                generated_svg.unlink(missing_ok=True)
                 return True
-            else:
-                self.console.print("[bold red]SVG file was not generated[/]")
-                return False
+            return False
         except subprocess.CalledProcessError as e:
             self.console.print(f"[bold red]PlantUML Error: {e.stderr}[/]")
             return False
@@ -607,9 +543,8 @@ class PlantUMLGenerator:
             self.console.print(f"[bold red]Error generating SVG: {str(e)}[/]")
             return False
         finally:
-            # 清理临时文件
             try:
-                if "tmp_path" in locals():
+                if "tmp_path" in locals() and os.path.exists(tmp_path):
                     os.unlink(tmp_path)
             except Exception:
                 pass

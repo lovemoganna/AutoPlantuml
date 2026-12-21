@@ -1,0 +1,19 @@
+@startmindmap
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/tech_slate.puml
+title DiagramLoop｜自适应认知智能体架构分类学 (MindMap)
+* 自适应认知智能体架构全景 (Cognitive Architecture)
+++ 多模态感知与表征层
++++ 多模态语义张量投影
++++ 跨模态实体对齐与噪声过滤
+++ 求解推理与规划引擎
++++ 思维树展开 (Tree-of-Thought)
++++ 符号前置逻辑断言验证
++++ 反思纠偏与策略重规划 (Self-Reflection)
+-- 三态记忆系统 (Memory Subsystems)
+--- 工作记忆: 滑动上下文窗口与焦点寄存器
+--- 情景记忆: 交互时序轨迹索引与失败模式池
+--- 语义记忆: DiagramLoop 结构化知识模型库
+-- 零信任工具交互沙箱
+--- 受控执行命名空间 (cgroups/seccomp)
+--- 网络单向单向防外泄安全代理
+@endmindmap

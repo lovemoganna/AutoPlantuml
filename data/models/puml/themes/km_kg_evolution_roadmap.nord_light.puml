@@ -1,0 +1,30 @@
+@startgantt
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/nord_light.puml
+title DiagramLoop｜行业知识图谱本体演化与认知对齐工程路线图
+projectscale daily
+Project starts 2026-11-10
+
+[阶段一: 行业本体规范与Schema冻结] lasts 10 days and is colored in #38BDF8
+[阶段一: 行业本体规范与Schema冻结] is 100% completed
+[阶段二: 结构化与多模态数据抽取流水线搭建] lasts 15 days and is colored in #818CF8
+[阶段二: 结构化与多模态数据抽取流水线搭建] starts at [阶段一: 行业本体规范与Schema冻结]'s end
+[阶段二: 结构化与多模态数据抽取流水线搭建] is 75% completed
+[阶段三: 知识实体对齐与跨源消歧融合] lasts 12 days and is colored in #34D399
+[阶段三: 知识实体对齐与跨源消歧融合] starts at [阶段二: 结构化与多模态数据抽取流水线搭建]'s end
+[阶段三: 知识实体对齐与跨源消歧融合] is 30% completed
+[阶段四: 大模型知识注入与领域事实对齐微调] lasts 14 days and is colored in #FBBF24
+[阶段四: 大模型知识注入与领域事实对齐微调] starts at [阶段三: 知识实体对齐与跨源消歧融合]'s end
+[阶段四: 大模型知识注入与领域事实对齐微调] is 0% completed
+[阶段五: 知识幻觉率端到端评测与红蓝攻防对抗] lasts 10 days and is colored in #FB7185
+[阶段五: 知识幻觉率端到端评测与红蓝攻防对抗] starts at [阶段四: 大模型知识注入与领域事实对齐微调]'s end
+[阶段五: 知识幻觉率端到端评测与红蓝攻防对抗] is 0% completed
+[里程碑 M1: 本体元模型审核基线确立] happens at [阶段一: 行业本体规范与Schema冻结]'s end
+[里程碑 M2: 百亿级三元组图数据入库验收] happens at [阶段三: 知识实体对齐与跨源消歧融合]'s end
+[里程碑 M3: 认知对齐通过率 > 99.2% 准出投产] happens at [阶段五: 知识幻觉率端到端评测与红蓝攻防对抗]'s end
+
+note bottom
+  <b>[项目里程碑交付窗口与不确定项]</b>
+  • GPU异构集群在进行跨 10 亿节点图嵌入预训练时的显存瓶颈存在 2 周排期浮动风险
+  • 外部第三方合规数据源授权协议续签窗口期尚有商业谈判不确定性
+end note
+@endgantt

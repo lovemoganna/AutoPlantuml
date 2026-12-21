@@ -1,0 +1,117 @@
+id: km_ddd_knowledge_mesh
+title: DiagramLoop｜领域驱动设计 (DDD) 知识网格与事件驱动聚合根模型 (Class)
+version: 1.0.0
+diagram_type: class
+theme: tech_slate
+
+metadata:
+  source: Domain-Driven Tactical Architecture Specification 2026
+  unit: 类/接口结构与不变量约束
+  updated_at: "2026-11-07"
+  confidence_score: 0.99
+
+packages:
+  - name: KnowledgeMesh.Domain.Model
+    alias: DomainModel
+    elements:
+      - kind: interface
+        name: Identifiable<TId>
+        alias: Identifiable
+        methods:
+          - "+ TId Id"
+
+      - kind: abstract class
+        name: AggregateRoot<TId>
+        alias: AggregateRoot
+        attributes:
+          - "- List<IDomainEvent> _uncommittedEvents"
+        methods:
+          - "+ IReadOnlyCollection<IDomainEvent> GetEvents()"
+          - "+ void ClearEvents()"
+          - "# void Apply(IDomainEvent event)"
+
+      - kind: class
+        name: KnowledgeAsset
+        alias: KnowledgeAsset
+        stereotype: Aggregate Root
+        attributes:
+          - "+ AssetId Id"
+          - "+ string SchemaVersion"
+          - "+ AssetStatus Status"
+          - "+ ContentHash Hash"
+        methods:
+          - "+ void TransitionTo(AssetStatus nextStatus)"
+          - "+ void RegisterDependency(AssetId dependencyId)"
+          - "+ VerificationResult VerifySyntax(ISandboxVerifier verifier)"
+
+      - kind: class
+        name: AssetId
+        alias: AssetId
+        stereotype: Value Object
+        attributes:
+          - "+ string Namespace"
+          - "+ string Slug"
+        methods:
+          - "+ bool Equals(AssetId other)"
+
+      - kind: class
+        name: ContentHash
+        alias: ContentHash
+        stereotype: Value Object
+        attributes:
+          - "+ string Sha256Hex"
+        methods:
+          - "+ bool VerifyIntegrity(byte[] rawBytes)"
+
+      - kind: enum
+        name: AssetStatus
+        alias: AssetStatus
+        attributes:
+          - "DRAFT"
+          - "PROPOSED"
+          - "VERIFIED"
+          - "DEPRECATED"
+
+      - kind: class
+        name: AssetVerifiedEvent
+        alias: AssetVerifiedEvent
+        stereotype: Domain Event
+        attributes:
+          - "+ AssetId TargetAssetId"
+          - "+ DateTime OccurredAt"
+          - "+ string VerifierEngine"
+
+relations:
+  - from: Identifiable
+    to: AggregateRoot
+    type: "<|.."
+    label: implements
+  - from: AggregateRoot
+    to: KnowledgeAsset
+    type: "<|--"
+    label: inherits
+  - from: KnowledgeAsset
+    to: AssetId
+    type: "*--"
+    label: identity
+  - from: KnowledgeAsset
+    to: ContentHash
+    type: "*--"
+    label: integrity
+  - from: KnowledgeAsset
+    to: AssetStatus
+    type: "-->"
+    label: lifecycle
+  - from: KnowledgeAsset
+    to: AssetVerifiedEvent
+    type: "..>"
+    label: emits
+
+invariants_target: KnowledgeAsset
+invariants:
+  - "invariant: Status == VERIFIED => ContentHash.VerifyIntegrity() == true"
+  - "invariant: 引用依赖项集合在图扑排序中必须严格无环 (DAG Condition)"
+  - "invariant: 处于 DEPRECATED 状态的资产不得作为新创建资产的强依赖"
+
+uncertainties:
+  - "跨限界上下文（Bounded Context）的领域事件最终一致性事务协调策略待形式化选型"

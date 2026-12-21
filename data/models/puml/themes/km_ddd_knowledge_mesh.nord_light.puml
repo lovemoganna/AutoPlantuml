@@ -1,0 +1,71 @@
+@startuml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/nord_light.puml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/components/common_macros.puml
+skinparam linetype ortho
+skinparam nodesep 38
+skinparam ranksep 50
+hide empty members
+title DiagramLoop｜领域驱动设计 (DDD) 知识网格与事件驱动聚合根模型 (Class)
+$model_meta("km_ddd_knowledge_mesh", "1.0.0", "2026-11-07")
+$citation("Domain-Driven Tactical Architecture Specification 2026", "类/接口结构与不变量约束")
+
+package "KnowledgeMesh.Domain.Model" as DomainModel {
+  interface "Identifiable<TId>" as Identifiable {
+    + TId Id
+  }
+  abstract class "AggregateRoot<TId>" as AggregateRoot {
+    - List<IDomainEvent> _uncommittedEvents
+    + IReadOnlyCollection<IDomainEvent> GetEvents()
+    + void ClearEvents()
+    # void Apply(IDomainEvent event)
+  }
+  class "KnowledgeAsset" as KnowledgeAsset <<Aggregate Root>> {
+    + AssetId Id
+    + string SchemaVersion
+    + AssetStatus Status
+    + ContentHash Hash
+    + void TransitionTo(AssetStatus nextStatus)
+    + void RegisterDependency(AssetId dependencyId)
+    + VerificationResult VerifySyntax(ISandboxVerifier verifier)
+  }
+  class "AssetId" as AssetId <<Value Object>> {
+    + string Namespace
+    + string Slug
+    + bool Equals(AssetId other)
+  }
+  class "ContentHash" as ContentHash <<Value Object>> {
+    + string Sha256Hex
+    + bool VerifyIntegrity(byte[] rawBytes)
+  }
+  enum "AssetStatus" as AssetStatus {
+    DRAFT
+    PROPOSED
+    VERIFIED
+    DEPRECATED
+  }
+  class "AssetVerifiedEvent" as AssetVerifiedEvent <<Domain Event>> {
+    + AssetId TargetAssetId
+    + DateTime OccurredAt
+    + string VerifierEngine
+  }
+}
+
+Identifiable <|.. AggregateRoot : implements
+AggregateRoot <|-- KnowledgeAsset : inherits
+KnowledgeAsset *-- AssetId : identity
+KnowledgeAsset *-- ContentHash : integrity
+KnowledgeAsset --> AssetStatus : lifecycle
+KnowledgeAsset ..> AssetVerifiedEvent : emits
+
+note right of KnowledgeAsset
+  <b>[领域约束与不变量 (Invariants)]</b>
+  • invariant: Status == VERIFIED => ContentHash.VerifyIntegrity() == true
+  • invariant: 引用依赖项集合在图扑排序中必须严格无环 (DAG Condition)
+  • invariant: 处于 DEPRECATED 状态的资产不得作为新创建资产的强依赖
+end note
+
+legend bottom
+  <b>[领域建模未决与演进边界]</b>
+  • 跨限界上下文（Bounded Context）的领域事件最终一致性事务协调策略待形式化选型
+endlegend
+@enduml

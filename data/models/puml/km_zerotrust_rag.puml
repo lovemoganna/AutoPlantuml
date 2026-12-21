@@ -1,0 +1,46 @@
+@startuml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/nord_light.puml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/components/common_macros.puml
+left to right direction
+skinparam linetype polyline
+skinparam nodesep 46
+skinparam ranksep 88
+title DiagramLoop｜企业私有大模型 RAG 零信任数据流拓扑架构
+$model_meta("km_zerotrust_rag", "1.0.0", "2026-11-07")
+$citation("Enterprise Zero-Trust AI Reference Architecture 2026", "网络与数据拓扑")
+
+package "边界安全防护域 (Edge DMZ)" as DMZ <<Untrusted Boundary>> {
+  [客户端 Web/SDK] as Client <<Public Client>>
+  [API 零信任鉴权网关] as APIGW <<OIDC/OAuth2>>
+}
+
+package "机密计算飞地 (Confidential Enclave Core)" as Enclave <<Hardware Encrypted Memory>> {
+  [语义检索增强引擎 (RAG Orchestrator)] as RAGCore <<Microservice>>
+  [多模态向量化服务 (Embedding Service)] as Embedder <<TensorRT-LLM>>
+  [重排序与去敏过滤器 (Re-ranker & DLP)] as Filter <<Zero-Knowledge DLP>>
+  [私有化大语言模型 (Private LLM 70B)] as LocalLLM <<vLLM Offline Pod>>
+}
+
+package "合规加密存储域 (Encrypted Data Lake)" as DataStorage <<Air-Gapped Storage>> {
+  database "分片向量索引库 (Milvus / Qdrant Cluster)" as VectorDB
+  database "原始企业文档知识图谱 (Neo4j Enterprise)" as GraphDB
+  database "审计与溯源账本 (Immutable Audit Ledger)" as AuditLog
+}
+
+
+Client --> APIGW : 提交业务问题与用户Token\n<size:10><color:$META_INK>[TLS 1.3 / mTLS]</color></size>
+APIGW --> RAGCore : 细粒度 RBAC 鉴权转发\n<size:10><color:$META_INK>[gRPC Strict]</color></size>
+RAGCore --> Embedder : 抽取 Query Embedding\n<size:10><color:$META_INK>[In-Memory IPC]</color></size>
+RAGCore --> VectorDB : Top-K 相似度召回\n<size:10><color:$META_INK>[AES-256 Encrypted]</color></size>
+RAGCore --> GraphDB : 实体拓扑子图关联检索\n<size:10><color:$META_INK>[Bolt Over TLS]</color></size>
+RAGCore --> Filter : 上下文交叉去敏与重排\n<size:10><color:$META_INK>[Confidential IPC]</color></size>
+Filter --> LocalLLM : 注入 Grounded Prompt\n<size:10><color:$META_INK>[IPC Stream]</color></size>
+LocalLLM -[norank,dashed]-> APIGW : 流式返回答案 (SSE)\n<size:10><color:$META_INK>[TLS 1.3]</color></size>
+RAGCore --> AuditLog : 异步写入不可篡改溯源证据\n<size:10><color:$META_INK>[Zero-Knowledge Hash]</color></size>
+
+legend bottom
+  <b>[零信任架构约束与未定事项]</b>
+  • 跨向量索引分片与知识图谱混合遍历在并发超 5000 QPS 时的延迟 SLA 尚未达成生产基线承诺
+  • 机密计算硬件飞地（Enclave）内存超过 128GB 时的换页性能损耗存在实测波动
+endlegend
+@enduml

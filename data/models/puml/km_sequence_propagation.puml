@@ -1,0 +1,26 @@
+@startuml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/linear_indigo.puml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/components/common_macros.puml
+title DiagramLoop｜知识模型变更传播与自动化验证时序
+$model_meta("km_sequence_propagation", "1.0.0", "2026-11-07")
+$citation("Continuous Knowledge Integration (CKI) Specification", "交互调用")
+
+actor "知识架构师" as Arch
+participant "模型解析器" as Parser
+participant "安全沙箱校验器" as Sandbox
+participant "本地 PlantUML 渲染器" as Renderer
+database "复利资产仓库" as Registry
+
+"Arch" -> "Parser": 提交结构化模型变更 (YAML/JSON)
+"Parser" -> "Sandbox": 验证网络访问隔离与相对路径合法性
+alt 存在安全注入风险或外部 HTTP include
+  "Sandbox" -> "Arch": 403 抛出安全异常并终止执行
+else 安全校验通过
+  "Sandbox" -> "Parser": 允许渲染并装配选定主题模板
+end
+"Parser" -> "Renderer": 执行离线语法预检 (Syntax CheckOnly)
+"Renderer" -> "Renderer": 编译生成矢量图形 (SVG)
+"Renderer" -> "Registry": 持久化存储图表版本、元数据及校验状态
+"Registry" --> "Arch": 返回资产更新凭证与受影响下游列表
+note right of "Arch": 保留变更差异 (Diff) 以备长效评估
+@enduml

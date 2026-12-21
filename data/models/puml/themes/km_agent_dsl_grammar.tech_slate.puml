@@ -1,0 +1,17 @@
+@startebnf
+<style>
+document { BackGroundColor #0D1117 }
+ebnf { BackGroundColor #172130; LineColor #58B9F0; FontColor #EEF2F6; LineThickness 1.4 }
+title { FontColor #F8FAFC; FontSize 17; FontStyle bold }
+</style>
+title DiagramLoop｜神经符号智能体推断指令集 DSL 语法规约 (EBNF)
+agent_script = { import_stmt }, goal_declaration, { delib_block }, terminal_clause ;
+import_stmt = 'IMPORT', namespace, 'FROM', uri, ';' ;
+goal_declaration = 'GOAL', identifier, ':', prompt_expression, [ priority_clause ] ;
+delib_block = 'DELIBERATE', '{', { thought_step }, '}' ;
+thought_step = ( tool_invocation | reflection_step | invariant_assertion ) ;
+tool_invocation = 'CALL', tool_name, '(', [ param_list ], ')', [ fallback_guard ] ;
+reflection_step = 'REFLECT', 'ON', error_code, 'STRATEGY', strategy_name ;
+invariant_assertion = 'ASSERT', logical_expr, 'ELSE', ( 'RETRY' | 'FAIL_SAFE' ) ;
+terminal_clause = 'EMIT', result_payload, [ citation_spec ] ;
+@endebnf

@@ -1,0 +1,35 @@
+@startuml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/tech_slate.puml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/components/common_macros.puml
+title DiagramLoop｜知识资产复利工作流与闭环演进
+$model_meta("km_flow_compounding", "1.0.0", "2026-11-07")
+$citation("DiagramLoop Architecture Whitepaper 2026", "阶段流转")
+
+start
+
+:1. 接收非结构化知识或多源输入;
+note right: 保留不确定实体与未知字段，不得凭空补充假设
+:2. 实体关系抽取与模式匹配 (Schema Modeling);
+if (是否存在核心事实缺失或矛盾) then (yes)
+  :继续流转;
+else (no)
+  :终止或回退;
+endif
+:3. 检索可复用视觉主题与图形宏组件;
+note right: 优先参数化调用，杜绝全图手工复制
+:4. 执行本地安全沙箱检测与语法检查;
+if (安全校验与语法检查是否全部通过) then (yes)
+  :继续流转;
+else (no)
+  :终止或回退;
+endif
+:5. 沉淀至资产清单 (Manifest) 并建立语义追溯链;
+
+floating note right
+  <b>[知识模型约束与未定事项]</b>
+  • 分布式跨库图表引用下的自动重绘依赖图遍历深度尚待基准测试
+  • 第三方外部语义真实性校验（Ground Truth Audit）目前依赖专家抽检，尚未完全全自动
+end note
+
+stop
+@enduml

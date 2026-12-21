@@ -1,0 +1,82 @@
+id: km_raft_consensus_timing
+title: "DiagramLoop｜Raft 分布式共识选举与故障转移微秒状态时序图"
+version: "1.0.0"
+diagram_type: "timing"
+theme: "tech_slate"
+
+metadata:
+  source: "Distributed Consensus Benchmark & TLA+ Specification"
+  unit: "微秒刻度 (Microseconds us)"
+  author: "Distributed Systems Architect"
+  updated_at: "2026-11-07"
+
+signals:
+  - type: "clock"
+    name: "时钟基准 (Clock 10MHz)"
+    alias: "CLK"
+    period: 50
+  - type: "robust"
+    name: "主节点 1 (Node 1 - 原Leader)"
+    alias: "N1"
+  - type: "robust"
+    name: "从节点 2 (Node 2 - 候选人)"
+    alias: "N2"
+  - type: "concise"
+    name: "集群法定状态 (Quorum State)"
+    alias: "QS"
+  - type: "concise"
+    name: "心跳网络 (Network)"
+    alias: "NET"
+
+timeline:
+  - at: 0
+    events:
+      - target: "N1"
+        state: "Leader"
+      - target: "N2"
+        state: "Follower"
+      - target: "QS"
+        state: "Term_1_Stable"
+      - target: "NET"
+        state: "Healthy"
+
+  - at: 200
+    events:
+      - target: "NET"
+        state: "Partitioned"
+
+  - at: 350
+    events:
+      - target: "N2"
+        state: "Candidate"
+      - target: "QS"
+        state: "Timeout"
+
+  - at: 550
+    events:
+      - target: "N2"
+        state: "Leader"
+      - target: "QS"
+        state: "Term_2_Won"
+
+  - at: 700
+    events:
+      - target: "NET"
+        state: "Healthy"
+      - target: "N1"
+        state: "Follower"
+      - target: "QS"
+        state: "Term_2_Synced"
+
+highlights:
+  - from: 200
+    to: 350
+    label: "心跳丢失探测窗口"
+  - from: 350
+    to: 550
+    label: "选举投票与仲裁"
+  - from: 550
+    to: 700
+    label: "新任期日志提交"
+
+caption: "图表说明: 展示跨机房网络分区导致 Node1 失联、Node2 超时触发选举并在 550us 成功达成 Quorum 共识的微秒级时序波形。"

@@ -1,0 +1,56 @@
+id: km_kg_evolution_roadmap
+title: "DiagramLoop｜行业知识图谱本体演化与认知对齐工程路线图"
+version: "1.0.0"
+diagram_type: "gantt"
+theme: "tech_slate"
+
+metadata:
+  source: "Cognitive Knowledge Engineering PMO 2026 Roadmap"
+  unit: "工程日 (Days) / 交付进度"
+  author: "Knowledge Program Lead"
+  updated_at: "2026-11-07"
+
+scale: "daily"
+start_date: "2026-11-10"
+
+tasks:
+  - name: "阶段一: 行业本体规范与Schema冻结"
+    duration: "10 days"
+    color: "#38BDF8"
+    progress: 100
+
+  - name: "阶段二: 结构化与多模态数据抽取流水线搭建"
+    duration: "15 days"
+    color: "#818CF8"
+    starts: "阶段一: 行业本体规范与Schema冻结"
+    progress: 75
+
+  - name: "阶段三: 知识实体对齐与跨源消歧融合"
+    duration: "12 days"
+    color: "#34D399"
+    starts: "阶段二: 结构化与多模态数据抽取流水线搭建"
+    progress: 30
+
+  - name: "阶段四: 大模型知识注入与领域事实对齐微调"
+    duration: "14 days"
+    color: "#FBBF24"
+    starts: "阶段三: 知识实体对齐与跨源消歧融合"
+    progress: 0
+
+  - name: "阶段五: 知识幻觉率端到端评测与红蓝攻防对抗"
+    duration: "10 days"
+    color: "#FB7185"
+    starts: "阶段四: 大模型知识注入与领域事实对齐微调"
+    progress: 0
+
+milestones:
+  - name: "里程碑 M1: 本体元模型审核基线确立"
+    after: "阶段一: 行业本体规范与Schema冻结"
+  - name: "里程碑 M2: 百亿级三元组图数据入库验收"
+    after: "阶段三: 知识实体对齐与跨源消歧融合"
+  - name: "里程碑 M3: 认知对齐通过率 > 99.2% 准出投产"
+    after: "阶段五: 知识幻觉率端到端评测与红蓝攻防对抗"
+
+uncertainties:
+  - "GPU异构集群在进行跨 10 亿节点图嵌入预训练时的显存瓶颈存在 2 周排期浮动风险"
+  - "外部第三方合规数据源授权协议续签窗口期尚有商业谈判不确定性"

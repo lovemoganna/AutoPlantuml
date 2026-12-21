@@ -37,6 +37,7 @@ class Config:
     indent_size: int = 4
     backup_dir: str = "backups"
     encoding: str = "utf-8"
+    max_backups: int = 5
 
 
 class ConfigLoader:
@@ -177,15 +178,27 @@ class TreeFormatter:
         self._save_with_backup(no_braces_filename, no_braces_data)
 
     def _save_with_backup(self, filename: Path, content: str) -> None:
-        """保存文件并创建备份"""
+        """保存文件并创建备份（自动按 max_backups 轮转清理历史快照）"""
         backup_dir = Path(self.config.backup_dir)
         backup_dir.mkdir(exist_ok=True)
 
         if filename.exists():
             backup_name = f"{filename.stem}.bak.{datetime.now().strftime('%Y%m%d_%H%M%S')}{filename.suffix}"
             backup_path = backup_dir / backup_name
+            if backup_path.exists():
+                backup_path.unlink()
             filename.rename(backup_path)
             logger.info(f"创建备份文件: {backup_path}")
+            if self.config.max_backups > 0:
+                existing_backups = sorted(
+                    backup_dir.glob(f"{filename.stem}.bak.*{filename.suffix}"),
+                    key=lambda p: p.stat().st_mtime,
+                )
+                for stale in existing_backups[: max(0, len(existing_backups) - self.config.max_backups)]:
+                    try:
+                        stale.unlink()
+                    except OSError:
+                        pass
 
         with open(filename, "w", encoding=self.config.encoding) as f:
             f.write(content)

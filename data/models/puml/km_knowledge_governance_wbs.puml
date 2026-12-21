@@ -1,0 +1,16 @@
+@startwbs
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/tech_slate.puml
+title DiagramLoop｜企业级知识资产工程化治理与价值分解树 (WBS)
+* [100% 预算] 企业级知识资产工程化治理与价值复利体系
+** [30%] 结构化知识建模与安全规范
+*** 领域本体实体与状态关系形式化
+*** 零信任网络与微隔离边界约束
+*** 不确定性标注与非假设关系审计
+** [45%] DiagramLoop 自动化构建与闭环引擎
+*** PlantUML AST 离线安全沙箱校验
+*** 双主题高保真矢量 (SVG) 无失真渲染
+*** 知识资产清单 (Manifest) 与版本哈希追溯
+** [25%] 持续复利评估与影响面分析
+*** DAG 拓扑排序变更传播精确计算
+*** 人工画图 vs 知识复用维护成本量化审计
+@endwbs

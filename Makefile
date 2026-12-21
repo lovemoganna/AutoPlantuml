@@ -6,7 +6,7 @@ LOGS_DIR := logs
 ALL_DIR := $(OUTPUT_DIR)/all
 
 # 定义所有图表类型
-DIAGRAM_TYPES := wbs activity sequences mindmap json
+DIAGRAM_TYPES := wbs activity sequences mindmap json models
 DIAGRAM_DIRS := $(addprefix $(DATA_DIR)/,$(DIAGRAM_TYPES))
 OUTPUT_DIRS := $(addprefix $(OUTPUT_DIR)/,$(addsuffix _diagrams,$(DIAGRAM_TYPES)))
 
@@ -18,11 +18,11 @@ define generate_diagram
 	@echo "Generating $(1) diagrams..."
 	$(PYTHON) main.py --data-dir $(DATA_DIR) --output-dir $(OUTPUT_DIR) --type $(1)
 	@if [ -d "$(OUTPUT_DIR)/$(1)_diagrams" ]; then \
-		echo "Copying $(1) diagrams to ALL directory..."; \
-		cp -r $(OUTPUT_DIR)/$(1)_diagrams/* $(ALL_DIR)/ 2>/dev/null || true; \
+		echo "Copying $(1) SVG diagrams to ALL directory..."; \
+		cp $(OUTPUT_DIR)/$(1)_diagrams/*.svg $(ALL_DIR)/ 2>/dev/null || true; \
 	elif [ -d "$(OUTPUT_DIR)/$(1)" ]; then \
-		echo "Copying $(1) files to ALL directory..."; \
-		cp -r $(OUTPUT_DIR)/$(1)/* $(ALL_DIR)/ 2>/dev/null || true; \
+		echo "Copying $(1) SVG diagrams to ALL directory..."; \
+		cp $(OUTPUT_DIR)/$(1)/*.svg $(ALL_DIR)/ 2>/dev/null || true; \
 	fi
 endef
 
@@ -32,6 +32,18 @@ all: setup $(DIAGRAM_TYPES)
 	@echo "✨ All diagrams have been generated and collected in $(ALL_DIR)"
 	@echo "📁 Generated files can be found in:"
 	@ls -l $(ALL_DIR) | grep -v ^total || echo "   No files generated"
+
+# 启动精密工程前端可视化与批量生产工作台
+.PHONY: serve
+serve:
+	@echo "Starting AutoPlant Studio Web Server..."
+	$(PYTHON) app.py --port 8000
+
+# 运行 Playwright + WCAG 2.1 AA 端到端回归测试套件
+.PHONY: test-ui
+test-ui:
+	@echo "Running Playwright E2E & WCAG AA Regression Suite..."
+	$(PYTHON) -m pytest tests/test_studio_e2e.py -v
 
 # 设置环境
 .PHONY: setup

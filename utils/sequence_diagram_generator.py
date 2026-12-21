@@ -19,7 +19,7 @@ class SequenceDiagramGenerator(BaseDiagramGenerator):
         Returns:
             str: 生成的 PlantUML 代码
         """
-        self.logger.info("Generating PlantUML content")
+        self.logger.debug("Generating PlantUML content")
         lines = ["@startuml"]
         
         # 添加样式文件
@@ -81,10 +81,7 @@ class SequenceDiagramGenerator(BaseDiagramGenerator):
         puml_content = "\n".join(lines)
         
         # 记录生成的内容
-        self.logger.info("Generated PlantUML content:")
-        self.logger.info("-" * 40)
-        self.logger.info(puml_content)
-        self.logger.info("-" * 40)
+        self.logger.debug("Generated PlantUML content:\n" + puml_content)
         
         return puml_content
         

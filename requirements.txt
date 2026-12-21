@@ -24,4 +24,8 @@ mypy            # 类型检查
 # 可选依赖
 openpyxl        # Excel文件支持（如果需要Excel导出功能）
 python-dotenv   # 环境变量管理
-tqdm            # 进度条显示（备选方案） 
+tqdm            # 进度条显示（备选方案）
+
+# Web 可视化与批量生产工作台
+fastapi         # 轻量级高性能 Web API 与 SSE 流式推送
+uvicorn         # ASGI 服务器

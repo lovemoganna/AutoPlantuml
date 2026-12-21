@@ -1,0 +1,14 @@
+rich
+pyyaml
+jsonlines
+pandas
+loguru
+aiofiles
+openpyxl
+python-dotenv
+tqdm
+fastapi
+uvicorn
+httpx
+pytest
+playwright

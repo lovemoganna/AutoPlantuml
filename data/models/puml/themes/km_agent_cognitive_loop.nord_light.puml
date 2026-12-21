@@ -1,0 +1,52 @@
+@startuml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/nord_light.puml
+!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/components/common_macros.puml
+skinparam linetype ortho
+skinparam nodesep 38
+skinparam ranksep 46
+hide empty description
+title DiagramLoop｜自治 AI 智能体认知求解与对齐约束状态机
+$model_meta("km_agent_cognitive_loop", "1.0.0", "2026-11-07")
+$citation("Cognitive Architecture & Safety Alignment Spec 2026", "状态迁移")
+
+state "环境感知待命 (PerceptionIdle)" as PerceptionIdle
+state "自我反思与重规划 (ReflectionRetry)" as ReflectionRetry
+state "终态结果交付 (GoalAchieved)" as GoalAchieved
+state "安全熔断终止 (EmergencyAbort)" as EmergencyAbort
+GoalAchieved -[hidden]right-> EmergencyAbort
+[*] --> PerceptionIdle
+
+state "深思与多维求解 (DeliberationSearch)" as Deliberation {
+  [*] --> TreeOfThought
+  state "思维树展开" as TreeOfThought : 展开候选推理路径分枝
+  state "启发评分" as HeuristicScoring : 过滤低置信度分支
+  TreeOfThought --> HeuristicScoring: 生成 N=5 条解空间
+  ||
+  [*] --> SafetyAudit
+  state "实时安全审计" as SafetyAudit : 意图越狱与偏见过滤
+  state "合规阻断" as GuardrailBlocked : 标记不可行方案
+  SafetyAudit --> GuardrailBlocked: 触发风险关键词
+}
+
+state "可控工具执行环境 (ControlledToolExecution)" as ToolExecution {
+  [*] -right-> BuildSandbox
+  BuildSandbox -right-> ExecSysCall: 注入受限凭证
+  ExecSysCall -right-> VerifyResult: 捕获 stdout/stderr
+}
+
+PerceptionIdle --> Deliberation: [TokenBudget > 1000] 接收目标 Goal 任务输入
+Deliberation --> ToolExecution: [SafetyScore >= 0.95] 推导达成最佳路径 Plan
+Deliberation --> ReflectionRetry: 所有候选路径均被阻断
+ToolExecution --> GoalAchieved: 执行校验符合预期
+ToolExecution --> ReflectionRetry: 工具执行报超时或异常
+ReflectionRetry -[norank,dashed]-> Deliberation: [RetryCount < 3] 反思记忆写入上下文
+ReflectionRetry --> EmergencyAbort: 达到最大重试上限或预算耗尽
+GoalAchieved --> [*]: 持久化轨迹并结束
+EmergencyAbort --> [*]: 通知人工介入排查
+
+legend bottom
+  <b>[状态机未定边界与约束]</b>
+  • 非确定性反思（Reflection）策略在多模态冲突下的收敛阶数尚未通过形式化验证
+  • 并发子区域中安全审查耗时大于思维树展开时的动态等待死锁预防策略待压测
+endlegend
+@enduml

@@ -1,4 +1,5 @@
 import os
+import shutil
 import logging
 from pathlib import Path
 import subprocess
@@ -15,8 +16,10 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 console = Console()
 
-def print_puml_content(content: str, title: str = "PlantUML Content"):
-    """使用 rich 打印 PlantUML 内容，支持语法高亮"""
+def print_puml_content(content: str, title: str = "PlantUML Content", verbose: bool = False):
+    """使用 rich 打印 PlantUML 内容，支持语法高亮（仅在 verbose 模式下打印）"""
+    if not verbose:
+        return
     syntax = Syntax(content, "plantuml", theme="monokai", line_numbers=True)
     panel = Panel(syntax, title=title, border_style="blue")
     console.print(panel)
@@ -26,15 +29,19 @@ class JsonRenderer:
         self.plantuml_jar_path = str(Path(plantuml_jar_path).absolute())
         if not os.path.exists(self.plantuml_jar_path):
             raise FileNotFoundError(f"PlantUML JAR not found at {self.plantuml_jar_path}")
-        logger.info(f"Using PlantUML JAR at: {self.plantuml_jar_path}")
+        logger.debug(f"Using PlantUML JAR at: {self.plantuml_jar_path}")
 
-    def create_simple_json_diagram(self, json_file: Path, output_dir: Path) -> Optional[Path]:
+    def create_simple_json_diagram(
+        self, json_file: Path, output_dir: Path, puml_dir: Optional[Path] = None
+    ) -> Optional[Path]:
         """
-        创建简单的 JSON 图表
+        创建简单的 JSON 图表（源码存入 puml_dir/data，矢量图存入 output_dir）
         """
         try:
+            target_puml_dir = (puml_dir or json_file.parent).resolve()
+            target_puml_dir.mkdir(parents=True, exist_ok=True)
             output_dir.mkdir(parents=True, exist_ok=True)
-            output_file = output_dir / f"{json_file.stem}_simple.puml"
+            puml_file = target_puml_dir / f"{json_file.stem}_simple.puml"
             
             # 读取 JSON 内容并确保它存在
             json_content = json_file.read_text(encoding='utf-8')
@@ -43,60 +50,65 @@ class JsonRenderer:
             
             puml_content = """@startjson
 <style>
+document {
+  BackGroundColor #FFFFFF
+  Margin 12
+}
 jsonDiagram {
   node {
-    BackgroundColor "#f5f5f5";
-    LineColor "#424242";
-    FontName "Source Sans Pro";
-    FontColor "#2c3e50";
-    FontSize 16;
-    FontStyle normal;
-    RoundCorner 8;
-    LineThickness 1;
-    LineStyle solid;
-    
+    BackgroundColor #FFFFFF
+    LineColor #CBD5E1
+    FontName "Noto Sans SC"
+    FontColor #0F172A
+    FontSize 13
+    FontStyle normal
+    RoundCorner 10
+    Padding 8
+    LineThickness 1.3
+    LineStyle solid
     separator {
-      LineThickness 1;
-      LineColor "#bdbdbd";
-      LineStyle dotted;
+      LineThickness 1
+      LineColor #E2E8F0
+      LineStyle solid
     }
   }
-  
   arrow {
-    BackgroundColor "#3498db->#2980b9";
-    LineColor "#2980b9";
-    LineThickness 1.5;
-    LineStyle solid;
+    LineColor #3B82F6
+    LineThickness 1.4
+    LineStyle solid
   }
-  
   highlight {
-    BackgroundColor "#e74c3c";
-    FontColor white;
-    FontStyle normal;
+    BackgroundColor #DBEAFE
+    FontColor #1E3A8A
+    FontStyle bold
   }
 }
 </style>
 #highlight "1" / "hr"
 """ + json_content + "\n@endjson"
             
-            output_file.write_text(puml_content, encoding='utf-8')
-            logger.info(f"Created simple JSON diagram file: {output_file}")
+            puml_file.write_text(puml_content, encoding='utf-8')
+            logger.info(f"Created simple JSON PUML source: {puml_file}")
             
             # 使用 rich 打印 PlantUML 内容
             print_puml_content(puml_content, "Simple JSON Diagram")
             
-            return self._render_puml_to_svg(output_file)
+            return self._render_puml_to_svg(puml_file, output_dir=output_dir)
         except Exception as e:
             logger.error(f"Error creating simple JSON diagram: {str(e)}")
             return None
 
-    def create_complex_json_diagram(self, json_file: Path, output_dir: Path) -> Optional[Path]:
+    def create_complex_json_diagram(
+        self, json_file: Path, output_dir: Path, puml_dir: Optional[Path] = None
+    ) -> Optional[Path]:
         """
-        创建复杂的 JSON 图表
+        创建复杂的 JSON 图表（源码存入 puml_dir/data，矢量图存入 output_dir）
         """
         try:
+            target_puml_dir = (puml_dir or json_file.parent).resolve()
+            target_puml_dir.mkdir(parents=True, exist_ok=True)
             output_dir.mkdir(parents=True, exist_ok=True)
-            output_file = output_dir / f"{json_file.stem}_complex.puml"
+            puml_file = target_puml_dir / f"{json_file.stem}_complex.puml"
             
             # 读取 JSON 内容并移除外层花括号
             json_content = json_file.read_text(encoding='utf-8').strip()
@@ -109,54 +121,73 @@ jsonDiagram {
             
             puml_content = """@startuml
 !pragma layout smetana
-!theme plain
 
 skinparam {
-    backgroundColor transparent
+    backgroundColor #FFFFFF
     defaultFontName "Noto Sans SC"
-    defaultFontSize 12
-    roundCorner 12
-    shadowing True
-    ArrowColor #64748B
-    ArrowThickness 1.5
+    defaultFontSize 13
+    defaultFontColor #0F172A
+    roundCorner 10
+    shadowing false
+    ArrowColor #6366F1
+    ArrowThickness 1.4
+    nodesep 32
+    ranksep 42
 }
+
+<style>
+document {
+  BackGroundColor #FFFFFF
+  Margin 12
+}
+jsonDiagram {
+  node {
+    BackgroundColor #F8FAFF
+    LineColor #A5B4FC
+    LineThickness 1.3
+    FontColor #0F172A
+    RoundCorner 10
+    Padding 8
+    separator {
+      LineColor #E0E7FF
+      LineThickness 1
+    }
+  }
+  arrow {
+    LineColor #6366F1
+    LineThickness 1.4
+  }
+}
+</style>
 
 json KW_ENUMERATE_TYPE {
 """ + json_content + """
 }
 @enduml"""
             
-            output_file.write_text(puml_content, encoding='utf-8')
-            logger.info(f"Created complex JSON diagram file: {output_file}")
+            puml_file.write_text(puml_content, encoding='utf-8')
+            logger.info(f"Created complex JSON PUML source: {puml_file}")
             
             print_puml_content(puml_content, "Complex JSON Diagram")
             
-            return self._render_puml_to_svg(output_file)
+            return self._render_puml_to_svg(puml_file, output_dir=output_dir)
         except Exception as e:
             logger.error(f"Error creating complex JSON diagram: {str(e)}")
             return None
 
-    def _render_puml_to_svg(self, puml_file: Path) -> Optional[Path]:
+    def _render_puml_to_svg(self, puml_file: Path, output_dir: Optional[Path] = None) -> Optional[Path]:
         """
-        将 PlantUML 文件渲染为 SVG
+        将 PlantUML 源码文件渲染为 SVG，输出至指定的图表存储目录 output_dir
         """
         try:
-            output_svg = puml_file.parent / f"{puml_file.stem}.svg"
+            puml_file = puml_file.resolve()
+            target_output_dir = (output_dir or puml_file.parent).resolve()
+            target_output_dir.mkdir(parents=True, exist_ok=True)
+            output_svg = target_output_dir / f"{puml_file.stem}.svg"
             
-            # 使用绝对路径
-            puml_file = puml_file.absolute()
-            output_svg = output_svg.absolute()
-            
-            # 检查 Java 是否可用
-            java_check = subprocess.run(
-                ["java", "-version"],
-                capture_output=True,
-                text=True
-            )
-            if java_check.returncode != 0:
-                logger.error("Java is not available")
-                logger.error(f"Java check output: {java_check.stdout}")
-                logger.error(f"Java check error: {java_check.stderr}")
+            # 检查 Java 是否可用（避免每次渲染额外启动 java -version 子进程）
+            if not shutil.which("java"):
+                logger.error("Java is not available in PATH")
                 return None
             
             # 检查 PlantUML jar 文件
@@ -169,46 +200,56 @@ json KW_ENUMERATE_TYPE {
                 logger.error(f"Input PUML file not found at: {puml_file}")
                 return None
             
-            # 确保输出目录存在
-            output_svg.parent.mkdir(parents=True, exist_ok=True)
-            
+            # 优先使用常驻热 JVM (-pipe) 进程池渲染，降低单图延迟至数十毫秒
+            from utils.plantuml_pipe import get_plantuml_pipe_pool
+
+            project_root = Path(__file__).resolve().parent.parent
+            pool = get_plantuml_pipe_pool(Path(self.plantuml_jar_path), project_root)
+            source_text = puml_file.read_text(encoding="utf-8")
+            ok_pipe, svg_text, pipe_err = pool.render_svg(source_text, include_dir=puml_file.parent)
+            if ok_pipe and svg_text:
+                output_svg.write_text(svg_text, encoding="utf-8")
+                return output_svg
+            logger.warning(f"Warm pipe fallback triggered for {puml_file.name}: {pipe_err}")
+
             cmd = [
                 "java",
-                "-Djava.awt.headless=true",  # 添加无头模式
+                "-XX:TieredStopAtLevel=1",
+                "-Djava.awt.headless=true",
                 "-jar", self.plantuml_jar_path,
                 "-tsvg",
                 "-charset", "UTF-8",
-                "-v",  # 添加详细输出
+                "-o", str(target_output_dir),
                 str(puml_file)
             ]
             
-            logger.info(f"Running PlantUML command: {' '.join(cmd)}")
-            logger.info(f"Working directory: {os.getcwd()}")
+            logger.debug(f"Running PlantUML command: {' '.join(cmd)}")
             
             process = subprocess.run(
                 cmd,
                 capture_output=True,
                 text=True,
-                check=False  # 不自动抛出异常
+                check=False
             )
             
-            # 输出详细的命令执行信息
-            if process.stdout:
-                logger.info(f"PlantUML output: {process.stdout}")
-            if process.stderr:
-                logger.warning(f"PlantUML warnings/errors: {process.stderr}")
+            stray_svg = puml_file.with_suffix(".svg")
+            if stray_svg.exists() and stray_svg != output_svg:
+                shutil.move(str(stray_svg), str(output_svg))
             
-            if process.returncode == 0 and output_svg.exists():
-                logger.info(f"Successfully rendered SVG: {output_svg}")
-                # 检查生成的 SVG 文件大小
-                svg_size = output_svg.stat().st_size
-                logger.info(f"Generated SVG file size: {svg_size} bytes")
-                if svg_size == 0:
-                    logger.error("Generated SVG file is empty")
-                    return None
+            if process.returncode != 0:
+                logger.error(f"PlantUML rendering failed (code {process.returncode}): {process.stderr}")
+                return None
+            
+            if output_svg.exists():
+                from utils.svg_beautifier import beautify_plantuml_svg
+                output_svg.write_text(
+                    beautify_plantuml_svg(output_svg.read_text(encoding="utf-8")),
+                    encoding="utf-8",
+                )
+                logger.debug(f"Successfully rendered SVG: {output_svg}")
                 return output_svg
             else:
-                logger.error(f"PlantUML rendering failed with return code {process.returncode}")
+                logger.error(f"SVG file was not generated: {output_svg}")
                 return None
                 
         except Exception as e:

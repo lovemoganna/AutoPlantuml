@@ -1,0 +1,27 @@
+id: km_metrics_compounding_roi
+title: "DiagramLoop｜知识资产复利与长期维护成本评估矩阵"
+version: "1.0.0"
+diagram_type: "chart"
+theme: "tech_slate"
+
+metadata:
+  source: "Enterprise Architecture Benchmark 2026Q1 (N=120 Diagrams)"
+  unit: "多维基准指标 (人时/错误率/复用率/维护成本)"
+  author: "Information Architect"
+  updated_at: "2026-11-07"
+
+metrics_table:
+  headers:
+    - "核心评估维度"
+    - "指标计量单位"
+    - "传统一次性手绘模式"
+    - "DiagramLoop 复利系统"
+    - "复利收益 / 优化幅度"
+  rows:
+    - ["初始图表制作周期", "人时 (Hours/图)", "4.5 h", "0.6 h", "↓ 86.7% 效率跃升"]
+    - ["组件与主题复用率", "百分比 (%)", "12.3 %", "89.5 %", "↑ 7.2倍 复用沉淀"]
+    - ["语义脱节与错误率", "缺陷发现率 (%)", "24.6 %", "1.8 %", "↓ 92.7% 真实性保障"]
+    - ["本地离线渲染成功率", "测试通过率 (%)", "71.4 %", "100.0 %", "↑ 28.6% 零失败编译"]
+    - ["图表季度平均维护成本", "千元 / 季度", "¥ 38.5 K", "¥ 4.2 K", "↓ 89.1% 维护成本骤降"]
+
+chart_note: "数据采集口径: 2026Q1 跨系统架构演进跟踪，样本文档覆盖 120 幅端到端企业架构与知识模型。"

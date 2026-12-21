@@ -1,0 +1,43 @@
+' ====================================================================
+' DiagramLoop Reusable Knowledge Components & Macros
+' ====================================================================
+
+!if %not(%variable_exists("$META_INK"))
+  !$META_INK = "#64748B"
+!endif
+!if %not(%variable_exists("$BADGE_OK"))
+  !$BADGE_OK = "#059669"
+!endif
+!if %not(%variable_exists("$BADGE_WARN"))
+  !$BADGE_WARN = "#D97706"
+!endif
+!if %not(%variable_exists("$BADGE_ERR"))
+  !$BADGE_ERR = "#E11D48"
+!endif
+!if %not(%variable_exists("$BADGE_MUTED"))
+  !$BADGE_MUTED = "#64748B"
+!endif
+
+!procedure $model_meta($model_id, $version, $updated_at)
+  header
+  <color:$META_INK><size:10>AutoPlant · $model_id · ver. $version · $updated_at</size></color>
+  endheader
+!endprocedure
+
+!procedure $citation($source_name, $metric_unit)
+  footer
+  <color:$META_INK><size:10>数据来源: $source_name  ·  统计基准单位: $metric_unit</size></color>
+  endfooter
+!endprocedure
+
+!procedure $status_badge($status)
+  !if ($status == "VERIFIED")
+    <color:$BADGE_OK><b>[已验证]</b></color>
+  !elseif ($status == "PROPOSED")
+    <color:$BADGE_WARN><b>[待审议]</b></color>
+  !elseif ($status == "DEPRECATED")
+    <color:$BADGE_ERR><b>[已废弃]</b></color>
+  !else
+    <color:$BADGE_MUTED><b>[$status]</b></color>
+  !endif
+!endprocedure

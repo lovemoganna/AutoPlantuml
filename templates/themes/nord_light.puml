@@ -1,0 +1,494 @@
+' ====================================================================
+' AutoPlant Theme: Nord Light (Linear / Polar Architectural Light)
+' Crisp 96-DPI vector geometry · Modern card containers · Harmonious slate & blue
+' ====================================================================
+
+!$NORD_POLAR_0 = "#0F172A"
+!$NORD_POLAR_1 = "#1E293B"
+!$NORD_POLAR_2 = "#334155"
+!$NORD_POLAR_3 = "#64748B"
+!$NORD_SNOW_0  = "#CBD5E1"
+!$NORD_SNOW_1  = "#F1F5F9"
+!$NORD_SNOW_2  = "#F8FAFC"
+!$NORD_FROST_0 = "#0D9488"
+!$NORD_FROST_1 = "#2563EB"
+!$NORD_FROST_2 = "#3B82F6"
+!$NORD_FROST_3 = "#1D4ED8"
+!$NORD_RED     = "#E11D48"
+!$NORD_ORANGE  = "#D97706"
+!$NORD_YELLOW  = "#CA8A04"
+!$NORD_GREEN   = "#059669"
+!$NORD_PURPLE  = "#6366F1"
+!$META_INK     = "#64748B"
+!$BADGE_OK     = "#059669"
+!$BADGE_WARN   = "#D97706"
+!$BADGE_ERR    = "#E11D48"
+!$BADGE_MUTED  = "#64748B"
+
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam nodesep 40
+skinparam ranksep 52
+skinparam Padding 7
+skinparam wrapWidth 260
+skinparam ParticipantPadding 20
+skinparam BoxPadding 18
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+skinparam {
+  defaultFontName "Noto Sans SC"
+  defaultFontSize 13
+  defaultFontColor $NORD_POLAR_0
+  backgroundColor #FFFFFF
+  shadowing false
+  roundCorner 12
+}
+
+
+skinparam title {
+  FontName "Noto Sans SC"
+  FontSize 17
+  FontStyle bold
+  FontColor #0F172A
+  BorderColor transparent
+}
+
+skinparam header {
+  FontColor $META_INK
+  FontSize 10
+}
+
+skinparam footer {
+  FontColor $META_INK
+  FontSize 10
+}
+
+skinparam caption {
+  FontColor $NORD_POLAR_3
+  FontSize 11
+}
+
+skinparam legend {
+  BackgroundColor #F8FAFC
+  BorderColor #E2E8F0
+  BorderThickness 1.2
+  FontColor $NORD_POLAR_2
+  FontSize 11
+  RoundCorner 10
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #FCD34D
+  BorderThickness 1.2
+  FontColor #78350F
+  FontSize 11
+  RoundCorner 10
+}
+
+skinparam arrow {
+  Color #64748B
+  FontColor #334155
+  FontSize 11
+  Thickness 1.4
+}
+
+skinparam stereotype {
+  CBackgroundColor #DBEAFE
+  CBorderColor #93C5FD
+  IBackgroundColor #E0E7FF
+  IBorderColor #A5B4FC
+  EBackgroundColor #FEF3C7
+  EBorderColor #FCD34D
+  ABackgroundColor #F3E8FF
+  ABorderColor #D8B4FE
+}
+
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #CBD5E1
+  BorderThickness 1.3
+  FontColor #0F172A
+  FontSize 13
+  FontStyle bold
+  StereotypeFontColor #64748B
+  StereotypeFontSize 11
+  RoundCorner 16
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #EFF6FF
+  BorderColor #94A3B8
+  BorderThickness 1.3
+  FontColor #0F172A
+  FontStyle bold
+  AttributeFontColor #334155
+  AttributeFontSize 12
+  StereotypeFontColor #2563EB
+  StereotypeFontSize 11
+  ArrowColor #64748B
+  RoundCorner 12
+}
+
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+  BorderThickness 1.25
+  FontColor #0F172A
+  FontSize 13
+  StartColor #059669
+  EndColor #E11D48
+  DiamondBackgroundColor #FFFBEB
+  DiamondBorderColor #F59E0B
+  DiamondFontColor #92400E
+  DiamondFontSize 12
+  BarColor #2563EB
+  RoundCorner 14
+}
+
+skinparam sequence {
+  ArrowColor #475569
+  ArrowThickness 1.4
+  ArrowFontColor #1E293B
+  ArrowFontSize 12
+
+  ParticipantBackgroundColor #FFFFFF
+  ParticipantBorderColor #3B82F6
+  ParticipantBorderThickness 1.4
+  ParticipantFontColor #0F172A
+  ParticipantFontSize 13
+  ParticipantFontStyle bold
+
+  ActorBackgroundColor #EFF6FF
+  ActorBorderColor #2563EB
+  ActorFontColor #0F172A
+  ActorFontSize 13
+  ActorFontStyle bold
+
+  DatabaseBackgroundColor #EFF6FF
+  DatabaseBorderColor #2563EB
+  DatabaseFontColor #0F172A
+
+  LifeLineBackgroundColor #EFF6FF
+  LifeLineBorderColor #94A3B8
+  LifeLineBorderThickness 1.2
+
+  BoxBackgroundColor #F8FAFC
+  BoxBorderColor #CBD5E1
+  BoxFontColor #334155
+
+  GroupBackgroundColor #F8FAFC
+  GroupBodyBackgroundColor #FFFFFF88
+  GroupBorderColor #94A3B8
+  GroupBorderThickness 1.2
+  GroupHeaderFontColor #1E40AF
+  GroupFontColor #334155
+
+  DividerBackgroundColor #F1F5F9
+  DividerBorderColor #CBD5E1
+  DividerFontColor #334155
+}
+
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+  BorderThickness 1.25
+  FontColor #0F172A
+  StartColor #059669
+  EndColor #E11D48
+  RoundCorner 12
+}
+
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #CBD5E1
+  BorderThickness 1.25
+  FontColor #0F172A
+  FontSize 13
+  StereotypeFontColor #2563EB
+  StereotypeFontSize 11
+  RoundCorner 12
+}
+
+skinparam database {
+  BackgroundColor #EFF6FF
+  BorderColor #3B82F6
+  BorderThickness 1.3
+  FontColor #0F172A
+  StereotypeFontColor #1D4ED8
+  StereotypeFontSize 11
+}
+
+skinparam queue {
+  BackgroundColor #F5F3FF
+  BorderColor #8B5CF6
+  BorderThickness 1.3
+  FontColor #0F172A
+}
+
+skinparam cloud {
+  BackgroundColor #F8FAFC
+  BorderColor #94A3B8
+  BorderThickness 1.3
+  FontColor #0F172A
+}
+
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+  BorderThickness 1.3
+  FontColor #0F172A
+  RoundCorner 12
+}
+
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+  BorderThickness 1.3
+  FontColor #0F172A
+  StereotypeFontColor #2563EB
+  StereotypeFontSize 11
+  RoundCorner 12
+}
+
+skinparam interface {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+  FontColor #0F172A
+}
+
+skinparam salt {
+  BackgroundColor #FFFFFF
+  BorderColor #CBD5E1
+}
+
+<style>
+document {
+  BackGroundColor #FFFFFF
+  Margin 12
+}
+mindmapDiagram {
+  node {
+    BackgroundColor #FFFFFF
+    LineColor #CBD5E1
+    LineThickness 1.25
+    FontColor #1E293B
+    FontSize 13
+    RoundCorner 12
+    Padding 10
+    Margin 6
+    MaximumWidth 220
+    Shadowing 0.0
+  }
+  :depth(0) {
+    BackgroundColor #1E40AF
+    LineColor #1E3A8A
+    LineThickness 1.6
+    FontColor #FFFFFF
+    FontSize 15
+    FontStyle bold
+    RoundCorner 14
+    Padding 13
+  }
+  :depth(1) {
+    BackgroundColor #EFF6FF
+    LineColor #93C5FD
+    LineThickness 1.4
+    FontColor #1E3A8A
+    FontSize 13
+    FontStyle bold
+    RoundCorner 12
+    Padding 10
+  }
+  :depth(2) {
+    BackgroundColor #F8FAFC
+    LineColor #CBD5E1
+    FontColor #1E293B
+    RoundCorner 10
+    Padding 8
+  }
+  boxless {
+    FontColor #334155
+    FontSize 12
+    Padding 5
+    Margin 3
+  }
+  arrow {
+    LineColor #94A3B8
+    LineThickness 1.4
+  }
+}
+wbsDiagram {
+  node {
+    BackgroundColor #FFFFFF
+    LineColor #CBD5E1
+    LineThickness 1.25
+    FontColor #1E293B
+    FontSize 13
+    RoundCorner 10
+    Padding 10
+    Margin 6
+    MaximumWidth 210
+    Shadowing 0.0
+  }
+  :depth(0) {
+    BackgroundColor #1E40AF
+    LineColor #1E3A8A
+    LineThickness 1.6
+    FontColor #FFFFFF
+    FontSize 15
+    FontStyle bold
+    RoundCorner 12
+    Padding 12
+  }
+  :depth(1) {
+    BackgroundColor #EFF6FF
+    LineColor #93C5FD
+    LineThickness 1.4
+    FontColor #1E3A8A
+    FontStyle bold
+    RoundCorner 10
+  }
+  boxless {
+    FontColor #334155
+    FontSize 12
+    Padding 4
+  }
+  arrow {
+    LineColor #94A3B8
+    LineThickness 1.4
+  }
+}
+nwdiagDiagram {
+  network {
+    BackgroundColor #EFF6FF
+    LineColor #60A5FA
+    LineThickness 1.4
+    FontColor #1E3A8A
+  }
+  server {
+    BackgroundColor #FFFFFF
+    LineColor #94A3B8
+    LineThickness 1.3
+    FontColor #0F172A
+    RoundCorner 10
+    Padding 10
+    Shadowing 0.0
+  }
+  group {
+    BackgroundColor #F1F5F9
+    FontColor #334155
+  }
+  arrow {
+    LineColor #64748B
+    FontColor #334155
+  }
+}
+ganttDiagram {
+  task {
+    BackGroundColor #DBEAFE
+    LineColor #3B82F6
+    FontColor #0F172A
+    RoundCorner 6
+  }
+  milestone {
+    BackGroundColor #E11D48
+    LineColor #BE123C
+    FontColor #0F172A
+  }
+  timeline {
+    BackGroundColor #F8FAFC
+    LineColor #E2E8F0
+    FontColor #334155
+  }
+  closed {
+    BackGroundColor #F1F5F9
+    FontColor #94A3B8
+  }
+  undone {
+    BackGroundColor #EFF6FF
+  }
+  note {
+    BackGroundColor #F8FAFC
+    LineColor #CBD5E1
+    FontColor #1E293B
+    RoundCorner 8
+  }
+  arrow {
+    LineColor #3B82F6
+    LineThickness 1.4
+  }
+}
+timingDiagram {
+  FontColor #0F172A
+  LineColor #94A3B8
+  clock {
+    LineColor #059669
+    LineThickness 1.5
+  }
+  concise {
+    BackgroundColor #EFF6FF
+    LineColor #2563EB
+    FontColor #0F172A
+  }
+  robust {
+    LineColor #2563EB
+    FontColor #0F172A
+  }
+  highlight {
+    BackgroundColor #FEF3C7
+    FontColor #92400E
+  }
+}
+jsonDiagram {
+  node {
+    BackgroundColor #FFFFFF
+    LineColor #CBD5E1
+    LineThickness 1.3
+    FontColor #0F172A
+    FontSize 13
+    RoundCorner 10
+    Padding 8
+    separator {
+      LineColor #E2E8F0
+      LineThickness 1
+    }
+  }
+  arrow {
+    LineColor #64748B
+    LineThickness 1.4
+  }
+  highlight {
+    BackgroundColor #DBEAFE
+    FontColor #1E3A8A
+    FontStyle bold
+  }
+}
+yamlDiagram {
+  node {
+    BackgroundColor #FFFFFF
+    LineColor #CBD5E1
+    LineThickness 1.3
+    FontColor #0F172A
+    FontSize 13
+    RoundCorner 10
+    Padding 8
+    separator {
+      LineColor #E2E8F0
+      LineThickness 1
+    }
+  }
+  arrow {
+    LineColor #64748B
+    LineThickness 1.4
+  }
+  highlight {
+    BackgroundColor #DBEAFE
+    FontColor #1E3A8A
+    FontStyle bold
+  }
+}
+</style>

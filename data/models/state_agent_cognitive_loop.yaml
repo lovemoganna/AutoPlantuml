@@ -1,0 +1,91 @@
+id: km_agent_cognitive_loop
+title: "DiagramLoop｜自治 AI 智能体认知求解与对齐约束状态机"
+version: "1.0.0"
+diagram_type: "state"
+theme: "tech_slate"
+
+metadata:
+  source: "Cognitive Architecture & Safety Alignment Spec 2026"
+  unit: "状态迁移"
+  author: "Agentic AI Architect"
+  updated_at: "2026-11-07"
+
+initial: "PerceptionIdle"
+
+declared_states:
+  - name: "环境感知待命 (PerceptionIdle)"
+    alias: "PerceptionIdle"
+  - name: "自我反思与重规划 (ReflectionRetry)"
+    alias: "ReflectionRetry"
+  - name: "终态结果交付 (GoalAchieved)"
+    alias: "GoalAchieved"
+  - name: "安全熔断终止 (EmergencyAbort)"
+    alias: "EmergencyAbort"
+
+composite_states:
+  - name: "深思与多维求解 (DeliberationSearch)"
+    alias: "Deliberation"
+    regions:
+      - initial: "TreeOfThought"
+        states:
+          - "state \"思维树展开\" as TreeOfThought : 展开候选推理路径分枝"
+          - "state \"启发评分\" as HeuristicScoring : 过滤低置信度分支"
+        transitions:
+          - from: "TreeOfThought"
+            to: "HeuristicScoring"
+            event: "生成 N=5 条解空间"
+      - initial: "SafetyAudit"
+        states:
+          - "state \"实时安全审计\" as SafetyAudit : 意图越狱与偏见过滤"
+          - "state \"合规阻断\" as GuardrailBlocked : 标记不可行方案"
+        transitions:
+          - from: "SafetyAudit"
+            to: "GuardrailBlocked"
+            event: "触发风险关键词"
+
+  - name: "可控工具执行环境 (ControlledToolExecution)"
+    alias: "ToolExecution"
+    initial: "BuildSandbox"
+    transitions:
+      - from: "BuildSandbox"
+        to: "ExecSysCall"
+        event: "注入受限凭证"
+      - from: "ExecSysCall"
+        to: "VerifyResult"
+        event: "捕获 stdout/stderr"
+
+transitions:
+  - from: "PerceptionIdle"
+    to: "Deliberation"
+    event: "接收目标 Goal 任务输入"
+    guard: "TokenBudget > 1000"
+  - from: "Deliberation"
+    to: "ToolExecution"
+    event: "推导达成最佳路径 Plan"
+    guard: "SafetyScore >= 0.95"
+  - from: "Deliberation"
+    to: "ReflectionRetry"
+    event: "所有候选路径均被阻断"
+  - from: "ToolExecution"
+    to: "GoalAchieved"
+    event: "执行校验符合预期"
+  - from: "ToolExecution"
+    to: "ReflectionRetry"
+    event: "工具执行报超时或异常"
+  - from: "ReflectionRetry"
+    to: "Deliberation"
+    event: "反思记忆写入上下文"
+    guard: "RetryCount < 3"
+  - from: "ReflectionRetry"
+    to: "EmergencyAbort"
+    event: "达到最大重试上限或预算耗尽"
+  - from: "GoalAchieved"
+    to: "[*]"
+    event: "持久化轨迹并结束"
+  - from: "EmergencyAbort"
+    to: "[*]"
+    event: "通知人工介入排查"
+
+uncertainties:
+  - "非确定性反思（Reflection）策略在多模态冲突下的收敛阶数尚未通过形式化验证"
+  - "并发子区域中安全审查耗时大于思维树展开时的动态等待死锁预防策略待压测"

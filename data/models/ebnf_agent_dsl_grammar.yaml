@@ -1,0 +1,25 @@
+id: km_agent_dsl_grammar
+title: DiagramLoop｜神经符号智能体推断指令集 DSL 语法规约 (EBNF)
+version: 1.0.0
+diagram_type: ebnf
+theme: nord_light
+
+metadata:
+  source: Neuro-Symbolic Cognitive DSL Working Group RFC-2026
+  unit: EBNF 语法产生式规则
+  updated_at: "2026-11-07"
+  confidence_score: 0.99
+
+rules:
+  - "agent_script = { import_stmt }, goal_declaration, { delib_block }, terminal_clause ;"
+  - "import_stmt = 'IMPORT', namespace, 'FROM', uri, ';' ;"
+  - "goal_declaration = 'GOAL', identifier, ':', prompt_expression, [ priority_clause ] ;"
+  - "delib_block = 'DELIBERATE', '{', { thought_step }, '}' ;"
+  - "thought_step = ( tool_invocation | reflection_step | invariant_assertion ) ;"
+  - "tool_invocation = 'CALL', tool_name, '(', [ param_list ], ')', [ fallback_guard ] ;"
+  - "reflection_step = 'REFLECT', 'ON', error_code, 'STRATEGY', strategy_name ;"
+  - "invariant_assertion = 'ASSERT', logical_expr, 'ELSE', ( 'RETRY' | 'FAIL_SAFE' ) ;"
+  - "terminal_clause = 'EMIT', result_payload, [ citation_spec ] ;"
+
+uncertainties:
+  - "递归嵌套 DELIBERATE 块的最大推理深度形式化约束尚未在文法层强类型化"

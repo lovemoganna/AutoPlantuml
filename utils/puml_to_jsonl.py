@@ -6,9 +6,6 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-import openpyxl
-import pandas as pd
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from rich import print as rprint
 from rich.console import Console
 from rich.live import Live
@@ -17,8 +14,6 @@ from rich.panel import Panel
 from rich.progress import Progress, SpinnerColumn, TextColumn
 from rich.syntax import Syntax
 from rich.table import Table
-
-os.environ["NUMEXPR_MAX_THREADS"] = "18"  # 设置NumExpr使用16核
 
 console = Console()
 
@@ -497,10 +492,9 @@ class WBSParser:
             with open(output_file, "w", encoding="utf-8") as f:
                 f.write(jsonl_content)
 
-            print(f"Successfully parsed {input_file} to {output_file}")
             return True
         except Exception as e:
-            print(f"Error parsing file {input_file}: {str(e)}")
+            logger.print_error(f"解析 {input_file} 失败: {str(e)}")
             return False
 
 
@@ -883,7 +877,7 @@ def detect_diagram_type(file_path: Path) -> str:
         return "unknown"
 
 
-def process_directory(input_dir="data", output_dir="output", should_convert_formats=True):
+def process_directory(input_dir="data", output_dir="output", should_convert_formats=True, verbose=False):
     """处理指定目录下的所有PUML文件"""
     if not os.path.exists(input_dir):
         logger.print_error(f"输入目录 '{input_dir}' 不存在!")
@@ -902,17 +896,18 @@ def process_directory(input_dir="data", output_dir="output", should_convert_form
     success_count = 0
     failed_files = []
 
-    logger.print_header(f"开始处理目录: {input_dir}")
+    if verbose:
+        logger.print_header(f"开始处理目录: {input_dir}")
 
     # 创建进度显示但不立即启动
     progress = Progress(
         SpinnerColumn(),
         TextColumn("[progress.description]{task.description}"),
-        transient=False,
+        transient=True,
         console=logger.console
     )
     
-    task = progress.add_task("处理文件...", total=len(puml_files))
+    task = progress.add_task("解析 PUML 文件...", total=len(puml_files))
 
     for puml_file in puml_files:
         try:
@@ -920,10 +915,9 @@ def process_directory(input_dir="data", output_dir="output", should_convert_form
             with open(puml_file, "r", encoding="utf-8") as f:
                 puml_content = f.read()
 
-            logger.print_section(f"处理文件: {puml_file.name}")
-            
-            # 显示PUML内容（此时没有进度指示器）
-            logger.print_code(puml_content, "plantuml")
+            if verbose:
+                logger.print_section(f"处理文件: {puml_file.name}")
+                logger.print_code(puml_content, "plantuml")
 
             # 启动进度指示器显示处理状态
             with progress:
@@ -936,30 +930,33 @@ def process_directory(input_dir="data", output_dir="output", should_convert_form
                     diagram_data = activity_parser.parse_file(puml_file)
                     with open(jsonl_file, "w", encoding="utf-8") as f:
                         json.dump(diagram_data, f, ensure_ascii=False)
-                    logger.print_success(f"PUML → JSONL: {jsonl_file.name}")
+                    logger.print_success(f"{puml_file.name} ➔ {jsonl_file.name}")
                     success_count += 1
 
                 elif diagram_type == "sequence":
                     diagram_data = sequence_parser.parse_file(puml_file)
                     with open(jsonl_file, "w", encoding="utf-8") as f:
                         json.dump(diagram_data, f, ensure_ascii=False)
-                    logger.print_success(f"PUML → JSONL: {jsonl_file.name}")
+                    logger.print_success(f"{puml_file.name} ➔ {jsonl_file.name}")
                     success_count += 1
 
                 elif diagram_type == "wbs":
                     if wbs_parser.parse_file(str(puml_file), str(jsonl_file)):
-                        logger.print_success(f"PUML → JSONL: {jsonl_file.name}")
+                        logger.print_success(f"{puml_file.name} ➔ {jsonl_file.name}")
                         if should_convert_formats:
                             try:
                                 result = convert_formats(jsonl_file)
-                                logger.print_info("格式转换:")
-                                logger.print_tree(f"JSONL: {jsonl_file.name}", 1)
-                                logger.print_tree(
-                                    f"JSON:  {Path(result['json']).name}", 1
-                                )
-                                logger.print_tree(
-                                    f"Excel: {Path(result['excel']).name}", 1
-                                )
+                                if verbose:
+                                    logger.print_info("格式转换:")
+                                    logger.print_tree(f"JSONL: {jsonl_file.name}", 1)
+                                    logger.print_tree(
+                                        f"JSON:  {Path(result['json']).name}", 1
+                                    )
+                                    logger.print_tree(
+                                        f"Excel: {Path(result['excel']).name}", 1
+                                    )
+                                else:
+                                    logger.print_info(f"  └─ 格式导出: {Path(result['excel']).name} + {Path(result['json']).name}")
                             except Exception as e:
                                 logger.print_error(f"格式转换失败: {str(e)}")
                         success_count += 1
@@ -973,16 +970,17 @@ def process_directory(input_dir="data", output_dir="output", should_convert_form
             failed_files.append((puml_file, str(e)))
             continue
 
-    # 打印汇总报告
-    logger.print_header("处理完成汇总")
-    logger.print_summary_table(
-        total=len(puml_files),
-        success=success_count,
-        failed=len(failed_files),
-        failed_files=failed_files
-    )
+    if verbose:
+        # 打印汇总报告
+        logger.print_header("处理完成汇总")
+        logger.print_summary_table(
+            total=len(puml_files),
+            success=success_count,
+            failed=len(failed_files),
+            failed_files=failed_files
+        )
 
-    return True
+    return success_count > 0
 
 
 def convert_formats(jsonl_file: Path) -> dict:
@@ -1031,7 +1029,10 @@ def convert_formats(jsonl_file: Path) -> dict:
     with open(json_output_path, "w", encoding="utf-8") as f:
         json.dump(tree, f, ensure_ascii=False, indent=2)
 
-    # 2. 转换为Excel格式
+    # 2. 转换为Excel格式（按需延迟导入重型表格依赖，减轻 Web 服务冷启动内存占用）
+    import pandas as pd
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+
     rows = []
 
     def process_node(node, level=1):

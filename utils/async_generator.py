@@ -2,7 +2,6 @@ import asyncio
 from pathlib import Path
 from typing import List, Dict, Optional
 import aiofiles
-import aiohttp
 from concurrent.futures import ThreadPoolExecutor
 from rich.progress import Progress
 from .logger import LogManager
@@ -68,9 +67,9 @@ class AsyncDiagramGenerator:
 
             results[data_file.name] = success
             if success:
-                self.logger.info(f"Successfully generated: {data_file.name}")
+                self.logger.info(f"  [bold green]✓[/] SVG 渲染完成: [cyan]{data_file.stem}_{diagram_type}.svg[/]")
             else:
-                self.logger.error(f"Failed to generate: {data_file.name}")
+                self.logger.error(f"  [bold red]✗[/] SVG 渲染失败: [red]{data_file.name}[/]")
 
         except Exception as e:
             self.logger.error(f"Error processing {data_file.name}: {str(e)}")
@@ -119,12 +118,7 @@ class AsyncDiagramGenerator:
                 self.logger.error(f"Unsupported diagram type: {diagram_type}")
                 return False
 
-            if success:
-                self.logger.info(f"Successfully generated: {data_file.name}")
-                return True
-            else:
-                self.logger.error(f"Failed to generate: {data_file.name}")
-                return False
+            return bool(success)
 
         except Exception as e:
             self.logger.error(f"Error in _run_plantuml: {str(e)}")

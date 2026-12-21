@@ -1,233 +1,357 @@
 import asyncio
 import os
 import sys
+import time
 import argparse
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
+
+# Windows 终端 UTF-8 兼容支持
+if sys.platform == "win32":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8")
+
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich import box
+from rich.text import Text
+
 from utils.logger import LogManager
 from utils.async_generator import AsyncDiagramGenerator
-from utils.plantuml_generator import PlantUMLGenerator
 from utils.yaml_to_json import CivilizationData, TreeFormatter, Config
 from utils.json_renderer import JsonRenderer
 from config.settings import Settings
 
-
-def check_file_exists(file_path: Path, description: str) -> None:
-    """检查文件是否存在并可访问"""
-    if not file_path.exists():
-        raise FileNotFoundError(f"{description} not found at {file_path}")
-    if not os.access(file_path, os.R_OK):
-        raise PermissionError(f"Cannot read {description} at {file_path}")
+console = Console()
 
 
-def process_puml_files(settings: Settings, diagram_type: Optional[str] = None):
-    """处理指定类型的PUML文件，转换为JSONL格式
+def display_banner(settings: Settings, diagram_type: str):
+    """展示优雅的终端启动面板"""
+    banner_text = Text()
+    banner_text.append("🌱 AutoPlant Diagram Studio\n", style="bold green")
+    banner_text.append("Intelligent PlantUML Generator & Feature Engineering", style="italic cyan")
+
+    panel = Panel(
+        banner_text,
+        title="[bold yellow]✨ Visual Architecture Engine[/]",
+        subtitle="[dim]Powered by AI Coding[/]",
+        border_style="bright_blue",
+        box=box.DOUBLE,
+        padding=(1, 3)
+    )
+    console.print(panel)
+
+    info_table = Table.grid(padding=(0, 2))
+    info_table.add_column(style="bold cyan", justify="right")
+    info_table.add_column(style="white")
     
-    Args:
-        settings: 配置对象
-        diagram_type: 图表类型，可选值：wbs, sequences, activity, mindmap。如果为None则处理所有类型
-    """
+    info_table.add_row("🎯 运行模式 :", f"[bold magenta]{diagram_type.upper()}[/]")
+    info_table.add_row("📁 源码与模型目录 :", f"[yellow]{settings.DATA_DIR}[/]")
+    info_table.add_row("🖼️  图表输出目录 :", f"[green]{settings.OUTPUT_DIR}[/]")
+    info_table.add_row("⚙️  系统环境 :", f"Python {sys.version.split()[0]} • Java 24 • PlantUML v1.2024.7")
+    
+    console.print(Panel(info_table, border_style="dim blue", box=box.ROUNDED))
+    console.print()
+
+
+def process_puml_files(settings: Settings, diagram_type: Optional[str] = None, verbose: bool = False):
+    """处理指定类型的PUML文件，转换为JSONL格式"""
     logger = LogManager()
     from utils.puml_to_jsonl import process_directory
 
-    logger.info("\n=== Converting PUML Files to JSONL ===")
+    if diagram_type == 'json':
+        return
+
+    logger.info(f"[bold cyan]🔍 正在解析 {diagram_type.upper() if diagram_type else 'PUML'} 数据文件...[/]")
     
-    # 如果指定了图表类型，只处理该类型
     if diagram_type and diagram_type != 'all':
         source_dir = settings.DATA_DIR / diagram_type
         if source_dir.exists():
-            logger.info(f"\n📁 Processing {diagram_type.upper()} directory...")
-            logger.info(f"Source directory: {source_dir}")
-            result = process_directory(str(source_dir), str(source_dir), should_convert_formats=(diagram_type == 'wbs'))
-            if not result:
-                logger.error(f"Failed to process {diagram_type} files")
-            logger.info(f"✓ Completed {diagram_type.upper()} conversion")
+            process_directory(
+                str(source_dir), 
+                str(source_dir), 
+                should_convert_formats=(diagram_type == 'wbs'),
+                verbose=verbose
+            )
     else:
-        # 处理所有类型
         for d_type in ['wbs', 'sequences', 'activity', 'mindmap']:
             source_dir = settings.DATA_DIR / d_type
             if source_dir.exists():
-                logger.info(f"\n📁 Processing {d_type.upper()} directory...")
-                process_directory(str(source_dir), str(source_dir), should_convert_formats=(d_type == 'wbs'))
-                logger.info(f"✓ Completed {d_type.upper()} conversion")
+                process_directory(
+                    str(source_dir), 
+                    str(source_dir), 
+                    should_convert_formats=(d_type == 'wbs'),
+                    verbose=verbose
+                )
 
 
-async def generate_diagrams(settings: Settings, diagram_type: str):
-    """生成指定类型的图表
+def collect_diagrams(settings: Settings, source_dir: Optional[Path] = None):
+    """将生成的矢量图表 (.svg) 汇总到 output/all 目录（严格仅同步图片，绝不混入源码）"""
+    import shutil
+    all_dir = settings.OUTPUT_DIR / "all"
+    all_dir.mkdir(parents=True, exist_ok=True)
     
-    Args:
-        settings: 配置对象
-        diagram_type: 图表类型 (wbs, sequences, activity, mindmap, json)
-    """
+    dirs_to_scan = [source_dir] if source_dir else [
+        d for d in settings.OUTPUT_DIR.iterdir() if d.is_dir() and d != all_dir
+    ]
+    
+    for d in dirs_to_scan:
+        if d and d.exists() and d.is_dir():
+            for file_path in d.glob("*.svg"):
+                shutil.copy2(file_path, all_dir / file_path.name)
+
+
+async def process_diagram_loop_models(settings: Settings, artifacts_list: List[Dict[str, Any]]):
+    """处理 DiagramLoop 知识资产模型（源码存入 data/models/puml，图表存入 output/models）"""
+    from utils.diagram_loop_engine import DiagramLoopEngine
+    engine = DiagramLoopEngine(settings)
+    models_dir = settings.DATA_DIR / "models"
+    puml_dir = models_dir / "puml"
+    output_dir = settings.OUTPUT_DIR / "models"
+    puml_dir.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    
+    if not models_dir.exists():
+        return
+        
+    model_files = sorted(list(models_dir.glob("*.yaml")) + list(models_dir.glob("*.json")))
+    for mf in model_files:
+        try:
+            res = engine.process_model_file(mf, output_dir=output_dir, puml_dir=puml_dir, include_dual=True)
+            svg_file = output_dir / f"{res['id']}.svg"
+            artifacts_list.append({
+                "type": f"KM/{res.get('diagram_type', 'KM').upper()}",
+                "name": svg_file.name,
+                "path": str(svg_file),
+                "size": res.get("size", "-"),
+                "status": f"[bold green]✅ 成功 ({res.get('theme')})[/]"
+            })
+        except Exception as e:
+            artifacts_list.append({
+                "type": "KM",
+                "name": mf.stem,
+                "path": "-",
+                "size": "-",
+                "status": f"[bold red]❌ 失败[/]"
+            })
+            
+    collect_diagrams(settings, output_dir)
+
+
+async def generate_diagrams(settings: Settings, diagram_type: str, artifacts_list: List[Dict[str, Any]], verbose: bool = False):
+    """生成指定类型的图表"""
     logger = LogManager()
     generator = AsyncDiagramGenerator()
 
     try:
-        # 首先处理PUML文件
-        process_puml_files(settings, diagram_type)
-
-        if diagram_type == 'json':
-            process_json_files(settings)
+        if diagram_type in ['diagramloop', 'models']:
+            await process_diagram_loop_models(settings, artifacts_list)
             return
 
-        # 创建输出目录
-        if diagram_type == 'all':
-            # 如果是生成所有类型，则为每种类型创建子目录
-            output_dir = settings.OUTPUT_DIR
-            for d_type in ['wbs', 'sequences', 'activity', 'mindmap']:
-                (settings.OUTPUT_DIR / f"{d_type}_diagrams").mkdir(parents=True, exist_ok=True)
-        else:
-            # 只为当前类型创建输出目录
-            output_dir = settings.OUTPUT_DIR / f"{diagram_type}_diagrams"
-            # 确保其他目录不存在
-            for d_type in ['wbs', 'sequences', 'activity', 'mindmap']:
-                if d_type != diagram_type:
-                    other_dir = settings.OUTPUT_DIR / f"{d_type}_diagrams"
-                    if other_dir.exists():
-                        import shutil
-                        shutil.rmtree(other_dir)
-            # 创建当前类型的目录
-            output_dir.mkdir(parents=True, exist_ok=True)
+        if diagram_type == 'json':
+            process_json_files(settings, artifacts_list)
+            collect_diagrams(settings, settings.OUTPUT_DIR / "json")
+            return
+
+        # 首先预处理PUML数据文件
+        process_puml_files(settings, diagram_type, verbose=verbose)
+
+        # 确保输出目录存在
+        output_dir = settings.OUTPUT_DIR / f"{diagram_type}_diagrams"
+        output_dir.mkdir(parents=True, exist_ok=True)
 
         # 查找对应类型的JSONL文件
         data_files = list(settings.DATA_DIR.glob(f"{diagram_type}/*.jsonl"))
         if not data_files:
-            logger.warning(f"No JSONL files found in {diagram_type} directory")
+            logger.warning(f"⚠️ 在 {diagram_type} 目录中未找到数据文件")
             return
 
-        # 生成图表
-        logger.info(f"\n🎨 Generating {diagram_type} diagrams...")
+        # 渲染图表
         results = await generator.generate_diagrams(
             data_files=data_files,
             output_dir=output_dir,
             diagram_type=diagram_type,
         )
 
-        # 打印结果报告
-        success_count = sum(1 for success in results.values() if success)
-        total_count = len(results)
-        success_rate = (success_count / total_count * 100) if total_count > 0 else 0
+        # 同步生成的文件到 all 汇总目录
+        collect_diagrams(settings, output_dir)
 
-        status_icon = "✅" if success_count == total_count else "⚠️"
-        logger.info(
-            f"\n=== Generation Report for {diagram_type.upper()} ===\n"
-            f"{status_icon} Success: {success_count}/{total_count} "
-            f"({success_rate:.1f}%)"
-        )
-
-        if failed_files := [f for f, s in results.items() if not s]:
-            logger.warning(f"\n❌ Failed files:")
-            for file in failed_files:
-                logger.error(f"  • {file}")
-
-    except Exception as e:
-        logger.error(f"\n❌ Error generating {diagram_type} diagrams: {str(e)}", exc_info=True)
-        raise
-
-
-def parse_args():
-    """解析命令行参数"""
-    parser = argparse.ArgumentParser(description='Generate PlantUML diagrams')
-    parser.add_argument('--type', '-t', choices=['wbs', 'sequences', 'activity', 'mindmap', 'json', 'all'],
-                      help='Type of diagram to generate', required=True)
-    parser.add_argument('--data-dir', '-d', default='data',
-                      help='Directory containing source data files (default: data)')
-    parser.add_argument('--output-dir', '-o', default='output',
-                      help='Directory for output files (default: output)')
-    return parser.parse_args()
-
-
-async def main():
-    args = parse_args()
-    
-    # 更新设置
-    settings = Settings()
-    settings.DATA_DIR = Path(args.data_dir)
-    settings.OUTPUT_DIR = Path(args.output_dir)
-    
-    logger = LogManager()
-    
-    try:
-        logger.info(f"\n=== Starting {args.type.upper()} Generation Process ===")
-        
-        # 确保输出目录存在
-        settings.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-        
-        if args.type == 'all':
-            # 生成所有类型的图表
-            for d_type in ['wbs', 'sequences', 'activity', 'mindmap', 'json']:
-                await generate_diagrams(settings, d_type)
-        else:
-            # 只生成指定类型的图表
-            await generate_diagrams(settings, args.type)
+        # 记录生成统计
+        for data_file in data_files:
+            svg_name = f"{data_file.stem}_{diagram_type}.svg"
+            svg_path = output_dir / svg_name
+            is_success = results.get(data_file.name, False)
+            size_str = f"{svg_path.stat().st_size / 1024:.1f} KB" if is_success and svg_path.exists() else "-"
             
-        logger.info("\n=== Process Complete ===")
+            artifacts_list.append({
+                "type": diagram_type.upper(),
+                "name": svg_name,
+                "path": str(svg_path),
+                "size": size_str,
+                "status": "[bold green]✅ 成功[/]" if is_success else "[bold red]❌ 失败[/]"
+            })
 
     except Exception as e:
-        logger.error(f"\n❌ Critical error in main process: {str(e)}", exc_info=True)
+        logger.error(f"❌ 生成 {diagram_type} 图表时出现异常: {str(e)}", exc_info=verbose)
         raise
 
 
-def process_json_files(settings: Settings):
-    """处理 JSON 文件的转换并生成 SVG 图
-    
-    Args:
-        settings: 配置对象
-    """
+def process_json_files(settings: Settings, artifacts_list: List[Dict[str, Any]]):
+    """处理 JSON 文件的转换并生成 SVG 图"""
     logger = LogManager()
     
-    logger.info("\n📁 Processing JSON directory...")
     source_dir = settings.DATA_DIR / "json"
     output_dir = settings.OUTPUT_DIR / "json"
-    logger.info(f"Source directory: {source_dir}")
-    logger.info(f"Output directory: {output_dir}")
-    
-    # 确保输出目录存在
     output_dir.mkdir(parents=True, exist_ok=True)
     
     if not source_dir.exists():
-        logger.warning(f"JSON directory not found at {source_dir}")
+        logger.warning(f"⚠️ 未找到 JSON 数据目录: {source_dir}")
         return
         
-    # 查找 yaml 文件
     yaml_files = list(source_dir.glob("*.yaml"))
     if not yaml_files:
-        logger.warning(f"⚠️ 在 {source_dir} 中未找到.yaml文件")
+        logger.warning(f"⚠️ 在 {source_dir} 中未找到 .yaml 数据文件")
         return
         
     try:
-        # 初始化 JSON 渲染器
         renderer = JsonRenderer()
+        logger.info("[bold cyan]🎨 正在解析并渲染 JSON 结构图表...[/]")
         
         for yaml_file in yaml_files:
-            # 创建对应的 JSON 文件名
             json_file = source_dir / f"{yaml_file.stem}.json"
             json_no_braces_file = source_dir / f"{yaml_file.stem}_no_braces.json"
             
-            # 加载并转换数据
             config = Config()
             civ_data = CivilizationData(str(yaml_file))
             formatter = TreeFormatter(config)
             
-            # 保存 JSON 文件
             formatter.save_to_file(civ_data.civilization_tree, json_file)
-            logger.info(f"✓ 已生成 JSON 文件: {json_file}")
-            logger.info(f"✓ 已生成无花括号版本: {json_no_braces_file}")
+            logger.info(f"  [green]✓[/] YAML ➔ JSON : [dim]{yaml_file.name}[/] ➔ [cyan]{json_file.name}[/]")
             
-            # 生成两种不同样式的 SVG 图
-            simple_svg = renderer.create_simple_json_diagram(json_file, output_dir)
-            if simple_svg:
-                logger.info(f"✓ 已生成简单样式 SVG 图: {simple_svg}")
+            # 生成简单样式 SVG（PUML 源码存入 source_dir，SVG 图表存入 output_dir）
+            simple_svg = renderer.create_simple_json_diagram(json_file, output_dir, puml_dir=source_dir)
+            if simple_svg and simple_svg.exists():
+                artifacts_list.append({
+                    "type": "JSON",
+                    "name": simple_svg.name,
+                    "path": str(simple_svg),
+                    "size": f"{simple_svg.stat().st_size / 1024:.1f} KB",
+                    "status": "[bold green]✅ 成功 (简单)[/]"
+                })
             
-            complex_svg = renderer.create_complex_json_diagram(json_file, output_dir)
-            if complex_svg:
-                logger.info(f"✓ 已生成复杂样式 SVG 图: {complex_svg}")
+            # 生成复杂样式 SVG（PUML 源码存入 source_dir，SVG 图表存入 output_dir）
+            complex_svg = renderer.create_complex_json_diagram(json_file, output_dir, puml_dir=source_dir)
+            if complex_svg and complex_svg.exists():
+                artifacts_list.append({
+                    "type": "JSON",
+                    "name": complex_svg.name,
+                    "path": str(complex_svg),
+                    "size": f"{complex_svg.stat().st_size / 1024:.1f} KB",
+                    "status": "[bold green]✅ 成功 (高级)[/]"
+                })
             
     except Exception as e:
-        logger.error(f"Failed to process json files", exc_info=True)
+        logger.error(f"❌ 处理 JSON 文件转换失败: {str(e)}")
         raise
+
+
+def print_summary_table(
+    artifacts_list: List[Dict[str, Any]],
+    elapsed_time: float,
+    output_dir: Path,
+    data_dir: Optional[Path] = None,
+):
+    """打印优雅的图表生成汇总报表"""
+    table = Table(
+        title="[bold yellow]📊 AutoPlant 图表生成报告[/]",
+        box=box.ROUNDED,
+        header_style="bold cyan",
+        show_lines=True
+    )
     
-    logger.info("✓ Completed JSON conversion and SVG generation")
+    table.add_column("#", style="dim", justify="center", width=4)
+    table.add_column("图表分类", style="bold magenta", width=12)
+    table.add_column("产物文件 (SVG)", style="bold white")
+    table.add_column("文件大小", style="green", justify="right", width=12)
+    table.add_column("执行状态", justify="center", width=14)
+    
+    for idx, item in enumerate(artifacts_list, start=1):
+        table.add_row(
+            str(idx),
+            item["type"],
+            item["name"],
+            item["size"],
+            item["status"]
+        )
+        
+    console.print()
+    console.print(table)
+    
+    success_count = sum(1 for item in artifacts_list if "成功" in item["status"])
+    total_count = len(artifacts_list)
+    
+    source_root = (data_dir or Path("data")).resolve()
+    summary_panel = Panel(
+        Text.from_markup(
+            f"🎉 [bold green]全流程执行完毕[/]！成功生成 [bold cyan]{success_count}/{total_count}[/] 个图表产物，总耗时 [bold yellow]{elapsed_time:.2f}s[/]\n"
+            f"📝 源码存储位置: [bold underline yellow]{source_root}[/]\n"
+            f"🖼️  图表汇总画板: [bold underline blue]{(output_dir / 'all').resolve()}[/]"
+        ),
+        box=box.ROUNDED,
+        border_style="green"
+    )
+    console.print(summary_panel)
+
+
+def parse_args():
+    """解析命令行参数"""
+    parser = argparse.ArgumentParser(
+        description='🌱 AutoPlant - Intelligent PlantUML Diagram Engine',
+        formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument('--type', '-t', choices=['wbs', 'sequences', 'activity', 'mindmap', 'json', 'models', 'diagramloop', 'all'],
+                      help='生成指定图表类型 (wbs, sequences, activity, mindmap, json, models, diagramloop, all)', required=True)
+    parser.add_argument('--data-dir', '-d', default='data',
+                      help='源数据所在目录 (默认: data)')
+    parser.add_argument('--output-dir', '-o', default='output',
+                      help='图表输出目标目录 (默认: output)')
+    parser.add_argument('--verbose', '-v', action='store_true',
+                      help='显示详细调试日志与中间语法')
+    return parser.parse_args()
+
+
+async def main():
+    start_time = time.time()
+    args = parse_args()
+    
+    settings = Settings()
+    settings.DATA_DIR = Path(args.data_dir)
+    settings.OUTPUT_DIR = Path(args.output_dir)
+    
+    LogManager()
+    display_banner(settings, args.type)
+    
+    artifacts_list: List[Dict[str, Any]] = []
+    
+    try:
+        settings.OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        
+        if args.type == 'all':
+            diagram_types = ['wbs', 'sequences', 'activity', 'mindmap', 'json', 'models']
+            for d_type in diagram_types:
+                await generate_diagrams(settings, d_type, artifacts_list, verbose=args.verbose)
+        else:
+            await generate_diagrams(settings, args.type, artifacts_list, verbose=args.verbose)
+            
+        elapsed_time = time.time() - start_time
+        print_summary_table(artifacts_list, elapsed_time, settings.OUTPUT_DIR, settings.DATA_DIR)
+
+    except Exception as e:
+        console.print(f"\n[bold red]❌ 运行出现严重错误:[/] {str(e)}")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
