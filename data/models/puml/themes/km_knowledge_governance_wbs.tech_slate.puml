@@ -1,5 +1,5 @@
 @startwbs
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/tech_slate.puml
+!include templates/themes/tech_slate.puml
 title DiagramLoop｜企业级知识资产工程化治理与价值分解树 (WBS)
 * [100% 预算] 企业级知识资产工程化治理与价值复利体系
 ** [30%] 结构化知识建模与安全规范

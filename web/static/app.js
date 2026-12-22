@@ -102,6 +102,7 @@
     qlUid: null,
     sourceReqSeq: 0,
     isRunning: false,
+    isStaticHost: false,
     cmdIdx: 0,
     cmdActions: [],
     lastFocusEl: null,
@@ -125,6 +126,24 @@
   function modalityLabel(mod) {
     const key = String(mod || "").toUpperCase();
     return MODALITY_LABELS[key] || mod || "图表";
+  }
+
+  function resolveAssetUrl(u) {
+    if (!u || typeof u !== "string") return "";
+    if (u.startsWith("/diagrams/") || u.startsWith("/api/") || u.startsWith("/static/")) {
+      return "." + u;
+    }
+    return u;
+  }
+
+  function guardStaticHost(actionName = "实时编译") {
+    if (!state.isStaticHost) return false;
+    const msg = `GitHub Pages 静态在线版不支持后端 JVM ${actionName}；本地运行 python app.py 可使用完整编译能力`;
+    toast(msg);
+    if (state.mode === "studio") {
+      setDiag("checking", `● ${msg}`, "STATIC");
+    }
+    return true;
   }
 
   function toast(msg) {
@@ -929,8 +948,20 @@
   }
 
   async function loadCatalog(keepSelection = true) {
-    const resp = await fetch("/api/catalog");
-    const data = await resp.json();
+    try {
+      const resp = await fetch("./api/catalog");
+      const ctype = resp.headers.get("content-type") || "";
+      if (resp.ok && ctype.includes("application/json")) {
+        state.isStaticHost = false;
+        const data = await resp.json();
+        applyCatalog(data, keepSelection);
+        return;
+      }
+    } catch (_) {}
+    const staticResp = await fetch("./api/catalog.json");
+    if (!staticResp.ok) throw new Error(`加载图库目录失败 (${staticResp.status})`);
+    state.isStaticHost = true;
+    const data = await staticResp.json();
     applyCatalog(data, keepSelection);
   }
 
@@ -974,7 +1005,19 @@
   }
 
   function applyCatalog(data, keepSelection = true) {
-    state.items = data.items || [];
+    state.items = (data.items || []).map((it) => {
+      const dual = {};
+      if (it.dual_svg_urls && typeof it.dual_svg_urls === "object") {
+        Object.entries(it.dual_svg_urls).forEach(([k, v]) => {
+          dual[k] = v ? resolveAssetUrl(v) : v;
+        });
+      }
+      return {
+        ...it,
+        svg_url: it.svg_url ? resolveAssetUrl(it.svg_url) : it.svg_url,
+        dual_svg_urls: dual,
+      };
+    });
     state.stats = data.stats || {};
     state.starterTemplates = data.starter_templates || {};
 
@@ -1016,7 +1059,9 @@
     if ($("statModalities")) $("statModalities").textContent = String(modalitiesCount);
 
     if (!state.isRunning) {
-      $("buildStatusText").textContent = `${rendered}/${total} 已就绪`;
+      $("buildStatusText").textContent = state.isStaticHost
+        ? `静态在线版 · ${rendered}/${total}`
+        : `${rendered}/${total} 已就绪`;
       $("buildDot").className = "dot";
       $("mastheadBuildLed")?.classList?.remove("running");
     }
@@ -1459,7 +1504,10 @@
         toast(`已复制 ${it.id} 草稿源码`);
         return;
       }
-      const resp = await fetch(`/api/source?category=${encodeURIComponent(it.category)}&id=${encodeURIComponent(it.id)}`);
+      const srcUrl = state.isStaticHost
+        ? `./api/source/${encodeURIComponent(it.category)}__${encodeURIComponent(it.id)}.json`
+        : `./api/source?category=${encodeURIComponent(it.category)}&id=${encodeURIComponent(it.id)}`;
+      const resp = await fetch(srcUrl);
       if (!resp.ok) throw new Error(`读取源码失败 (${resp.status})`);
       const data = await resp.json();
       const text =
@@ -1885,7 +1933,10 @@
       const it = getItem(uid);
       if (!it) return;
       const reqSeq = ++state.sourceReqSeq;
-      const resp = await fetch(`/api/source?category=${encodeURIComponent(it.category)}&id=${encodeURIComponent(it.id)}`);
+      const srcUrl = state.isStaticHost
+        ? `./api/source/${encodeURIComponent(it.category)}__${encodeURIComponent(it.id)}.json`
+        : `./api/source?category=${encodeURIComponent(it.category)}&id=${encodeURIComponent(it.id)}`;
+      const resp = await fetch(srcUrl);
       if (!resp.ok) return;
       const data = await resp.json();
       if (reqSeq !== state.sourceReqSeq || state.activeUid !== uid) return;
@@ -1921,7 +1972,13 @@
           puml: { selStart: 0, selEnd: 0, scrollTop: 0, scrollLeft: 0 },
         };
         syncEditorTabState();
-        setDiag("ok", "✓ 语法预检通过", "");
+        setDiag(
+          "ok",
+          state.isStaticHost
+            ? "✓ 在线静态图库（支持源码检视、本地草稿编辑与变更对比）"
+            : "✓ 语法预检通过",
+          state.isStaticHost ? "PAGES" : ""
+        );
       }
       state.loadedSourceUid = uid;
       updateBreadcrumbs();
@@ -2016,6 +2073,10 @@
   let autoValidateTimer = null;
 
   async function validateCode(silentToast = false) {
+    if (state.isStaticHost) {
+      if (!silentToast) guardStaticHost("语法预检");
+      return { valid: true, skipped: true };
+    }
     const ta = $("codeRawTextarea");
     if (ta.readOnly) {
       setDiag("ok", "当前为只读派生视图，切换至 PlantUML 标签可编辑与预检", "");
@@ -2065,6 +2126,7 @@
   }
 
   async function saveAndRender() {
+    if (guardStaticHost("保存并渲染")) return;
     const it = getItem(state.activeUid);
     const ta = $("codeRawTextarea");
     if (!it || !ta) return;
@@ -2135,6 +2197,7 @@
 
   /* ==================== Dual-Theme & SSE Batch Stream ==================== */
   async function triggerDualRender(uid) {
+    if (guardStaticHost("双主题渲染")) return;
     const it = getItem(uid);
     if (!it || !it.supports_dual_theme) {
       toast("仅知识模型支持双主题生成");
@@ -2160,6 +2223,7 @@
   }
 
   function runBatch() {
+    if (guardStaticHost("批量构建")) return;
     if (state.isRunning) {
       $("terminalDrawer").classList.remove("hidden");
       return;
@@ -2208,9 +2272,14 @@
   }
 
   function exportZip() {
+    if (state.isStaticHost) {
+      toast("正在下载预打包 SVG 归档 (.zip)...");
+      window.location.href = "./api/export/autoplant_svgs.zip";
+      return;
+    }
     const cats = Array.from(state.selectedDirs).join(",");
     toast("正在打包导出 SVG 归档 (.zip)...");
-    window.location.href = `/api/export/zip?categories=${encodeURIComponent(cats)}&include_dual=true`;
+    window.location.href = `./api/export/zip?categories=${encodeURIComponent(cats)}&include_dual=true`;
   }
 
   /* ==================== Model Clone / Safe Delete & High-DPI PNG Export ==================== */
@@ -2229,6 +2298,7 @@
   }
 
   async function cloneActiveModel() {
+    if (guardStaticHost("模型克隆")) return;
     const it = getItem(state.activeUid);
     if (!it || it.category !== "models") {
       toast("仅知识模型支持克隆");
@@ -2265,6 +2335,7 @@
   }
 
   async function deleteActiveModel() {
+    if (guardStaticHost("模型删除")) return;
     const it = getItem(state.activeUid);
     if (!it || it.category !== "models") return;
     const btn = $("btnStudioDelete");
@@ -2892,6 +2963,10 @@
   let createValidateAbortCtrl = null;
 
   async function validateCreateYaml() {
+    if (state.isStaticHost) {
+      setCreateError("当前为 GitHub Pages 静态在线版，新建与 JVM 实时预检需在本地运行 python app.py", false);
+      return { valid: false };
+    }
     if (createValidateAbortCtrl) createValidateAbortCtrl.abort();
     const ctrl = new AbortController();
     createValidateAbortCtrl = ctrl;
@@ -2918,6 +2993,10 @@
   }
 
   async function createModel() {
+    if (state.isStaticHost) {
+      setCreateError("当前为 GitHub Pages 静态在线版，创建模型并渲染 SVG 需在本地运行 python app.py", false);
+      return;
+    }
     const yamlMeta = extractYamlHeaderMeta($("newYaml").value);
     const rawSlugInput = $("newSlug").value.trim();
     const slug =
@@ -3106,6 +3185,12 @@
     $("btnStudioClone")?.addEventListener("click", cloneActiveModel);
     $("btnStudioDelete")?.addEventListener("click", deleteActiveModel);
     $("studioThemeSelect")?.addEventListener("change", async (e) => {
+      if (state.isStaticHost) {
+        const curIt = getItem(state.activeUid);
+        if (curIt && curIt.theme) e.target.value = curIt.theme;
+        guardStaticHost("主题实时重编译");
+        return;
+      }
       const nextTheme = e.target.value;
       if (state.loadedSourceUid !== state.activeUid && state.activeSourcePromise) {
         await state.activeSourcePromise;
@@ -3133,6 +3218,12 @@
     });
 
     $("studioLayoutSelect")?.addEventListener("change", async (e) => {
+      if (state.isStaticHost) {
+        const curIt = getItem(state.activeUid);
+        e.target.value = (curIt && curIt.layout_preset) || "auto";
+        guardStaticHost("排版重编译");
+        return;
+      }
       const nextPreset = e.target.value || "auto";
       const it = getItem(state.activeUid);
       if (!it || it.category !== "models") return;
@@ -3354,6 +3445,7 @@
     });
 
     $("btnOptimizeLayout")?.addEventListener("click", async () => {
+      if (guardStaticHost("智能排版注入")) return;
       if (ta.readOnly) {
         toast("当前只读视图不支持改写，请切换到可编辑源码标签");
         return;

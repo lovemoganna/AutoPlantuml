@@ -1,3 +1,4 @@
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -44,9 +45,17 @@ class SecurityValidator:
                     # 内置 stdlib，允许
                     continue
 
+                if os.name != "nt" and (
+                    re.match(r"^[a-zA-Z]:[\\/]", inc_target) or inc_target.startswith("\\\\")
+                ):
+                    return False, f"安全拦截 (line {idx}): 禁止跨越项目边界引用本地文件 -> {inc_target}"
+
                 inc_path = Path(inc_target)
-                if not inc_path.is_absolute() and source_path:
-                    inc_path = (source_path.parent / inc_path).resolve()
+                if not inc_path.is_absolute():
+                    if source_path and (source_path.parent / inc_path).exists():
+                        inc_path = (source_path.parent / inc_path).resolve()
+                    else:
+                        inc_path = (self.project_root / inc_path).resolve()
                 else:
                     inc_path = inc_path.resolve()
 

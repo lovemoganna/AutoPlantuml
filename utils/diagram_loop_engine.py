@@ -92,10 +92,10 @@ class DiagramLoopEngine:
         unit = metadata.get("unit", "指标")
         updated_at = metadata.get("updated_at", datetime.now().strftime("%Y-%m-%d"))
 
-        # 选择主题路径 (转为 forward slash 格式，避免 Windows 路径被误认为 unicode 转义)
+        # 选择项目内相对主题路径 (跨 Windows / Linux / Docker 100% 可移植，不泄露本机绝对路径)
         theme_rel_path = self.SUPPORTED_THEMES.get(theme_key, self.SUPPORTED_THEMES["nord_light"])
-        theme_abs_path = (self.settings.BASE_DIR / theme_rel_path).resolve().as_posix()
-        components_abs_path = (self.settings.BASE_DIR / "templates/components/common_macros.puml").resolve().as_posix()
+        theme_abs_path = Path(theme_rel_path).as_posix()
+        components_abs_path = "templates/components/common_macros.puml"
 
         lines: List[str] = []
 

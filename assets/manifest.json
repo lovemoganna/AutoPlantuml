@@ -18,7 +18,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:14.441011",
+    "updated_at": "2026-12-21T19:28:59.845315",
     "dual_themes": {
       "nord_light": "output/models/themes/km_flow_compounding.nord_light.svg",
       "tech_slate": "output/models/themes/km_flow_compounding.tech_slate.svg"
@@ -33,7 +33,7 @@
     "source_model": "data/models/metrics_compounding_roi.yaml",
     "puml_file": "data/models/puml/km_metrics_compounding_roi.puml",
     "svg_file": "output/models/km_metrics_compounding_roi.svg",
-    "size": "21.3 KB",
+    "size": "21.2 KB",
     "content_hash": "2103e6f7bfab3fb68b2b6d0f",
     "metadata": {
       "source": "Enterprise Architecture Benchmark 2026Q1 (N=120 Diagrams)",
@@ -43,7 +43,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:15.669670",
+    "updated_at": "2026-12-21T19:29:01.049176",
     "dual_themes": {
       "nord_light": "output/models/themes/km_metrics_compounding_roi.nord_light.svg",
       "tech_slate": "output/models/themes/km_metrics_compounding_roi.tech_slate.svg"
@@ -58,7 +58,7 @@
     "source_model": "data/models/sequence_change_propagation.yaml",
     "puml_file": "data/models/puml/km_sequence_propagation.puml",
     "svg_file": "output/models/km_sequence_propagation.svg",
-    "size": "21.9 KB",
+    "size": "21.8 KB",
     "content_hash": "0c0748742d3f9678f608acc7",
     "metadata": {
       "source": "Continuous Knowledge Integration (CKI) Specification",
@@ -68,7 +68,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:28:39.161658",
+    "updated_at": "2026-12-21T19:29:02.349651",
     "dual_themes": {
       "nord_light": "output/models/themes/km_sequence_propagation.nord_light.svg",
       "tech_slate": "output/models/themes/km_sequence_propagation.tech_slate.svg"
@@ -93,7 +93,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:29:28.505175",
+    "updated_at": "2026-12-21T19:28:59.103200",
     "dual_themes": {
       "nord_light": "output/models/themes/km_zerotrust_rag.nord_light.svg",
       "tech_slate": "output/models/themes/km_zerotrust_rag.tech_slate.svg"
@@ -118,7 +118,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:15.060464",
+    "updated_at": "2026-12-21T19:29:00.446366",
     "dual_themes": {
       "nord_light": "output/models/themes/km_kg_evolution_roadmap.nord_light.svg",
       "tech_slate": "output/models/themes/km_kg_evolution_roadmap.tech_slate.svg"
@@ -133,7 +133,7 @@
     "source_model": "data/models/timing_raft_consensus.yaml",
     "puml_file": "data/models/puml/km_raft_consensus_timing.puml",
     "svg_file": "output/models/km_raft_consensus_timing.svg",
-    "size": "25.7 KB",
+    "size": "25.6 KB",
     "content_hash": "32d896f2c4604966df259185",
     "metadata": {
       "source": "Distributed Consensus Benchmark & TLA+ Specification",
@@ -143,7 +143,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:18.475802",
+    "updated_at": "2026-12-21T19:29:04.203449",
     "dual_themes": {
       "nord_light": "output/models/themes/km_raft_consensus_timing.nord_light.svg",
       "tech_slate": "output/models/themes/km_raft_consensus_timing.tech_slate.svg"
@@ -168,7 +168,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:17.635592",
+    "updated_at": "2026-12-21T19:29:03.386999",
     "dual_themes": {
       "nord_light": "output/models/themes/km_agent_cognitive_loop.nord_light.svg",
       "tech_slate": "output/models/themes/km_agent_cognitive_loop.tech_slate.svg"
@@ -183,7 +183,7 @@
     "source_model": "data/models/class_ddd_knowledge_mesh.yaml",
     "puml_file": "data/models/puml/km_ddd_knowledge_mesh.puml",
     "svg_file": "output/models/km_ddd_knowledge_mesh.svg",
-    "size": "61.2 KB",
+    "size": "61.1 KB",
     "content_hash": "4343e2254ad92f58b1da56e4",
     "metadata": {
       "source": "Domain-Driven Tactical Architecture Specification 2026",
@@ -193,7 +193,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:13.084156",
+    "updated_at": "2026-12-21T19:28:58.356947",
     "dual_themes": {
       "nord_light": "output/models/themes/km_ddd_knowledge_mesh.nord_light.svg",
       "tech_slate": "output/models/themes/km_ddd_knowledge_mesh.tech_slate.svg"
@@ -218,7 +218,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:13.763900",
+    "updated_at": "2026-12-21T19:28:59.230243",
     "dual_themes": {
       "nord_light": "output/models/themes/km_agent_dsl_grammar.nord_light.svg",
       "tech_slate": "output/models/themes/km_agent_dsl_grammar.tech_slate.svg"
@@ -233,7 +233,7 @@
     "source_model": "data/models/mindmap_cognitive_architecture.yaml",
     "puml_file": "data/models/puml/km_cognitive_architecture_mindmap.puml",
     "svg_file": "output/models/km_cognitive_architecture_mindmap.svg",
-    "size": "19.1 KB",
+    "size": "19.0 KB",
     "content_hash": "8837b4e378b687f05763e963",
     "metadata": {
       "source": "Cognitive Agent Systems Handbook 2026",
@@ -243,7 +243,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:15.873071",
+    "updated_at": "2026-12-21T19:29:01.262668",
     "dual_themes": {
       "nord_light": "output/models/themes/km_cognitive_architecture_mindmap.nord_light.svg",
       "tech_slate": "output/models/themes/km_cognitive_architecture_mindmap.tech_slate.svg"
@@ -268,7 +268,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:16.697280",
+    "updated_at": "2026-12-21T19:29:02.062066",
     "dual_themes": {
       "nord_light": "output/models/themes/km_zerotrust_mesh_nwdiag.nord_light.svg",
       "tech_slate": "output/models/themes/km_zerotrust_mesh_nwdiag.tech_slate.svg"
@@ -283,7 +283,7 @@
     "source_model": "data/models/wbs_knowledge_governance.yaml",
     "puml_file": "data/models/puml/km_knowledge_governance_wbs.puml",
     "svg_file": "output/models/km_knowledge_governance_wbs.svg",
-    "size": "19.9 KB",
+    "size": "19.8 KB",
     "content_hash": "75b1db71bf22517eec852048",
     "metadata": {
       "source": "Software Architecture Economics & Asset Valuation 2026",
@@ -293,7 +293,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-21T03:24:18.664066",
+    "updated_at": "2026-12-21T19:29:04.372529",
     "dual_themes": {
       "nord_light": "output/models/themes/km_knowledge_governance_wbs.nord_light.svg",
       "tech_slate": "output/models/themes/km_knowledge_governance_wbs.tech_slate.svg"

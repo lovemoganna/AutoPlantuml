@@ -1,6 +1,6 @@
 @startuml
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/nord_light.puml
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/components/common_macros.puml
+!include templates/themes/nord_light.puml
+!include templates/components/common_macros.puml
 title DiagramLoop｜知识资产复利工作流与闭环演进
 $model_meta("km_flow_compounding", "1.0.0", "2026-11-07")
 $citation("DiagramLoop Architecture Whitepaper 2026", "阶段流转")

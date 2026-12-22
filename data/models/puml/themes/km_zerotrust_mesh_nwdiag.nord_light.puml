@@ -1,5 +1,5 @@
 @startuml
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/nord_light.puml
+!include templates/themes/nord_light.puml
 title DiagramLoop｜零信任微隔离与多网格物理网络拓扑 (nwdiag)
 nwdiag {
   network Public_DMZ {

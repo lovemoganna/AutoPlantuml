@@ -1,6 +1,6 @@
 @startuml
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/tech_slate.puml
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/components/common_macros.puml
+!include templates/themes/tech_slate.puml
+!include templates/components/common_macros.puml
 skinparam linetype ortho
 skinparam nodesep 38
 skinparam ranksep 50

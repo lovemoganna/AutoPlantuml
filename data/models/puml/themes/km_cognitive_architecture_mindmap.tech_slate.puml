@@ -1,5 +1,5 @@
 @startmindmap
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/tech_slate.puml
+!include templates/themes/tech_slate.puml
 title DiagramLoop｜自适应认知智能体架构分类学 (MindMap)
 * 自适应认知智能体架构全景 (Cognitive Architecture)
 ++ 多模态感知与表征层

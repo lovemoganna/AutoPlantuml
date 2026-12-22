@@ -1,6 +1,6 @@
 @startuml
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/tech_slate.puml
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/components/common_macros.puml
+!include templates/themes/tech_slate.puml
+!include templates/components/common_macros.puml
 title DiagramLoop｜Raft 分布式共识选举与故障转移微秒状态时序图
 
 clock "时钟基准 (Clock 10MHz)" as CLK with period 50

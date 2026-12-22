@@ -23,6 +23,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Install Graphviz & CJK fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends graphviz fonts-noto-cjk
+
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip

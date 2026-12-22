@@ -1,6 +1,6 @@
 @startuml
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/tech_slate.puml
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/components/common_macros.puml
+!include templates/themes/tech_slate.puml
+!include templates/components/common_macros.puml
 left to right direction
 skinparam linetype polyline
 skinparam nodesep 46

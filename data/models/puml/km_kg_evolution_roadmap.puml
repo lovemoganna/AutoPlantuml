@@ -1,5 +1,5 @@
 @startgantt
-!include C:/Users/luoyu/Desktop/AIPro/AutoPlant/templates/themes/tech_slate.puml
+!include templates/themes/tech_slate.puml
 title DiagramLoop｜行业知识图谱本体演化与认知对齐工程路线图
 projectscale daily
 Project starts 2026-11-10

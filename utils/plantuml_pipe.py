@@ -133,6 +133,7 @@ class _PipeWorker:
         ]
         self.proc = subprocess.Popen(
             cmd,
+            cwd=str(self.project_root),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
