@@ -1,227 +1,92 @@
-# PlantUML Diagram Generator
+# AutoPlant — 架构图库与精密制图工作台
 
-<html>
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-        .metallic-title {
-            background: linear-gradient(
-                135deg,
-                #c5c5c5 0%,
-                #ffffff 50%,
-                #c5c5c5 100%
-            );
-            padding: 15px 25px;
-            border-radius: 10px;
-            color: #333;
-            font-weight: bold;
-            display: inline-block;
-            position: relative;
-            box-shadow: 
-                inset 0 0 20px rgba(0,0,0,0.2),
-                0 5px 15px rgba(0,0,0,0.3);
-            margin: 10px 0;
-        }
-        .metallic-title::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(
-                45deg,
-                transparent 0%,
-                rgba(255,255,255,0.4) 45%,
-                rgba(255,255,255,0.7) 50%,
-                rgba(255,255,255,0.4) 55%,
-                transparent 100%
-            );
-            animation: metallic 3s infinite linear;
-            background-size: 200% 200%;
-        }
-        @keyframes metallic {
-            0% { background-position: -100% -100%; }
-            100% { background-position: 200% 200%; }
-        }
-    </style>
-</head>
-<body>
-    <div class="metallic-title">由 AI Coding 强力驱动，为特征工程而生。</div>
-</body>
-</html>
-<br>
+结构化知识建模与 PlantUML 矢量图表工作台。采用「数据模型与视觉主题物理分离」架构，支持 **12 类架构谱系 YAML 建模**、**常驻热 JVM 亚秒级增量编译**、**极地浅色 / 岩板深色双主题光学对比** 与无损 SVG / 高清 PNG 资产交付。
 
-## 内容简介
+- **在线预览（GitHub Pages 静态图库）**：https://lovemoganna.github.io/AutoPlantuml/
+- **本地完整工作台**：`python app.py --open`（默认监听 `http://127.0.0.1:8000`）
 
-一个强大的 PlantUML 图表生成工具，支持多种图表类型，包括思维导图、WBS、序列图和活动图等。本工具采用数据与展示分离的设计理念，使用 JSONL 格式存储图表数据，便于维护和扩展。
+---
 
-## 功能特点
+## 核心能力
 
-- 支持多种图表类型:
-  - 思维导图 (Mind Map)：支持多层级、样式自定义
-  - WBS (Work Breakdown Structure)：工作分解结构图
-  - 序列图 (Sequence Diagram)：对象交互时序图
-  - 活动图 (Activity Diagram)：流程活动图
-  - JSON图表 (JSON Diagram)：JSON数据可视化
-- 数据格式：
-  - 使用 JSONL 格式存储图表数据
-  - 支持数据与样式分离
-  - 便于版本控制和团队协作
-- 样式支持：
-  - 自定义节点样式（颜色、大小、字体等）
-  - 支持模板复用
-  - 统一的样式管理
-- 高级特性：
-  - 异步批量处理
-  - 自动布局优化
-  - 错误处理和日志记录
-  - 支持数据导出 (JSON/Excel)
+- **静谧展厅与目录双视图**：宽幅双列可读画廊与通栏简洁清单自由切换，支持多关键词分词高亮检索、图表谱系筛选、双色过滤与 URL Hash 深链接直达。
+- **双色光学标定与分屏帘幕对比**：内置 `nord_light`（极地白）、`tech_slate`（岩板黑）、`linear_indigo`、`emerald_mint`、`amethyst_dark`、`classic_ivory` 六套精密主题，支持 50:50 光学帘幕滑块对比与无损矢量缩放阅读。
+- **专注制图编辑台**：左码右图可调分栏，内置单遍无冲突语法高亮、常驻热 JVM (`-pipe`) 实时语法预检、行号报错双向跳转、跨标签页 `localStorage` 草稿冲突检测以及 LCS 逐块还原（Per-Hunk Revert）变更对比。
+- **SVG 矢量后处理与智能防遮挡布线**：自动注入圆角正交折线、柔和阴影滤镜与连线标签几何避让算法，确保节点文字与构造型零遮挡。
 
-## 项目结构
+---
 
-```markdown
-project/
-├── data/                    # 数据文件目录
-│   ├── mindmap/            # 思维导图数据
-│   ├── wbs/                # WBS 图表数据
-│   ├── sequences/          # 序列图数据
-│   └── activity/           # 活动图数据
-│   └── json/                # JSON 图表数据
-├── templates/              # 模板文件目录
-│   └── style.puml         # 通用样式模板
-├── utils/                  # 工具类目录
-│   ├── mindmap_generator.py    # 思维导图生成器
-│   ├── wbs_generator.py        # WBS图生成器
-│   ├── sequence_generator.py   # 序列图生成器
-│   ├── activity_generator.py   # 活动图生成器
-│   └── logger.py              # 日志管理
-│   └── puml_to_jsonl.py       # PUML 转换为 JSONL
-│   └── yaml_to_json.py        # YAML 转换为 JSON
-│   └── json_renderer.py       # JSON 渲染器
-├── output/                # 输出目录
-├── config/               # 配置文件目录
-│   └── settings.py      # 全局配置
-└── main.py              # 主程序入口
-```
+## 图表谱系预览
 
-## 使用方法
+### 组件拓扑与领域类图
 
-### 1. 数据篡改
+| 企业私有大模型 RAG 零信任数据流拓扑 | 领域驱动设计 (DDD) 知识网格聚合根模型 |
+| --- | --- |
+| ![RAG 零信任拓扑](./output/all/km_zerotrust_rag.svg) | ![DDD 领域类图](./output/all/km_ddd_knowledge_mesh.svg) |
 
-重点在于修改 data 目录下的 puml 文件，修改 puml 文件中的内容，需要符合 PlantUML 的语法，建议利用少样本学习，快速生成符合要求的 puml 文件。
+### 并发状态机、铁路语法图与数字时序波形
 
+| 自治智能体认知求解状态机 | 神经符号指令集 EBNF 语法规约 |
+| --- | --- |
+| ![智能体状态机](./output/all/km_agent_cognitive_loop.svg) | ![EBNF 语法图](./output/all/km_agent_dsl_grammar.svg) |
 
+| Raft 分布式共识微秒波形图 | 跨服务变更传播与自动化验证时序 |
+| --- | --- |
+| ![Raft 时序波形](./output/all/km_raft_consensus_timing.svg) | ![变更传播时序](./output/all/km_sequence_propagation.svg) |
 
-### 2. 命令行使用
+---
 
-生成所有类型的图表：
-```makefile
-make all
-```
+## 快速开始
 
-仅生成特定类型的图表：
-```makefile
-make mindmap                # 生成思维导图
-make wbs                    # 生成WBS图
-make sequences              # 生成序列图
-make activity               # 生成活动图
-make json                   # 生成JSON图
-```
+### 环境依赖
 
-### 3. 样式定制
+- Python 3.10+
+- Java Runtime Environment (JRE 11+)
+- Graphviz（用于组件图、类图与状态机拓扑布局）
 
-在 `templates/style.puml` 中定义全局样式：
-```puml
-<style>
-mindmapDiagram {
-  node {
-    BackgroundColor white
-    FontColor black
-    FontSize 14
-  }
-  arrow {
-    LineColor black
-  }
-}
-</style>
-```
+### 本地启动交互式工作台
 
-### 4. 效果预览
-
-#### 4.1 活动图
-
-![简单](./output/all/activity_activity.svg)
-
-![复杂](./output/all/activity2_activity.svg)
-
-#### 4.2 思维导图
-
-![简单](./output/all/mindmap2_mindmap.svg)
-
-![复杂](./output/all/mindmap_mindmap.svg)
-
-#### 4.3 序列图
-
-![简单](./output/all/sequence_sequences.svg)
-
-![复杂1](./output/all/sequence2_sequences.svg)
-
-![复杂2](./output/all/sequence3_sequences.svg)
-
-#### 4.4 WBS 工作分解图
-
-![简单](./output/all/wbs_source_data2_wbs.svg)
-
-![复杂](./output/all/wbs_source_data_wbs.svg)
-
-#### 4.5 JSON 图表
-
-![简单](./output/all/json_complex.svg)
-
-![复杂](./output/all/json_simple.svg)
-
-## 环境要求
-
-- Python 3.8+
-- Java Runtime Environment (JRE)
-- PlantUML.jar
-
-## 安装步骤
-
-1. 克隆仓库：
 ```bash
-git clone <repository_url>
+pip install -r requirements-deploy.txt
+python app.py --open
 ```
 
-2. 安装依赖：
+### 命令行批量构建与自动化回归验证
+
 ```bash
-pip install -r requirements.txt
+# 编译全部 YAML 知识模型并输出双色主题 SVG
+python run_diagram_loop.py
+
+# 编译原生 PlantUML / JSON 图表模块
+python main.py
+
+# 运行 18 项 Playwright E2E 与 WCAG 2.1 AA 对比度回归测试
+pytest tests/test_studio_e2e.py -v
 ```
 
-3. 确保已安装 JRE 并配置 JAVA_HOME
+---
 
-## 注意事项
+## 目录结构
 
-1. 确保数据文件使用 UTF-8 编码
-2. 图表生成前会自动创建输出目录
-3. 支持 SVG 格式输出
-4. 建议定期备份数据文件
-
-## 常见问题
-
-1. 如果出现编码问题，请检查文件编码是否为 UTF-8
-2. 如果图表无法生成，请检查 Java 环境和 PlantUML.jar 是否正确配置
-3. 如果样式不生效，请检查样式文件路径是否正确
-
-## 贡献指南
-
-欢迎提交 Issue 和 Pull Request 来帮助改进项目。在提交代码前，请确保：
-
-1. 代码符合项目的编码规范
-2. 添加了必要的测试用例
-3. 更新了相关文档
+```text
+AutoPlant/
+├── app.py                   # Web 工作台启动入口 (FastAPI + Uvicorn)
+├── main.py                  # 原生 PlantUML 批量编译入口
+├── run_diagram_loop.py      # 12 类结构化 YAML 知识模型编译入口
+├── data/                    # 源码与模型数据区（与产物严格物理隔离）
+│   ├── models/              # 结构化 YAML 知识模型与派生 PUML
+│   ├── activity/            # 活动图源码
+│   ├── mindmap/             # 思维导图源码
+│   ├── sequences/           # 时序图源码
+│   ├── wbs/                 # WBS 工作分解结构源码
+│   └── json/                # 层级 JSON 图表数据
+├── templates/               # 6 套视觉主题与通用宏模板
+├── output/                  # 纯净 SVG 矢量图输出区（含双色主题变体）
+├── utils/                   # 热 JVM 进程池、拓扑排版优化、SVG 美化与安全沙箱
+├── web/                     # FastAPI 服务端与无框架轻量前端静态资源
+├── scripts/build_pages.py   # GitHub Pages 静态站点导出构建器
+└── tests/test_studio_e2e.py # Playwright E2E 与无障碍对比度回归套件
+```
 
 ## 许可证
 

@@ -102,7 +102,7 @@
     qlUid: null,
     sourceReqSeq: 0,
     isRunning: false,
-    isStaticHost: false,
+    isStaticHost: document.documentElement.getAttribute("data-static-host") === "true",
     cmdIdx: 0,
     cmdActions: [],
     lastFocusEl: null,
@@ -293,22 +293,24 @@
   const DARK_THEME_KEYS = new Set(["tech_slate", "amethyst_dark"]);
 
   /* ==================== Appearance-Matched Preview Resolver ==================== */
-  function getPreviewVisual(it, respectPlateOverride = false) {
+  function getPreviewVisual(it, respectPlateOverride = false, preferModelNativeTheme = false) {
     if (!it) return { url: "", isDark: false, isIvory: false, themeKey: "nord_light" };
     const overrideMode = respectPlateOverride ? state.plateThemeOverrides[it.uid] : null;
     const isCustomBoutique =
       it.theme && it.theme !== "nord_light" && it.theme !== "tech_slate" && it.category === "models";
+    const targetMode = overrideMode || state.appearance;
 
     if (isCustomBoutique && !overrideMode) {
-      return {
-        url: it.svg_url || "",
-        isDark: DARK_THEME_KEYS.has(it.theme),
-        isIvory: it.theme === "classic_ivory",
-        themeKey: it.theme,
-      };
+      const nativeIsDark = DARK_THEME_KEYS.has(it.theme);
+      if (preferModelNativeTheme || nativeIsDark === (targetMode === "dark")) {
+        return {
+          url: it.svg_url || "",
+          isDark: nativeIsDark,
+          isIvory: it.theme === "classic_ivory",
+          themeKey: it.theme,
+        };
+      }
     }
-
-    const targetMode = overrideMode || state.appearance;
     if (isCustomBoutique && overrideMode) {
       if (DARK_THEME_KEYS.has(it.theme) && targetMode === "dark") {
         return { url: it.svg_url || "", isDark: true, isIvory: false, themeKey: it.theme };
@@ -490,11 +492,24 @@
     }
 
     const saveBtn = $("btnSaveRender");
-    if (isReadonly) {
+    const staticCopyBtn = $("btnStaticCopySource");
+    if (state.isStaticHost) {
+      saveBtn.classList.add("hidden");
+      staticCopyBtn?.classList.remove("hidden");
+      $("dirtyHint").textContent = state.isDirty
+        ? "● 本地草稿已暂存（可点击「查看变更」对比差异）"
+        : isReadonly
+        ? "切换至 PlantUML 标签可尝试本地草稿编辑"
+        : "可编辑本地草稿并对比差异（实时编译需本地运行）";
+    } else if (isReadonly) {
+      staticCopyBtn?.classList.add("hidden");
+      saveBtn.classList.remove("hidden");
       saveBtn.disabled = true;
       saveBtn.textContent = "只读视图";
       $("dirtyHint").textContent = "切换至 PlantUML 标签可编辑源码";
     } else {
+      staticCopyBtn?.classList.add("hidden");
+      saveBtn.classList.remove("hidden");
       if (!saveBtn.dataset.saving) {
         saveBtn.disabled = false;
         saveBtn.textContent = "保存并渲染";
@@ -947,20 +962,38 @@
     return state.items.filter((it) => it.supports_dual_theme);
   }
 
+  function syncStaticHostChrome() {
+    const isStatic = Boolean(state.isStaticHost);
+    document.body?.toggleAttribute("data-static-host", isStatic);
+    $("mastheadBuildWrap")?.classList.toggle("hidden", isStatic);
+    $("btnOpenCreate")?.classList.toggle("hidden", isStatic);
+    $("staticEditionBadge")?.classList.toggle("hidden", !isStatic);
+    $("btnStaticExportZip")?.classList.toggle("hidden", !isStatic);
+    $("btnOptimizeLayout")?.classList.toggle("hidden", isStatic);
+    $("btnAutoValidate")?.classList.toggle("hidden", isStatic);
+    $("btnValidateCode")?.classList.toggle("hidden", isStatic);
+    $("btnSaveRender")?.classList.toggle("hidden", isStatic);
+    $("btnStaticCopySource")?.classList.toggle("hidden", !isStatic);
+  }
+
   async function loadCatalog(keepSelection = true) {
-    try {
-      const resp = await fetch("./api/catalog");
-      const ctype = resp.headers.get("content-type") || "";
-      if (resp.ok && ctype.includes("application/json")) {
-        state.isStaticHost = false;
-        const data = await resp.json();
-        applyCatalog(data, keepSelection);
-        return;
-      }
-    } catch (_) {}
+    if (!state.isStaticHost) {
+      try {
+        const resp = await fetch("./api/catalog");
+        const ctype = resp.headers.get("content-type") || "";
+        if (resp.ok && ctype.includes("application/json")) {
+          state.isStaticHost = false;
+          syncStaticHostChrome();
+          const data = await resp.json();
+          applyCatalog(data, keepSelection);
+          return;
+        }
+      } catch (_) {}
+    }
     const staticResp = await fetch("./api/catalog.json");
     if (!staticResp.ok) throw new Error(`加载图库目录失败 (${staticResp.status})`);
     state.isStaticHost = true;
+    syncStaticHostChrome();
     const data = await staticResp.json();
     applyCatalog(data, keepSelection);
   }
@@ -1179,7 +1212,7 @@
       $("studioArtifactMeta").textContent = it.size;
     }
     if ($("studioModelOps")) {
-      const isModel = Boolean(it && it.category === "models");
+      const isModel = Boolean(it && it.category === "models" && !state.isStaticHost);
       $("studioModelOps").classList.toggle("hidden", !isModel);
       if (isModel && $("studioThemeSelect") && it.theme) {
         $("studioThemeSelect").value = it.theme;
@@ -1364,12 +1397,22 @@
     stage.addEventListener("touchstart", (e) => e.touches[0] && updateX(e.touches[0].clientX), { passive: true });
     stage.addEventListener("touchmove", (e) => e.touches[0] && updateX(e.touches[0].clientX), { passive: true });
     stage.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 15 : 5;
       if (e.key === "ArrowLeft") {
         e.preventDefault();
-        setCurtain(state.curtainPct - 5);
+        setCurtain(state.curtainPct - step);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        setCurtain(state.curtainPct + 5);
+        setCurtain(state.curtainPct + step);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        setCurtain(18);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        setCurtain(82);
+      } else if (e.key === "0") {
+        e.preventDefault();
+        setCurtain(50);
       }
     });
     document.querySelectorAll("[data-curtain-preset]").forEach((btn) => {
@@ -1905,7 +1948,7 @@
         prompt.classList.remove("hidden");
       }
     } else {
-      const vis = getPreviewVisual(it, true);
+      const vis = getPreviewVisual(it, true, true);
       const isDark = vis.isDark;
       const isIvory = vis.isIvory;
       const activeThemeName = vis.themeKey || (it.has_dual_themes ? (isDark ? "tech_slate" : "nord_light") : it.theme);
@@ -2589,12 +2632,19 @@
       "wheel",
       (e) => {
         e.preventDefault();
+        if (isQl) $("qlPanHint")?.classList.add("faded");
         setPanZoomSmooth(isQl, false);
+        const cur = getCurState();
+        if (!e.ctrlKey && !e.metaKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
+          const dx = e.shiftKey && e.deltaX === 0 ? -e.deltaY : -e.deltaX;
+          const dy = e.shiftKey && e.deltaX === 0 ? 0 : -e.deltaY;
+          setCurState(cur.z, cur.x + dx, cur.y + dy);
+          return;
+        }
         const rect = el.getBoundingClientRect();
         const cx = e.clientX - (rect.left + rect.width / 2);
         const cy = e.clientY - (rect.top + rect.height / 2);
         const factor = e.deltaY < 0 ? 1.13 : 1 / 1.13;
-        const cur = getCurState();
         const nextZ = Math.min(6, Math.max(0.35, +(cur.z * factor).toFixed(3)));
         const ratio = nextZ / (cur.z || 1);
         setCurState(nextZ, cx - (cx - cur.x) * ratio, cy - (cy - cur.y) * ratio);
@@ -2717,11 +2767,8 @@
       );
     }
     if ($("qlFlipBg")) {
-      $("qlFlipBg").textContent = it.has_dual_themes
-        ? state.qlDark
-          ? "岩板黑 ⇄"
-          : "极地白 ⇄"
-        : "切换衬底 ⇄";
+      $("qlFlipBg").classList.toggle("hidden", !it.has_dual_themes);
+      $("qlFlipBg").textContent = state.qlDark ? "岩板黑 ⇄" : "极地白 ⇄";
     }
     const s = $("qlSurface");
     s.classList.toggle("dark", state.qlDark);
@@ -2730,6 +2777,7 @@
 
   function openQuickLook(uid, dark = null) {
     if (!getItem(uid)) return;
+    $("qlPanHint")?.classList.remove("faded");
     syncQuickLookAsset(uid, dark);
     openDialog("qlModal", $("qlClose"));
     requestAnimationFrame(() => applyQlTransform());
@@ -2760,7 +2808,7 @@
   function renderCmdList(query) {
     const q = query.trim().toLowerCase();
     const ops = [
-      { title: "执行批量构建", sub: "构建管线", fn: runBatch },
+      { title: "执行批量构建", sub: "构建管线", jvmOnly: true, fn: runBatch },
       {
         title: "双主题分屏对比当前模型",
         sub: "浅色 / 深色",
@@ -2772,10 +2820,11 @@
       {
         title: "重新生成当前模型双主题图版",
         sub: "同步渲染",
+        jvmOnly: true,
         fn: () => triggerDualRender(state.activeUid || state.pinnedUid),
       },
-      { title: "新建结构化知识模型", sub: "YAML 模板", fn: openCreateModal },
-      { title: "克隆当前知识模型为独立副本", sub: "复制模型", fn: cloneActiveModel },
+      { title: "新建结构化知识模型", sub: "YAML 模板", jvmOnly: true, fn: openCreateModal },
+      { title: "克隆当前知识模型为独立副本", sub: "复制模型", jvmOnly: true, fn: cloneActiveModel },
       {
         title: "导出当前图表高清 PNG 图片",
         sub: "图片下载",
@@ -2797,7 +2846,11 @@
         fn: () => setAppearance(state.appearance === "dark" ? "light" : "dark"),
       },
       { title: "打包下载全部 SVG 矢量包 (.zip)", sub: "导出归档", fn: exportZip },
-    ].filter((o) => !q || o.title.toLowerCase().includes(q) || o.sub.toLowerCase().includes(q));
+    ].filter(
+      (o) =>
+        (!state.isStaticHost || !o.jvmOnly) &&
+        (!q || o.title.toLowerCase().includes(q) || o.sub.toLowerCase().includes(q))
+    );
 
     const assets = state.items
       .filter(
@@ -3258,7 +3311,17 @@
       if (suppressHashEvent || !state.items.length) return;
       const route = parseRouteHash();
       if (!route) {
-        if (state.mode !== "library") switchMode("library", null, false);
+        state.activeCategory = "all";
+        state.libraryLayout = "grid";
+        renderCatTabs();
+        if (state.mode !== "library") {
+          switchMode("library", null, false);
+        } else {
+          syncLibraryLayoutUI();
+          renderCompareWorkbench();
+          renderOverviewList();
+          updateBreadcrumbs();
+        }
         return;
       }
       if (route.mode === "studio" && getItem(route.uid)) {
@@ -3324,6 +3387,11 @@
       runBatch();
     });
     $("btnExportZip").addEventListener("click", exportZip);
+    $("btnStaticExportZip")?.addEventListener("click", exportZip);
+    $("btnStaticCopySource")?.addEventListener("click", async () => {
+      await navigator.clipboard.writeText($("codeRawTextarea")?.value || "");
+      toast("已复制当前源码");
+    });
 
     $("searchInput").addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
@@ -3614,6 +3682,7 @@
       applyQlTransform();
     });
     $("qlZoomReadable")?.addEventListener("click", () => {
+      $("qlPanHint")?.classList.add("faded");
       setPanZoomSmooth(true, true);
       if (state.qlZoom >= 1.7) {
         state.qlZoom = 1;
@@ -3621,6 +3690,20 @@
         state.qlPanY = 0;
       } else {
         state.qlZoom = 1.85;
+        state.qlPanX = 0;
+        const surf = $("qlSurface");
+        const im = $("qlImg");
+        if (surf && im && im.naturalWidth > 0 && im.naturalHeight > 0) {
+          const sw = surf.clientWidth;
+          const sh = surf.clientHeight;
+          const fitScale = Math.min(1, (sw * 0.94) / im.naturalWidth, (sh * 0.94) / im.naturalHeight);
+          const targetH = Math.round(im.naturalHeight * fitScale * 1.85);
+          if (targetH > sh + 24) {
+            state.qlPanY = Math.round((targetH - sh) / 2 - 20);
+          } else {
+            state.qlPanY = 0;
+          }
+        }
       }
       applyQlTransform();
     });
@@ -3784,6 +3867,31 @@
         } else if (e.key === "ArrowRight") {
           e.preventDefault();
           stepQuickLook(1);
+        } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          e.preventDefault();
+          $("qlPanHint")?.classList.add("faded");
+          setPanZoomSmooth(true, true);
+          state.qlPanY += e.key === "ArrowUp" ? 96 : -96;
+          applyQlTransform();
+        } else if (e.key === "+" || e.key === "=") {
+          e.preventDefault();
+          $("qlPanHint")?.classList.add("faded");
+          setPanZoomSmooth(true, true);
+          state.qlZoom = Math.min(6, +(state.qlZoom + 0.25).toFixed(2));
+          applyQlTransform();
+        } else if (e.key === "-") {
+          e.preventDefault();
+          $("qlPanHint")?.classList.add("faded");
+          setPanZoomSmooth(true, true);
+          state.qlZoom = Math.max(0.4, +(state.qlZoom - 0.25).toFixed(2));
+          applyQlTransform();
+        } else if (e.key === "0") {
+          e.preventDefault();
+          setPanZoomSmooth(true, true);
+          state.qlZoom = 1;
+          state.qlPanX = 0;
+          state.qlPanY = 0;
+          applyQlTransform();
         }
         return;
       }

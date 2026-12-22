@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AutoPlant — 架构图库与制图工作台</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Crect x='1.5' y='1.5' width='5' height='5' stroke='%23AD341B' stroke-width='1.5'/%3E%3Crect x='9.5' y='9.5' width='5' height='5' stroke='%23181613' stroke-width='1.5'/%3E%3Cpath d='M6.5 4H12V9.5' stroke='%23AD341B' stroke-width='1.5'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./static/styles.css?v=7.6.0" />
+  <link rel="stylesheet" href="./static/styles.css?v=7.7.0" />
 </head>
 <body data-appearance="light">
 
@@ -43,7 +43,7 @@
           <svg class="ico" id="themeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
 
-        <div class="build-wrap">
+        <div class="build-wrap" id="mastheadBuildWrap">
           <button type="button" class="btn-outline" id="btnOpenBuild" aria-haspopup="dialog" aria-expanded="false" aria-controls="buildPanel">
             <span class="status-led" id="mastheadBuildLed" aria-hidden="true"></span>
             <span class="hide-sm">构建管线</span>
@@ -96,6 +96,16 @@
             </div>
           </div>
         </div>
+
+        <span class="static-edition-pill hidden hide-md" id="staticEditionBadge" title="当前为 GitHub Pages 静态托管版；克隆仓库并在本地运行 python app.py 即可启用实时 JVM 编译与新建模型">
+          <span class="status-led" aria-hidden="true"></span>
+          <span>在线预览版</span>
+        </span>
+
+        <button type="button" class="btn-solid hidden" id="btnStaticExportZip" title="一键下载全部 23 幅架构图与双色主题 SVG 矢量包 (.zip)">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="hide-sm">下载 SVG 包</span>
+        </button>
 
         <button type="button" class="btn-solid" id="btnOpenCreate" title="新建结构化知识模型">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -325,6 +335,7 @@
                 <div class="editor-btns">
                   <button type="button" class="ghost-btn sm hidden" id="btnToggleDiff">查看变更</button>
                   <button type="button" class="ghost-btn sm hidden" id="btnRevertCode">放弃修改</button>
+                  <button type="button" class="btn-solid sm hidden" id="btnStaticCopySource">复制源码</button>
                   <button type="button" class="btn-solid sm" id="btnSaveRender">保存并渲染</button>
                 </div>
               </div>
@@ -472,6 +483,7 @@
       </div>
       <div class="pz-surface ql-surface" id="qlSurface">
         <img id="qlImg" alt="图表大图预览" />
+        <div class="ql-pan-hint" id="qlPanHint" aria-hidden="true">滚轮缩放 · 拖拽或方向键 ↑↓ 平移 · 双击复位</div>
       </div>
     </div>
   </div>
@@ -595,6 +607,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./static/app.js?v=7.6.0"></script>
+  <script src="./static/app.js?v=7.7.0"></script>
 </body>
 </html>

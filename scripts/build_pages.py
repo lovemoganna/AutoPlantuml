@@ -39,9 +39,13 @@ async def _export_static_bundle(out_dir: Path) -> None:
     settings = Settings()
     static_src = ROOT_DIR / "web" / "static"
 
-    # 1. Entry HTML & static frontend assets
-    shutil.copy2(static_src / "index.html", out_dir / "index.html")
-    shutil.copy2(static_src / "index.html", out_dir / "404.html")
+    # 1. Entry HTML & static frontend assets (stamp data-static-host="true" to eliminate /api/catalog 404 probe)
+    raw_index = (static_src / "index.html").read_text(encoding="utf-8")
+    stamped_index = raw_index.replace(
+        '<html lang="zh-CN"', '<html lang="zh-CN" data-static-host="true"', 1
+    )
+    (out_dir / "index.html").write_text(stamped_index, encoding="utf-8")
+    (out_dir / "404.html").write_text(stamped_index, encoding="utf-8")
     shutil.copytree(static_src, out_dir / "static", dirs_exist_ok=True)
 
     # 2. All rendered SVG diagrams
