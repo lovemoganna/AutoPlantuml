@@ -1589,39 +1589,42 @@
       state.selectedLibUid = list[0].uid;
     }
 
-    // 1. Spacious 2-Column Readable Gallery (Default)
+    // 1. High-Density 4-Column Architectural Contact-Sheet Gallery (Default)
     const grid = $("assetGrid");
     grid.innerHTML = "";
-    list.forEach((it) => {
+    list.forEach((it, idx) => {
       const vis = getPreviewVisual(it, true);
       const isDark = vis.isDark;
       const isIvory = vis.isIvory;
       const hasDraft = Boolean(state.drafts[it.uid]);
       const isSel = it.uid === state.selectedLibUid;
       const modName = modalityLabel(it.modality);
+      const plateNo = String(idx + 1).padStart(2, "0");
+      const cleanTitle = shortTitle(it.title);
 
       const card = document.createElement("article");
       card.className = "asset-card" + (isSel ? " is-selected" : "");
       card.setAttribute("data-uid", it.uid);
       card.innerHTML = `
-        <div class="ac-canvas ${isDark ? "dark" : isIvory ? "ivory" : ""}" title="点击全屏阅读图表细节">
+        <div class="ac-canvas ${isDark ? "dark" : isIvory ? "ivory" : ""}" title="点击全屏放大阅读图表细节">
           ${vis.url ? `<img src="${vis.url}" alt="${escapeHtml(it.title)}" loading="lazy" onerror="this.classList.add('hidden');this.nextElementSibling?.classList.remove('hidden');" /><span class="mono ac-img-fallback hidden">SVG 预览暂不可用</span>` : `<span class="mono ac-img-fallback">未渲染</span>`}
-        </div>
-        <div class="ac-foot">
-          <div class="ac-meta">
-            <h2 class="ac-title">${hasDraft ? '<span class="draft-dot" title="含未保存草稿"></span>' : ""}${highlightQueryHtml(shortTitle(it.title))}</h2>
-            <div class="ac-sub">
-              <span>${highlightQueryHtml(modName)}</span>
-              <span aria-hidden="true">·</span>
-              <span class="ac-sub-id">${highlightQueryHtml(it.id)}</span>
-              ${it.has_dual_themes ? '<span aria-hidden="true">·</span><span>双色</span>' : ""}
-            </div>
-          </div>
-          <div class="ac-ops">
+          <div class="ac-quick-bar">
             ${it.has_dual_themes ? `<button type="button" class="card-act-btn" data-flip-plate="${it.uid}" title="切换浅色 / 深色预览">${isDark ? "浅色" : "深色"}</button>` : ""}
             ${it.supports_dual_theme ? `<button type="button" class="card-act-btn" data-pin="${it.uid}" title="打开双色分屏对比">对比</button>` : ""}
             <button type="button" class="card-act-btn" data-cpng="${it.uid}" title="复制高清 PNG 到剪贴板">PNG</button>
-            <button type="button" class="card-act-btn accent" data-edit="${it.uid}" title="进入编辑台修改源码">编辑</button>
+          </div>
+        </div>
+        <div class="ac-foot">
+          <h2 class="ac-title" title="${escapeHtml(cleanTitle)}">${hasDraft ? '<span class="draft-dot" title="含未保存草稿"></span>' : ""}${highlightQueryHtml(cleanTitle)}</h2>
+          <div class="ac-sub-row">
+            <div class="ac-sub">
+              <span class="ac-plate-no mono tabular">${plateNo}</span>
+              ${it.has_dual_themes ? '<span class="dual-dot-icon" title="支持浅色/深色双主题"></span>' : ""}
+              <span class="ac-mod-name">${highlightQueryHtml(modName)}</span>
+              <span aria-hidden="true">·</span>
+              <span class="ac-sub-id" title="${escapeHtml(it.id)}">${highlightQueryHtml(it.id)}</span>
+            </div>
+            <button type="button" class="card-act-btn accent ac-edit-btn" data-edit="${it.uid}" title="进入编辑台检视与修改源码">编辑</button>
           </div>
         </div>
       `;

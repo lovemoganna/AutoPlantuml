@@ -99,10 +99,14 @@ def test_01_gallery_ia_and_build_panel_scope(page: Page) -> None:
     assert page.evaluate("getComputedStyle(document.getElementById('compareModal')).visibility") == "hidden"
     assert page.locator("#buildPanel").is_hidden()
 
-    # Default gallery renders generous 2-column readable cards (>= 600px wide on 1440px viewport)
-    assert page.locator("#assetGrid .asset-card").count() == 23
-    first_card_box = page.locator("#assetGrid .asset-card").first.bounding_box()
-    assert first_card_box is not None and first_card_box["width"] >= 600
+    # Default gallery renders high-density 4-column cards on 1440px viewport (4 cards aligned per row)
+    cards = page.locator("#assetGrid .asset-card")
+    assert cards.count() == 23
+    row1_boxes = [cards.nth(i).bounding_box() for i in range(4)]
+    assert all(b is not None and 280 <= b["width"] <= 380 for b in row1_boxes)
+    assert len({round(b["y"]) for b in row1_boxes if b is not None}) == 1
+    row2_first = cards.nth(4).bounding_box()
+    assert row2_first is not None and row1_boxes[0] is not None and row2_first["y"] > row1_boxes[0]["y"] + 160
 
     # Full-width list view shows all 23 titles cleanly without cramped split-pane squeeze
     page.click("#optLayoutTable")
