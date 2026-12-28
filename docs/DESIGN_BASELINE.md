@@ -11,8 +11,8 @@
   - Linear：单层低噪工具栏、`1px` 细线功能簇分隔、明确键盘选中态与无废话指令面板。
   - Figma：无损矢量缩放、长图顶部阅读锚定、按需浮现的画布轻提示。
   - Stripe Docs / Read.cv：出版级目录索引去重排式、温润低眩光纸墨对比度（全量满足 WCAG 2.1 AA ≥ 4.5:1）。
-- **设计变量**：统一收敛于 `web/static/styles.css` `:root`（语义色板、`--text-xs` 11px 至 `--text-xl` 18px 六档整数排版标尺、`--sp-1` 至 `--sp-8` 4px 模数间距、`--r-xs/sm/md/lg` 四档圆角；控件高度桌面 28/32px、移动端 36px）。
-- **验收证据**：18 项 Playwright E2E + WCAG AA 回归套件（Windows 本地与 GitHub Ubuntu CI 双端通过）、SVG 标签-节点零重叠几何检测、静态站零 404 请求与修改前后同条件渲染截图对比。
+- **设计变量**：统一建立 `Reference (--ref-*) → Semantic → Component (--comp-*)` 三层令牌契约，机器可读定义见 [`design-tokens.json`](../design-tokens.json)，规范边界见 [`DESIGN.md`](../DESIGN.md)，运行时收敛于 `web/static/styles.css` `:root`（含 `--border-control` 满足 WCAG 1.4.11 ≥ 3.0:1 交互边界对比度、`--text-xs` 11px 至 `--text-xl` 18px 排版标尺、`--sp-1` 至 `--sp-8` 4px 模数间距、`--r-xs/sm/md/lg` 四档圆角；控件高度桌面 28/32px，`≤ 768px` 窄屏全量可见控件宽高 ≥ 36px）。
+- **验收证据**：28 项 Playwright E2E + 零 Python 单 JVM 独立批量构建实测 + 自定义 `.puml` 主题上传沙箱与全谱系 `<style>` 自动合成校验 + 三层令牌与零散落色值校验 + WCAG 2.1 AA（文本 ≥ 4.5:1 / 全四层表面交互控件边界 ≥ 3.20:1）+ 静态托管站纯浏览器离线批量换肤与 `.zip` 打包回归套件。
 
 ## 二、偏好清单
 - **已否决清单**：
@@ -26,3 +26,7 @@
 - **v2**：在 `utils/svg_beautifier.py` 与 `utils/layout_optimizer.py` 实现引擎级连线标签几何避让（正交与折线模式均为 0 重叠）；从原生 `.puml` 提取真实中文语义标题并消除清单列三重重复；收敛 1024px/920px 中窄屏响应式分段控件、键盘选中态与画布加载/异常兜底状态；完成 GitHub Pages 线上自动化部署与跨平台相对路径可移植化。
 - **v3**：消除静态站首屏 `/api/catalog` 404 探测开销与失效 JVM 按钮误导；修复深色模式画廊中浅色精品模型产生刺眼纯白卡片及原生单主题亮色卡片夜间眩光；隐藏单主题图表的无效「切换衬底」按钮；修复全屏阅读器放大长图（185%）时顶部根节点被裁切至视口外的问题，并补齐方向键平移与路由复位；重构仓库 `readme.md`。
 - **v4**：依据用户明确偏好，将桌面画廊由低密度 2 列巨卡重构为 `1560px` 统一版心的 **4 列高密度紧凑图志栅格**（`184px` 画布高度，单屏呈现 12 幅图表，浏览密度提升 3 倍），配套 `4 → 3 (≤1180px) → 2 (≤860px) → 1 (≤560px)` 响应式阶梯；将次要快捷按钮抽离为画布右上角毛玻璃微浮层，彻底释放底栏 100% 标题宽度并补齐序号锚点，同时对齐画廊与清单版心消除切换跳动。
+- **v5**：打通全部 11 幅原生 PlantUML / JSON 图表的 `tech_slate` 岩板黑矢量编译管线，实现深色模式下 **23/23 全量卡片零白块眩光** 与语义无损直接编译（修复 `sequence3` 多分支丢失与无 `@start` 原生源码预检/排版失效、行号偏移问题）；修复全屏阅读器覆盖精品主题（`linear_indigo` / `amethyst_dark`）、`json_complex` 预检覆盖 Smetana 视图与本地路径泄露；消除 390px 移动端分类栏与编辑台工具栏裁切并实现全控件 ≥ 36px 触控热区；加固 `!include_many` / `!includesub` / `!import` / `file://` / `%load_json` 预处理器安全沙箱。
+- **v6**：建立 `DESIGN.md` 与 `design-tokens.json` 三层令牌契约并纳入 E2E 同步校验；引入 `--border-control` 与不透明深色画布浮层使表单边界（≥ 3.19:1）、占位符（≥ 7.5:1）及深色阅读器操作提示（> 13:1）全面满足 WCAG 2.1 AA；修复 `≤ 768px` 阅读器关闭按钮挤压、导出/双色对比菜单缺失、卡片快捷条遮挡缩略图、390px 编辑台切换弹层右侧溢出及构建/终端/报错条 `< 36px` 触控热区遗漏；补齐 WAI-ARIA `tablist` 方向键导航、卡片与清单行键盘聚焦激活及无边框输入框 `:focus-within` 焦点环。
+- **v7**：完成独立浏览器多视口审查闭环——将 `--border-control` 深化至 `#847B6D`（浅）/ `#766F64`（深）并覆盖分段器、步进器、缩放簇、轻量下拉与筛选开关（全四层表面对比度 ≥ 3.20:1），修复浅色双画布空态提示对比度（2.48:1 → 9.63:1）并将样式表 19 处散落标本色全量收敛至 `:root` 令牌；补齐 `≤ 768px` 下 `#btnQuickResetFacets`、`.strip-thumb`、`#cmdInput`、`.link-action` 的 `≥ 36px` 触控热区并释放 `390px` 清单标题列宽（156px → 230px+）；通过 `html[data-static-host="true"]` 声明式 CSS 与运行时同步彻底消除静态托管站首屏 FOUC 及双色重渲染虚假按钮；补齐模态框 `aria-labelledby`、动态 `aria-live`、`#qlMoreMenu` 键盘菜单导航与全控件实色 `--ring` 焦点指示。
+- **v8**：交付「脱离 Python 环境的双轨批量构建」与「8 套预设主题 + 自定义 `.puml` 主题上传全库统一渲染」——新增 `scripts/AutoPlantStandalone.java` + `build.cmd` / `build.ps1` / `build.sh`（零 Python 依赖，单热 JVM 多线程并发编译全 6 类 23 图并打包 `.zip`），并在纯静态浏览器端实现离线 `.puml` 主题解析、23 图矢量重着色与客户端 PKZIP 打包；新增 `vermilion_paper`（朱砂图志）与 `tokyo_night`（东京夜幕）预设主题及 `utils/theme_registry.py`（含安全沙箱、热 JVM 探针与 `<style>` 全谱系自动补全），打通模型、EBNF、原生 WBS/时序/活动/导图与 JSON 全品类统一主题渲染。

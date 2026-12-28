@@ -156,15 +156,20 @@ async def generate_diagrams(settings: Settings, diagram_type: str, artifacts_lis
             collect_diagrams(settings, settings.OUTPUT_DIR / "json")
             return
 
-        # 首先预处理PUML数据文件
-        process_puml_files(settings, diagram_type, verbose=verbose)
+        # 首先尝试预处理PUML数据文件（供 JSONL / Excel 派生索引使用，不阻断直接矢量渲染）
+        try:
+            process_puml_files(settings, diagram_type, verbose=verbose)
+        except Exception as parse_exc:
+            logger.warning(f"⚠️ JSONL 派生索引跳过部分非标语法 ({diagram_type}): {parse_exc}")
 
         # 确保输出目录存在
         output_dir = settings.OUTPUT_DIR / f"{diagram_type}_diagrams"
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        # 查找对应类型的JSONL文件
-        data_files = list(settings.DATA_DIR.glob(f"{diagram_type}/*.jsonl"))
+        # 优先以原生 .puml 源文件为权威输入（无 .puml 时回退 .jsonl）
+        data_files = sorted(settings.DATA_DIR.glob(f"{diagram_type}/*.puml"))
+        if not data_files:
+            data_files = sorted(settings.DATA_DIR.glob(f"{diagram_type}/*.jsonl"))
         if not data_files:
             logger.warning(f"⚠️ 在 {diagram_type} 目录中未找到数据文件")
             return

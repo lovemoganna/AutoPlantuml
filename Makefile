@@ -26,12 +26,24 @@ define generate_diagram
 	fi
 endef
 
-# 默认目标
+# 默认目标（自动检测 Python 环境，缺失时无缝回退至零 Python 单 JVM 批量构建引擎）
 .PHONY: all
-all: setup $(DIAGRAM_TYPES)
+all: setup
+	@if command -v $(PYTHON) >/dev/null 2>&1; then \
+		$(MAKE) $(DIAGRAM_TYPES); \
+	else \
+		echo "⚡ Python not detected — running Zero-Python Standalone JVM Batch Builder..."; \
+		sh ./build.sh --dual; \
+	fi
 	@echo "✨ All diagrams have been generated and collected in $(ALL_DIR)"
-	@echo "📁 Generated files can be found in:"
-	@ls -l $(ALL_DIR) | grep -v ^total || echo "   No files generated"
+
+# 零 Python 独立 JVM 极速批量构建（支持 THEME=vermilion_paper 或自定义 .puml 路径）
+.PHONY: build-standalone themes
+build-standalone:
+	@sh ./build.sh $(if $(THEME),--theme "$(THEME)",) --dual
+
+themes:
+	@sh ./build.sh --list-themes
 
 # 启动精密工程前端可视化与批量生产工作台
 .PHONY: serve

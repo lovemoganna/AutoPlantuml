@@ -18,6 +18,118 @@ from utils.svg_beautifier import beautify_plantuml_svg
 def _normalize_svg_font_stack(svg: str) -> str:
     return beautify_plantuml_svg(svg)
 _START_RE = re.compile(r"(?m)^\s*@start([a-zA-Z0-9_]+)\b")
+_TREE_NODE_LINE_RE = re.compile(r"(?m)^\s*\*+[_<>]?(?:\[#[^\]]+\])?\s+\S")
+_LEGACY_TREE_BG_RE = re.compile(
+    r"\[#(?:Crimson|LightGoldenRodYellow|Azure|Ivory|Yellow|Red|FF0000|DC143C|FAFAD2)\]",
+    re.IGNORECASE,
+)
+
+
+def infer_puml_start_tag(puml_code: str, category_hint: Optional[str] = None) -> str:
+    """Infer the canonical PlantUML @start<tag> for bare/frameless PlantUML sources."""
+    cat = (category_hint or "").strip().lower()
+    if cat == "wbs":
+        return "wbs"
+    if cat == "mindmap":
+        return "mindmap"
+    if cat in ("sequences", "sequence", "activity", "models"):
+        return "uml"
+
+    stripped = (puml_code or "").lstrip()
+    if stripped.startswith("{") or stripped.startswith("["):
+        return "json"
+    if _TREE_NODE_LINE_RE.search(puml_code or ""):
+        low = (puml_code or "").lower()
+        if "left side" in low or "==定义==" in puml_code or "top to bottom direction" in low:
+            return "mindmap"
+        return "wbs"
+    return "uml"
+
+
+def normalize_puml_framing(
+    puml_code: str, category_hint: Optional[str] = None
+) -> Tuple[str, int]:
+    """Wrap bare/frameless PlantUML snippets with matching @start<tag>/@end<tag>.
+
+    Returns:
+        (normalized_puml_code, prepended_line_offset)
+    """
+    if not puml_code or not puml_code.strip():
+        return puml_code, 0
+    if _START_RE.search(puml_code):
+        return puml_code, 0
+    tag = infer_puml_start_tag(puml_code, category_hint=category_hint)
+    wrapped = f"@start{tag}\n{puml_code.rstrip()}\n@end{tag}"
+    return wrapped, 1
+
+
+def compile_native_puml_with_theme(
+    raw_puml: str, category: str, theme_key: str = "classic_ivory"
+) -> str:
+    """Compile native PlantUML source (.puml) directly with unified light or dark theme.
+
+    Preserves 100% of valid PlantUML semantics (multi-else blocks, notes, partitions,
+    stereotypes, custom arrows) while harmonizing legacy 1990s inline tree colors/sizes.
+    """
+    from config.settings import Settings
+    from utils.theme_registry import ThemeRegistry
+
+    reg = ThemeRegistry(Settings().BASE_DIR)
+    theme_rec = reg.get_theme(theme_key)
+    is_dark = bool(theme_rec.get("is_dark"))
+    theme_inc = theme_rec.get("rel_path", "templates/style.puml")
+    accent_hex = theme_rec.get("palette", {}).get("accent", "#1E40AF")
+
+    body = (raw_puml or "").replace("\r\n", "\n").strip()
+    m_start = _START_RE.search(body)
+    if m_start:
+        tag = m_start.group(1).lower()
+        start_line_end = body.find("\n", m_start.start())
+        body = body[start_line_end + 1 :] if start_line_end != -1 else ""
+        m_end = re.search(rf"(?mi)^\s*@end{re.escape(tag)}\b", body)
+        if m_end:
+            body = body[: m_end.start()].strip()
+    else:
+        tag = infer_puml_start_tag(body, category_hint=category)
+
+    # Remove existing theme !include lines if user already included a theme so we don't double-include
+    body = re.sub(
+        r"(?mi)^\s*!include\s+[^\r\n]*templates/(?:style\.puml|themes/[a-zA-Z0-9_./-]+\.puml)\s*$\n?",
+        "",
+        body,
+    )
+
+    if tag in ("wbs", "mindmap"):
+        body = _LEGACY_TREE_BG_RE.sub("", body)
+        body = re.sub(r"<size:2[2-9]>", "<size:15>", body, flags=re.IGNORECASE)
+        body = re.sub(r"<size:1[89]>", "<size:14>", body, flags=re.IGNORECASE)
+        # Strip inline black/indigo color overrides on root & depth-1 box nodes so theme contrast applies
+        body = re.sub(
+            r"<color[:\s]+(?:black|#000000|indigo|#4b0082)>(.*?)</color>",
+            r"\1",
+            body,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        fg_accent = "#7DD3FC" if is_dark else accent_hex
+        body = re.sub(
+            r"<color[:\s]+(?:red|crimson|#ff0000|#dc143c)>",
+            f"<color:{fg_accent}>",
+            body,
+            flags=re.IGNORECASE,
+        )
+    elif is_dark and tag == "uml":
+        body = re.sub(r"\[#blue\b", "[#58B9F0", body, flags=re.IGNORECASE)
+
+    lines = [f"@start{tag}", f"!include {theme_inc}"]
+    if category == "activity" and tag == "uml" and "skinparam linetype" not in body.lower():
+        lines.extend([
+            "skinparam linetype ortho",
+            "skinparam nodesep 38",
+            "skinparam ranksep 48",
+        ])
+    lines.append(body)
+    lines.append(f"@end{tag}")
+    return "\n".join(lines)
 
 
 class PlantUMLPipePool:
@@ -46,25 +158,41 @@ class PlantUMLPipePool:
                 threading.Thread(target=w.warm_up, daemon=True).start()
             self._initialized = True
 
-    def render_svg(self, puml_code: str, include_dir: Optional[Path] = None) -> Tuple[bool, str, str]:
+    def render_svg(
+        self,
+        puml_code: str,
+        include_dir: Optional[Path] = None,
+        category_hint: Optional[str] = None,
+    ) -> Tuple[bool, str, str]:
         """Validate and render PlantUML source to SVG via warm JVM pipe.
+
+        Automatically wraps bare/frameless PlantUML snippets and maps diagnostic line
+        numbers back to the caller's original buffer coordinates.
 
         Returns:
             (ok, svg_content, diagnostic_message)
         """
-        ok_framing, framing_err = self._check_start_end_framing(puml_code)
+        normalized_code, line_offset = normalize_puml_framing(
+            puml_code, category_hint=category_hint
+        )
+        ok_framing, framing_err = self._check_start_end_framing(normalized_code, line_offset=line_offset)
         if not ok_framing:
             return False, "", framing_err
 
         self._ensure_pool()
         worker = self._workers.get()
         try:
-            return worker.execute(puml_code, include_dir=include_dir)
+            return worker.execute(
+                normalized_code,
+                include_dir=include_dir,
+                line_offset=line_offset,
+                raw_source=puml_code,
+            )
         finally:
             self._workers.put(worker)
 
     @staticmethod
-    def _check_start_end_framing(puml_code: str) -> Tuple[bool, str]:
+    def _check_start_end_framing(puml_code: str, line_offset: int = 0) -> Tuple[bool, str]:
         if not puml_code or not puml_code.strip():
             return False, "PlantUML 语法错误 (line 1): 内容不能为空"
         lines = puml_code.splitlines()
@@ -73,12 +201,13 @@ class PlantUMLPipePool:
             return False, "PlantUML 语法错误 (line 1): 缺少 @startuml / @startwbs / @startmindmap 等起始声明"
         if len(starts) > 1:
             second_pos = starts[1].start()
-            ln = puml_code.count("\n", 0, second_pos) + 1
+            ln = max(1, puml_code.count("\n", 0, second_pos) + 1 - line_offset)
             return False, f"PlantUML 语法错误 (line {ln}): 单文件仅允许包含一个 @start 图表块"
         tag = starts[0].group(1)
         end_re = re.compile(rf"(?m)^\s*@end{re.escape(tag)}\b")
         if not end_re.search(puml_code):
-            return False, f"PlantUML 语法错误 (line {max(1, len(lines))}): 缺少闭合的 @end{tag} 声明"
+            ln_end = max(1, len(lines) - line_offset)
+            return False, f"PlantUML 语法错误 (line {ln_end}): 缺少闭合的 @end{tag} 声明"
         return True, ""
 
     def shutdown(self) -> None:
@@ -99,6 +228,7 @@ class _PipeWorker:
             self.project_root,
             self.project_root / "templates",
             self.project_root / "templates" / "themes",
+            self.project_root / "templates" / "themes" / "custom",
             self.project_root / "templates" / "components",
             self.project_root / "data" / "models" / "puml",
             self.project_root / "data" / "wbs",
@@ -163,7 +293,14 @@ class _PipeWorker:
             except Exception:
                 pass
 
-    def execute(self, puml_code: str, include_dir: Optional[Path] = None) -> Tuple[bool, str, str]:
+    def execute(
+        self,
+        puml_code: str,
+        include_dir: Optional[Path] = None,
+        line_offset: int = 0,
+        raw_source: Optional[str] = None,
+    ) -> Tuple[bool, str, str]:
+        display_source = raw_source if raw_source is not None else puml_code
         with self._lock:
             try:
                 self._ensure_alive()
@@ -205,13 +342,13 @@ class _PipeWorker:
                         if err_lines:
                             break
 
-                return False, "", self._format_error(puml_code, err_lines)
+                return False, "", self._format_error(display_source, err_lines, line_offset=line_offset)
             except Exception:
                 self.close()
-                return self._fallback_cli(puml_code, include_dir)
+                return self._fallback_cli(puml_code, include_dir, line_offset=line_offset, raw_source=display_source)
 
     @staticmethod
-    def _format_error(source_text: str, err_lines: List[str]) -> str:
+    def _format_error(source_text: str, err_lines: List[str], line_offset: int = 0) -> str:
         kv = {}
         for raw_ln in err_lines:
             if "=" in raw_ln:
@@ -220,14 +357,20 @@ class _PipeWorker:
         line_no = kv.get("lineNumber")
         label = kv.get("label") or (" ".join(err_lines).strip() if err_lines else "Syntax Error")
         if line_no and line_no.isdigit():
-            ln_int = int(line_no)
             src_lines = source_text.splitlines()
+            ln_int = max(1, min(int(line_no) - line_offset, max(1, len(src_lines))))
             snippet = src_lines[ln_int - 1].strip() if 1 <= ln_int <= len(src_lines) else ""
             suffix = f" · `{snippet[:64]}`" if snippet else ""
             return f"PlantUML 语法错误 (line {ln_int}): {label}{suffix}"
         return f"PlantUML 语法错误: {label}"
 
-    def _fallback_cli(self, source_text: str, include_dir: Optional[Path]) -> Tuple[bool, str, str]:
+    def _fallback_cli(
+        self,
+        source_text: str,
+        include_dir: Optional[Path],
+        line_offset: int = 0,
+        raw_source: Optional[str] = None,
+    ) -> Tuple[bool, str, str]:
         inc = str((include_dir or self.project_root).resolve())
         cmd = [
             "java",
@@ -247,7 +390,7 @@ class _PipeWorker:
         svg = (res.stdout or "").strip()
         if res.returncode == 0 and svg.startswith("<") and ">Syntax Error" not in svg:
             return True, _normalize_svg_font_stack(svg), "语法校验通过"
-        return False, "", self._format_error(source_text, (res.stderr or "").splitlines())
+        return False, "", self._format_error(raw_source or source_text, (res.stderr or "").splitlines(), line_offset=line_offset)
 
     def close(self) -> None:
         if self.proc is not None:

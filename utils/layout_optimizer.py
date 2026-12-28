@@ -352,24 +352,66 @@ def optimize_raw_puml_layout(
     puml_code: str,
     routing: str = "ortho",
     direction: str = "auto",
+    category_hint: Optional[str] = None,
 ) -> str:
-    """Non-destructively upgrade raw/handwritten PlantUML source with clean architectural layout directives."""
+    """Non-destructively upgrade raw/handwritten PlantUML source (framed or frameless)
+    with clean architectural layout directives.
+    """
     if not puml_code or not puml_code.strip():
         return puml_code
 
     head = puml_code[:500].lower()
-    # Tree diagrams (@startwbs / @startmindmap): scrub harsh legacy inline styles
-    if "@startwbs" in head or "@startmindmap" in head:
+    cat = (category_hint or "").strip().lower()
+    is_frameless = not bool(re.search(r"(?m)^\s*@start[a-zA-Z0-9_]+\b", puml_code))
+    is_tree = (
+        "@startwbs" in head
+        or "@startmindmap" in head
+        or cat in ("wbs", "mindmap")
+        or (is_frameless and bool(re.search(r"(?m)^\s*\*+[_<>]?(?:\[#[^\]]+\])?\s+\S", puml_code)))
+    )
+
+    # Tree diagrams (@startwbs / @startmindmap or bare * trees): scrub harsh legacy inline styles
+    if is_tree:
         cleaned = _LEGACY_INLINE_BG_RE.sub("", puml_code)
         cleaned = _LEGACY_INLINE_COLOR_RE.sub("<color:#1E40AF>", cleaned)
-        cleaned = re.sub(r"<size:2[2-9]>", "<size:16>", cleaned)
+        cleaned = re.sub(
+            r"<color[:\s]+(?:black|#000000|indigo|#4b0082)>(.*?)</color>",
+            r"\1",
+            cleaned,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        cleaned = re.sub(r"<size:2[2-9]>", "<size:15>", cleaned, flags=re.IGNORECASE)
+        if cleaned == puml_code and cat == "mindmap" and direction == "lr" and "left to right direction" not in head:
+            cleaned = "left to right direction\n" + cleaned
         return cleaned
 
-    if "@startuml" not in head:
+    if not is_frameless and "@startuml" not in head:
         return puml_code
 
     # Detect sequence / timing / nwdiag where Graphviz linetype ortho does not apply
-    if any(tok in puml_code for tok in ("participant ", "nwdiag {", "concise ", "robust ", "salt\n", "salt {")):
+    is_seq = cat in ("sequences", "sequence") or any(
+        re.search(rf"(?m)^\s*{kw}\b", puml_code)
+        for kw in ("participant", "actor", "boundary", "control", "entity", "database")
+    )
+    if is_seq and "-->" in puml_code or (is_seq and "->" in puml_code):
+        seq_lines = puml_code.splitlines()
+        seq_inject: List[str] = []
+        if not any("responseMessageBelowArrow" in ln for ln in seq_lines):
+            seq_inject.append("skinparam responseMessageBelowArrow true")
+        if not any("sequenceMessageAlign" in ln for ln in seq_lines):
+            seq_inject.append("skinparam sequenceMessageAlign direction")
+        if not seq_inject:
+            return puml_code
+        if is_frameless:
+            return "\n".join([*seq_inject, "", *seq_lines])
+        ins = 1
+        for idx, ln in enumerate(seq_lines):
+            st = ln.strip()
+            if st.startswith("@startuml") or st.startswith("!include") or st.startswith("!pragma"):
+                ins = idx + 1
+        return "\n".join(seq_lines[:ins] + seq_inject + seq_lines[ins:])
+
+    if any(tok in puml_code for tok in ("nwdiag {", "concise ", "robust ", "salt\n", "salt {")):
         return puml_code
 
     lines = puml_code.splitlines()
@@ -395,13 +437,14 @@ def optimize_raw_puml_layout(
             and "top to bottom direction" not in ln.lower()
         ]
 
-    if routing in ("ortho", "polyline") and not has_linetype:
-        inject_lines.append(f"skinparam linetype {routing}")
+    eff_routing = routing if routing in ("ortho", "polyline") else "ortho"
+    if not has_linetype:
+        inject_lines.append(f"skinparam linetype {eff_routing}")
         if not any("skinparam nodesep" in ln.lower() for ln in lines):
             inject_lines.append("skinparam nodesep 40")
         if not any("skinparam ranksep" in ln.lower() for ln in lines):
             inject_lines.append("skinparam ranksep 54")
-    elif routing in ("ortho", "polyline") and has_linetype:
+    elif routing in ("ortho", "polyline"):
         lines = [
             re.sub(r"(?i)skinparam\s+linetype\s+\w+", f"skinparam linetype {routing}", ln)
             for ln in lines
@@ -412,15 +455,20 @@ def optimize_raw_puml_layout(
     if is_state and not any("hide empty description" in ln.lower() for ln in lines):
         inject_lines.append("hide empty description")
 
-    # Insert right after !include block (or @startuml if no !include)
-    insert_at = 1
-    for idx, ln in enumerate(lines):
-        stripped = ln.strip()
-        if stripped.startswith("@startuml") or stripped.startswith("!include") or stripped.startswith("!pragma"):
-            insert_at = idx + 1
-
-    if inject_lines:
+    if is_frameless:
+        if not inject_lines:
+            return "\n".join(lines)
+        # Insert after leading TITLE line if present, otherwise at top
+        insert_at = 1 if (lines and lines[0].strip().lower().startswith("title ")) else 0
         lines = lines[:insert_at] + inject_lines + lines[insert_at:]
+    else:
+        insert_at = 1
+        for idx, ln in enumerate(lines):
+            stripped = ln.strip()
+            if stripped.startswith("@startuml") or stripped.startswith("!include") or stripped.startswith("!pragma"):
+                insert_at = idx + 1
+        if inject_lines:
+            lines = lines[:insert_at] + inject_lines + lines[insert_at:]
 
     result = "\n".join(lines)
     result = re.sub(r"(?m)^(\s*)legend\s+right\s*$", r"\1legend bottom", result)

@@ -79,46 +79,81 @@ class AsyncDiagramGenerator:
             progress.update(task_id, advance=1)
 
     def _run_plantuml(
-        self, data_file: Path, output_dir: Path, diagram_type: str
+        self,
+        data_file: Path,
+        output_dir: Path,
+        diagram_type: str,
+        theme_override: Optional[str] = None,
     ) -> bool:
-        """运行PlantUML生成单个图表（同步方法）"""
+        """运行 PlantUML 生成单个图表（支持统一主题覆盖或默认浅色 + 岩板黑双外观矢量图）"""
         try:
-            # 确定输出文件名
-            output_name = f"{data_file.stem}_{diagram_type}.svg"  # 使用.svg后缀
+            output_dir.mkdir(parents=True, exist_ok=True)
+            output_name = f"{data_file.stem}_{diagram_type}.svg"
             output_path = output_dir / output_name
+            puml_src = data_file if data_file.suffix.lower() == ".puml" else data_file.with_suffix(".puml")
 
-            # 根据图表类型选择生成器和调用方式
+            if puml_src.exists():
+                from config.settings import Settings
+                from utils.diagram_loop_engine import _atomic_write_text
+                from utils.plantuml_pipe import compile_native_puml_with_theme, get_plantuml_pipe_pool
+
+                settings = Settings()
+                pool = get_plantuml_pipe_pool(Path(settings.PLANTUML_JAR), settings.BASE_DIR)
+                raw_puml = puml_src.read_text(encoding="utf-8")
+
+                primary_theme = (
+                    theme_override.strip().lower()
+                    if theme_override and theme_override.strip().lower() not in ("", "auto")
+                    else "classic_ivory"
+                )
+                light_puml = compile_native_puml_with_theme(raw_puml, diagram_type, primary_theme)
+                ok_light, svg_light, err_light = pool.render_svg(
+                    light_puml, include_dir=settings.BASE_DIR, category_hint=diagram_type
+                )
+                if not ok_light or not svg_light:
+                    self.logger.error(f"Native PUML render failed ({puml_src.name}): {err_light}")
+                    return False
+                _atomic_write_text(output_path, svg_light)
+
+                dark_puml = compile_native_puml_with_theme(raw_puml, diagram_type, "tech_slate")
+                ok_dark, svg_dark, _err_dark = pool.render_svg(
+                    dark_puml, include_dir=settings.BASE_DIR, category_hint=diagram_type
+                )
+                if ok_dark and svg_dark:
+                    dark_path = output_dir / "themes" / f"{data_file.stem}_{diagram_type}.tech_slate.svg"
+                    _atomic_write_text(dark_path, svg_dark)
+                return True
+
+            # 兜底：无 .puml 原文件时退回 JSONL 生成器
             if diagram_type == "wbs":
-                # WBS生成器需要diagram_type参数
-                generator = self.wbs_generator
-                success = generator.generate_diagram(
-                    data_file=str(data_file),
-                    output_file=str(output_path),
-                    diagram_type=diagram_type,
+                return bool(
+                    self.wbs_generator.generate_diagram(
+                        data_file=str(data_file),
+                        output_file=str(output_path),
+                        diagram_type=diagram_type,
+                    )
                 )
             elif diagram_type == "sequences":
-                # 序列图生成器不需要diagram_type参数
-                generator = self.sequence_generator
-                success = generator.generate_diagram(
-                    data_file=str(data_file), output_file=str(output_path)
+                return bool(
+                    self.sequence_generator.generate_diagram(
+                        data_file=str(data_file), output_file=str(output_path)
+                    )
                 )
             elif diagram_type == "activity":
-                # 活动图生成器不需要diagram_type参数
-                generator = self.activity_generator
-                success = generator.generate_diagram(
-                    data_file=str(data_file), output_file=str(output_path)
+                return bool(
+                    self.activity_generator.generate_diagram(
+                        data_file=str(data_file), output_file=str(output_path)
+                    )
                 )
             elif diagram_type == "mindmap":
-                # 思维导图生成器不需要diagram_type参数
-                generator = self.mindmap_generator
-                success = generator.generate_diagram(
-                    data_file=str(data_file), output_file=str(output_path)
+                return bool(
+                    self.mindmap_generator.generate_diagram(
+                        data_file=str(data_file), output_file=str(output_path)
+                    )
                 )
             else:
                 self.logger.error(f"Unsupported diagram type: {diagram_type}")
                 return False
-
-            return bool(success)
 
         except Exception as e:
             self.logger.error(f"Error in _run_plantuml: {str(e)}")

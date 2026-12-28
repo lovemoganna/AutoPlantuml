@@ -22,6 +22,7 @@ from utils.layout_optimizer import (
 from utils.logger import LogManager
 from utils.plantuml_pipe import get_plantuml_pipe_pool
 from utils.security_validator import SecurityValidator, SecurityError
+from utils.theme_registry import BUILTIN_THEMES, ThemeRegistry
 
 _MANIFEST_LOCK = threading.RLock()
 
@@ -52,48 +53,36 @@ class DiagramLoopEngine:
     6. 知识资产版本记录与变更持久化 (assets/manifest.json)
     """
 
-    SUPPORTED_THEMES = {
-        "nord_light": "templates/themes/nord_light.puml",
-        "tech_slate": "templates/themes/tech_slate.puml",
-        "linear_indigo": "templates/themes/linear_indigo.puml",
-        "emerald_mint": "templates/themes/emerald_mint.puml",
-        "amethyst_dark": "templates/themes/amethyst_dark.puml",
-        "classic_ivory": "templates/style.puml",
-    }
+    SUPPORTED_THEMES = {t["id"]: t["rel_path"] for t in BUILTIN_THEMES}
 
-    DARK_THEMES = {"tech_slate", "amethyst_dark"}
+    DARK_THEMES = {t["id"] for t in BUILTIN_THEMES if t.get("is_dark")}
 
-    THEME_LABELS = {
-        "nord_light": "极地白 (Nord Light)",
-        "tech_slate": "岩板黑 (Tech Slate)",
-        "linear_indigo": "星云靛蓝 (Linear Indigo)",
-        "emerald_mint": "翡翠森林 (Emerald Mint)",
-        "amethyst_dark": "暗夜紫晶 (Amethyst Dark)",
-        "classic_ivory": "暖纸象牙 (Warm Ivory)",
-    }
+    THEME_LABELS = {t["id"]: t["label"] for t in BUILTIN_THEMES}
 
     def __init__(self, settings: Optional[Settings] = None):
         self.settings = settings or Settings()
         self.logger = LogManager()
         self.security_validator = SecurityValidator(self.settings.BASE_DIR)
+        self.theme_registry = ThemeRegistry(self.settings.BASE_DIR)
         self.assets_dir = self.settings.BASE_DIR / "assets"
         self.assets_dir.mkdir(parents=True, exist_ok=True)
         self.manifest_file = self.assets_dir / "manifest.json"
 
-    def compile_model_to_puml(self, model: Dict[str, Any]) -> str:
+    def compile_model_to_puml(self, model: Dict[str, Any], theme_override: Optional[str] = None) -> str:
         """将结构化知识模型编译为符合规范的 PlantUML 源代码"""
         m_id = model.get("id", "km_unnamed")
         title = model.get("title", "未命名模型")
         version = model.get("version", "1.0.0")
         dtype = str(model.get("diagram_type") or model.get("type") or "activity").lower()
-        theme_key = model.get("theme", "nord_light").lower()
+        theme_key = str(theme_override or model.get("theme", "nord_light")).strip().lower()
         metadata = model.get("metadata", {})
         source = metadata.get("source", "未知源")
         unit = metadata.get("unit", "指标")
         updated_at = metadata.get("updated_at", datetime.now().strftime("%Y-%m-%d"))
 
-        # 选择项目内相对主题路径 (跨 Windows / Linux / Docker 100% 可移植，不泄露本机绝对路径)
-        theme_rel_path = self.SUPPORTED_THEMES.get(theme_key, self.SUPPORTED_THEMES["nord_light"])
+        # 选择项目内相对主题路径（支持 8 套内置主题与 templates/themes/custom/ 用户自定义主题）
+        theme_rec = self.theme_registry.get_theme(theme_key)
+        theme_rel_path = theme_rec.get("rel_path", self.SUPPORTED_THEMES["nord_light"])
         theme_abs_path = Path(theme_rel_path).as_posix()
         components_abs_path = "templates/components/common_macros.puml"
 
@@ -123,16 +112,12 @@ class DiagramLoopEngine:
             return "\n".join(lines)
         elif dtype == "ebnf":
             lines.append("@startebnf")
-            ebnf_palettes = {
-                "tech_slate": ("#0D1117", "#172130", "#58B9F0", "#EEF2F6", "#F8FAFC"),
-                "amethyst_dark": ("#0F0E17", "#1D1A2E", "#A78BFA", "#F3F1FA", "#F3F1FA"),
-                "linear_indigo": ("#FFFFFF", "#F8FAFF", "#4F46E5", "#0F172A", "#1E1B4B"),
-                "emerald_mint": ("#FFFFFF", "#F7FCFA", "#059669", "#0F172A", "#064E3B"),
-                "classic_ivory": ("#FAF8F5", "#FFFFFF", "#B45309", "#1C1917", "#1C1917"),
-            }
-            doc_bg, box_bg, line_col, font_col, title_col = ebnf_palettes.get(
-                theme_key, ("#FFFFFF", "#F8FAFC", "#2563EB", "#0F172A", "#0F172A")
-            )
+            pal = theme_rec.get("palette", {})
+            doc_bg = pal.get("canvas_bg", "#FFFFFF")
+            box_bg = pal.get("card_bg", "#F8FAFC")
+            line_col = pal.get("accent", "#2563EB")
+            font_col = pal.get("fg", "#0F172A")
+            title_col = pal.get("title_fg", font_col)
             lines.extend([
                 "<style>",
                 f"document {{ BackGroundColor {doc_bg} }}",
@@ -753,12 +738,14 @@ class DiagramLoopEngine:
             lines.append(f'{prefix} {text}')
         return lines
 
-    def _compute_model_fingerprint(self, raw_model_bytes: bytes, include_dual: bool) -> str:
+    def _compute_model_fingerprint(
+        self, raw_model_bytes: bytes, include_dual: bool, theme_override: Optional[str] = None
+    ) -> str:
         h = hashlib.sha256()
         h.update(raw_model_bytes)
-        h.update(f"|dual={int(include_dual)}|v=beautify3_layout1|".encode("utf-8"))
+        h.update(f"|dual={int(include_dual)}|override={theme_override or ''}|v=beautify4_theme2|".encode("utf-8"))
         tracked_files = [
-            *self.SUPPORTED_THEMES.values(),
+            *self.theme_registry.get_theme_map().values(),
             "templates/components/common_macros.puml",
             "utils/svg_beautifier.py",
             "utils/layout_optimizer.py",
@@ -778,6 +765,7 @@ class DiagramLoopEngine:
         skip_syntax_check: bool = False,
         include_dual: bool = False,
         use_cache: bool = False,
+        theme_override: Optional[str] = None,
     ) -> Dict[str, Any]:
         """完整执行：加载模型 -> 安全校验 -> 源码落盘(data) -> 语法检查 -> 渲染SVG(output) -> 资产持久化"""
         self.logger.info(f"[bold cyan]📦 正在处理知识资产模型: [white]{model_file.name}[/][/]")
@@ -790,10 +778,15 @@ class DiagramLoopEngine:
             model_data = json.loads(raw_text)
 
         m_id = model_data.get("id", model_file.stem)
-        theme = model_data.get("theme", "nord_light")
+        clean_override = (
+            theme_override.strip().lower()
+            if theme_override and theme_override.strip().lower() not in ("", "auto")
+            else None
+        )
+        theme = clean_override or model_data.get("theme", "nord_light")
         dtype = model_data.get("diagram_type", "activity")
         title = model_data.get("title", model_file.stem)
-        fingerprint = self._compute_model_fingerprint(raw_bytes, include_dual)
+        fingerprint = self._compute_model_fingerprint(raw_bytes, include_dual, clean_override)
 
         target_puml_dir = (puml_dir or (model_file.parent / "puml")).resolve()
         target_puml_dir.mkdir(parents=True, exist_ok=True)
@@ -816,7 +809,7 @@ class DiagramLoopEngine:
                 return cached_copy
 
         # 1. 生成 PlantUML 代码
-        puml_code = self.compile_model_to_puml(model_data)
+        puml_code = self.compile_model_to_puml(model_data, theme_override=clean_override)
 
         # 2. 安全检查
         is_safe, sec_msg = self.security_validator.validate_puml_security(puml_code, model_file)
@@ -824,8 +817,9 @@ class DiagramLoopEngine:
             self.logger.error(f"❌ {sec_msg}")
             raise SecurityError(sec_msg)
 
-        # 3. 写入 PUML 源码至专属源码目录 (默认: data/models/puml/)，绝不混入图表输出目录
-        _atomic_write_text(puml_target, puml_code)
+        # 3. 写入默认 PUML 源码至专属源码目录（仅在未开启临时批量主题覆盖时覆写基线 .puml，保持源文件纯净）
+        if not clean_override or not puml_target.exists():
+            _atomic_write_text(puml_target, puml_code)
 
         # 4 & 5. 使用常驻热 JVM (-pipe) 一步完成精确语法校验与高保真 SVG 矢量渲染
         dual_info: Optional[Dict[str, Any]] = None
@@ -996,7 +990,12 @@ class DiagramLoopEngine:
         m = re.search(r"\bline\s+(\d+)\b", msg, re.IGNORECASE)
         return int(m.group(1)) if m else None
 
-    def validate_raw_content(self, content: str, kind: str = "yaml") -> Dict[str, Any]:
+    def validate_raw_content(
+        self,
+        content: str,
+        kind: str = "yaml",
+        category_hint: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """对在线编辑的 YAML 模型或 PUML 源码执行离线安全沙箱与 PlantUML 精确行号语法预检"""
         if not content or not content.strip():
             return {
@@ -1062,12 +1061,10 @@ class DiagramLoopEngine:
                         "error_target": "yaml",
                         "message": "YAML 层级树必须为非空映射或列表结构"
                     }
-                nord_path = (self.settings.BASE_DIR / "templates/themes/nord_light.puml").resolve().as_posix()
-                puml_code = f"@startjson\n!include {nord_path}\n" + json.dumps(parsed, ensure_ascii=False, indent=2) + "\n@endjson"
+                puml_code = "@startjson\n!include templates/themes/nord_light.puml\n" + json.dumps(parsed, ensure_ascii=False, indent=2) + "\n@endjson"
             elif kind == "json":
                 parsed = json.loads(content)
-                nord_path = (self.settings.BASE_DIR / "templates/themes/nord_light.puml").resolve().as_posix()
-                puml_code = f"@startjson\n!include {nord_path}\n" + json.dumps(parsed, ensure_ascii=False, indent=2) + "\n@endjson"
+                puml_code = "@startjson\n!include templates/themes/nord_light.puml\n" + json.dumps(parsed, ensure_ascii=False, indent=2) + "\n@endjson"
             else:
                 puml_code = content
         except yaml.YAMLError as e:
@@ -1126,6 +1123,7 @@ class DiagramLoopEngine:
             source_text=puml_code,
             plantuml_jar=Path(self.settings.PLANTUML_JAR),
             include_dir=self.settings.BASE_DIR,
+            category_hint=category_hint,
         )
         syn_ln = None if syntax_ok else self._extract_line_from_msg(syntax_msg)
         return {

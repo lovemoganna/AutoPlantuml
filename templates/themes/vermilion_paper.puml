@@ -1,0 +1,489 @@
+' ====================================================================
+' AutoPlant Theme: Vermilion Paper (AutoPlant Editorial Paper & Vermilion)
+' Warm #FCFBF8 archival paper · Crisp #FFFFFF cards · Architectural #A9331A vermilion
+' ====================================================================
+
+!$VP_BG          = "#FCFBF8"
+!$VP_CARD        = "#FFFFFF"
+!$VP_ZONE        = "#F3EFE6"
+!$VP_TINT        = "#FBECE8"
+!$VP_INK         = "#141311"
+!$VP_SUB         = "#332E28"
+!$VP_MUTED       = "#544D44"
+!$VP_BORDER      = "#B6AD9B"
+!$VP_PRIMARY     = "#A9331A"
+!$VP_ACCENT      = "#C2410C"
+!$VP_TEAL        = "#1F6F54"
+!$VP_AMBER       = "#9A5B13"
+!$META_INK       = "#544D44"
+!$BADGE_OK       = "#1F6F54"
+!$BADGE_WARN     = "#9A5B13"
+!$BADGE_ERR      = "#A9331A"
+!$BADGE_MUTED    = "#544D44"
+
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam nodesep 40
+skinparam ranksep 52
+skinparam Padding 7
+skinparam wrapWidth 260
+skinparam ParticipantPadding 20
+skinparam BoxPadding 18
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+skinparam {
+  defaultFontName "Noto Sans SC"
+  defaultFontSize 13
+  defaultFontColor $VP_INK
+  backgroundColor $VP_BG
+  shadowing false
+  roundCorner 12
+}
+
+skinparam title {
+  FontName "Noto Sans SC"
+  FontSize 17
+  FontStyle bold
+  FontColor $VP_INK
+  BorderColor transparent
+}
+
+skinparam header {
+  FontColor $META_INK
+  FontSize 10
+}
+
+skinparam footer {
+  FontColor $META_INK
+  FontSize 10
+}
+
+skinparam caption {
+  FontColor $VP_MUTED
+  FontSize 11
+}
+
+skinparam legend {
+  BackgroundColor $VP_CARD
+  BorderColor #D3CCBD
+  BorderThickness 1.2
+  FontColor $VP_SUB
+  FontSize 11
+  RoundCorner 10
+}
+
+skinparam note {
+  BackgroundColor #FFF8EB
+  BorderColor #E6B87D
+  BorderThickness 1.2
+  FontColor #5C3409
+  FontSize 11
+  RoundCorner 10
+}
+
+skinparam arrow {
+  Color #6E6559
+  FontColor $VP_SUB
+  FontSize 11
+  Thickness 1.4
+}
+
+skinparam stereotype {
+  CBackgroundColor #FBECE8
+  CBorderColor #E5A595
+  IBackgroundColor #EFECE6
+  IBorderColor #B6AD9B
+  EBackgroundColor #FEF3C7
+  EBorderColor #E6B87D
+  ABackgroundColor #E8F3EE
+  ABorderColor #9AC7B3
+}
+
+skinparam package {
+  BackgroundColor $VP_ZONE
+  BorderColor #C8BFAE
+  BorderThickness 1.3
+  FontColor $VP_INK
+  FontSize 13
+  FontStyle bold
+  StereotypeFontColor $VP_MUTED
+  StereotypeFontSize 11
+  RoundCorner 16
+}
+
+skinparam class {
+  BackgroundColor $VP_CARD
+  HeaderBackgroundColor $VP_TINT
+  BorderColor $VP_BORDER
+  BorderThickness 1.3
+  FontColor $VP_INK
+  FontStyle bold
+  AttributeFontColor $VP_SUB
+  AttributeFontSize 12
+  StereotypeFontColor $VP_PRIMARY
+  StereotypeFontSize 11
+  ArrowColor #6E6559
+  RoundCorner 12
+}
+
+skinparam activity {
+  BackgroundColor $VP_CARD
+  BorderColor $VP_BORDER
+  BorderThickness 1.25
+  FontColor $VP_INK
+  FontSize 13
+  StartColor $VP_TEAL
+  EndColor $VP_PRIMARY
+  DiamondBackgroundColor #FFF8EB
+  DiamondBorderColor #D97706
+  DiamondFontColor #5C3409
+  DiamondFontSize 12
+  BarColor $VP_PRIMARY
+  RoundCorner 14
+}
+
+skinparam sequence {
+  ArrowColor #574F45
+  ArrowThickness 1.4
+  ArrowFontColor $VP_INK
+  ArrowFontSize 12
+
+  ParticipantBackgroundColor $VP_CARD
+  ParticipantBorderColor $VP_PRIMARY
+  ParticipantBorderThickness 1.4
+  ParticipantFontColor $VP_INK
+  ParticipantFontSize 13
+  ParticipantFontStyle bold
+
+  ActorBackgroundColor $VP_TINT
+  ActorBorderColor $VP_PRIMARY
+  ActorFontColor $VP_INK
+  ActorFontSize 13
+  ActorFontStyle bold
+
+  DatabaseBackgroundColor $VP_TINT
+  DatabaseBorderColor $VP_PRIMARY
+  DatabaseFontColor $VP_INK
+
+  LifeLineBackgroundColor $VP_TINT
+  LifeLineBorderColor $VP_BORDER
+  LifeLineBorderThickness 1.2
+
+  BoxBackgroundColor $VP_ZONE
+  BoxBorderColor #C8BFAE
+  BoxFontColor $VP_SUB
+
+  GroupBackgroundColor $VP_ZONE
+  GroupBodyBackgroundColor #FFFFFF88
+  GroupBorderColor $VP_BORDER
+  GroupBorderThickness 1.2
+  GroupHeaderFontColor $VP_PRIMARY
+  GroupFontColor $VP_SUB
+
+  DividerBackgroundColor #EDE8DD
+  DividerBorderColor #C8BFAE
+  DividerFontColor $VP_SUB
+}
+
+skinparam state {
+  BackgroundColor $VP_CARD
+  BorderColor $VP_BORDER
+  BorderThickness 1.25
+  FontColor $VP_INK
+  StartColor $VP_TEAL
+  EndColor $VP_PRIMARY
+  RoundCorner 12
+}
+
+skinparam component {
+  BackgroundColor $VP_CARD
+  BorderColor $VP_BORDER
+  BorderThickness 1.25
+  FontColor $VP_INK
+  FontSize 13
+  StereotypeFontColor $VP_PRIMARY
+  StereotypeFontSize 11
+  RoundCorner 12
+}
+
+skinparam database {
+  BackgroundColor $VP_TINT
+  BorderColor $VP_PRIMARY
+  BorderThickness 1.3
+  FontColor $VP_INK
+  StereotypeFontColor $VP_PRIMARY
+  StereotypeFontSize 11
+}
+
+skinparam queue {
+  BackgroundColor #F4EFE6
+  BorderColor #847B6D
+  BorderThickness 1.3
+  FontColor $VP_INK
+}
+
+skinparam cloud {
+  BackgroundColor $VP_ZONE
+  BorderColor $VP_BORDER
+  BorderThickness 1.3
+  FontColor $VP_INK
+}
+
+skinparam node {
+  BackgroundColor $VP_CARD
+  BorderColor $VP_BORDER
+  BorderThickness 1.3
+  FontColor $VP_INK
+  RoundCorner 12
+}
+
+skinparam rectangle {
+  BackgroundColor $VP_CARD
+  BorderColor $VP_BORDER
+  BorderThickness 1.3
+  FontColor $VP_INK
+  StereotypeFontColor $VP_PRIMARY
+  StereotypeFontSize 11
+  RoundCorner 12
+}
+
+skinparam interface {
+  BackgroundColor $VP_TINT
+  BorderColor $VP_PRIMARY
+  FontColor $VP_INK
+}
+
+skinparam salt {
+  BackgroundColor $VP_CARD
+  BorderColor #C8BFAE
+}
+
+<style>
+document {
+  BackGroundColor #FCFBF8
+  Margin 12
+}
+mindmapDiagram {
+  node {
+    BackgroundColor #FFFFFF
+    LineColor #C8BFAE
+    LineThickness 1.25
+    FontColor #141311
+    FontSize 13
+    RoundCorner 12
+    Padding 10
+    Margin 6
+    MaximumWidth 220
+    Shadowing 0.0
+  }
+  :depth(0) {
+    BackgroundColor #A9331A
+    LineColor #8E2812
+    LineThickness 1.6
+    FontColor #FFFFFF
+    FontSize 15
+    FontStyle bold
+    RoundCorner 14
+    Padding 13
+  }
+  :depth(1) {
+    BackgroundColor #FBECE8
+    LineColor #E5A595
+    LineThickness 1.4
+    FontColor #7C1D0B
+    FontSize 13
+    FontStyle bold
+    RoundCorner 12
+    Padding 10
+  }
+  :depth(2) {
+    BackgroundColor #F6F3EC
+    LineColor #D3CCBD
+    FontColor #141311
+    RoundCorner 10
+    Padding 8
+  }
+  boxless {
+    FontColor #332E28
+    FontSize 12
+    Padding 5
+    Margin 3
+  }
+  arrow {
+    LineColor #847B6D
+    LineThickness 1.4
+  }
+}
+wbsDiagram {
+  node {
+    BackgroundColor #FFFFFF
+    LineColor #C8BFAE
+    LineThickness 1.25
+    FontColor #141311
+    FontSize 13
+    RoundCorner 10
+    Padding 10
+    Margin 6
+    MaximumWidth 210
+    Shadowing 0.0
+  }
+  :depth(0) {
+    BackgroundColor #A9331A
+    LineColor #8E2812
+    LineThickness 1.6
+    FontColor #FFFFFF
+    FontSize 15
+    FontStyle bold
+    RoundCorner 12
+    Padding 12
+  }
+  :depth(1) {
+    BackgroundColor #FBECE8
+    LineColor #E5A595
+    LineThickness 1.4
+    FontColor #7C1D0B
+    FontStyle bold
+    RoundCorner 10
+  }
+  boxless {
+    FontColor #332E28
+    FontSize 12
+    Padding 4
+  }
+  arrow {
+    LineColor #847B6D
+    LineThickness 1.4
+  }
+}
+nwdiagDiagram {
+  network {
+    BackgroundColor #FBECE8
+    LineColor #C2410C
+    LineThickness 1.4
+    FontColor #7C1D0B
+  }
+  server {
+    BackgroundColor #FFFFFF
+    LineColor #B6AD9B
+    LineThickness 1.3
+    FontColor #141311
+    RoundCorner 10
+    Padding 10
+    Shadowing 0.0
+  }
+  group {
+    BackgroundColor #F3EFE6
+    FontColor #332E28
+  }
+  arrow {
+    LineColor #6E6559
+    FontColor #332E28
+  }
+}
+ganttDiagram {
+  task {
+    BackGroundColor #FBECE8
+    LineColor #A9331A
+    FontColor #141311
+    RoundCorner 6
+  }
+  milestone {
+    BackGroundColor #A9331A
+    LineColor #8E2812
+    FontColor #141311
+  }
+  timeline {
+    BackGroundColor #F6F3EC
+    LineColor #DFD9CA
+    FontColor #332E28
+  }
+  closed {
+    BackGroundColor #EFECE6
+    FontColor #847B6D
+  }
+  undone {
+    BackGroundColor #FDF7F5
+  }
+  note {
+    BackGroundColor #FFF8EB
+    LineColor #E6B87D
+    FontColor #5C3409
+    RoundCorner 8
+  }
+  arrow {
+    LineColor #A9331A
+    LineThickness 1.4
+  }
+}
+timingDiagram {
+  FontColor #141311
+  LineColor #847B6D
+  clock {
+    LineColor #1F6F54
+    LineThickness 1.5
+  }
+  concise {
+    BackgroundColor #FBECE8
+    LineColor #A9331A
+    FontColor #141311
+  }
+  robust {
+    LineColor #A9331A
+    FontColor #141311
+  }
+  highlight {
+    BackgroundColor #FEF3C7
+    FontColor #5C3409
+  }
+}
+jsonDiagram {
+  node {
+    BackgroundColor #FFFFFF
+    LineColor #C8BFAE
+    LineThickness 1.3
+    FontColor #141311
+    FontSize 13
+    RoundCorner 10
+    Padding 8
+    separator {
+      LineColor #E6E1D5
+      LineThickness 1
+    }
+  }
+  arrow {
+    LineColor #A9331A
+    LineThickness 1.4
+  }
+  highlight {
+    BackgroundColor #FBECE8
+    FontColor #7C1D0B
+    FontStyle bold
+  }
+}
+yamlDiagram {
+  node {
+    BackgroundColor #FFFFFF
+    LineColor #C8BFAE
+    LineThickness 1.3
+    FontColor #141311
+    FontSize 13
+    RoundCorner 10
+    Padding 8
+    separator {
+      LineColor #E6E1D5
+      LineThickness 1
+    }
+  }
+  arrow {
+    LineColor #A9331A
+    LineThickness 1.4
+  }
+  highlight {
+    BackgroundColor #FBECE8
+    FontColor #7C1D0B
+    FontStyle bold
+  }
+}
+</style>

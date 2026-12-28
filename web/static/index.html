@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AutoPlant — 架构图库与制图工作台</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Crect x='1.5' y='1.5' width='5' height='5' stroke='%23AD341B' stroke-width='1.5'/%3E%3Crect x='9.5' y='9.5' width='5' height='5' stroke='%23181613' stroke-width='1.5'/%3E%3Cpath d='M6.5 4H12V9.5' stroke='%23AD341B' stroke-width='1.5'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./static/styles.css?v=7.8.0" />
+  <link rel="stylesheet" href="./static/styles.css?v=8.3.0" />
 </head>
 <body data-appearance="light">
 
@@ -44,7 +44,7 @@
         </button>
 
         <div class="build-wrap" id="mastheadBuildWrap">
-          <button type="button" class="btn-outline" id="btnOpenBuild" aria-haspopup="dialog" aria-expanded="false" aria-controls="buildPanel">
+          <button type="button" class="btn-outline" id="btnOpenBuild" aria-label="构建管线与批量导出" title="批量构建与导出归档" aria-haspopup="dialog" aria-expanded="false" aria-controls="buildPanel">
             <span class="status-led" id="mastheadBuildLed" aria-hidden="true"></span>
             <span class="hide-sm">构建管线</span>
             <svg class="ico caret" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
@@ -58,6 +58,62 @@
                 <span class="dot" id="buildDot"></span>
                 <span class="tabular" id="buildStatusText">23/23 已就绪</span>
               </button>
+            </div>
+
+            <div class="bp-section">
+              <div class="bp-label">
+                <label for="buildThemeSelect">统一渲染主题</label>
+                <div class="bp-theme-links">
+                  <button type="button" class="link-action" id="btnDownloadThemeTpl" title="下载标准 PlantUML (.puml) 主题模板以便自定义修改">模板 ↓</button>
+                  <button type="button" class="link-action" id="btnUploadTheme" title="上传自定义 PlantUML (.puml) 主题文件">上传 .puml</button>
+                  <input type="file" id="themeFileInput" class="sr-only" accept=".puml,.iuml,.txt" aria-label="选择自定义 PlantUML 主题文件" />
+                </div>
+              </div>
+              <div class="theme-picker-row">
+                <span class="theme-swatches" id="buildThemeSwatches" aria-hidden="true">
+                  <span class="th-dot bg"></span>
+                  <span class="th-dot acc"></span>
+                  <span class="th-dot fg"></span>
+                </span>
+                <select class="ui-select theme-select-main" id="buildThemeSelect" aria-label="批量统一渲染主题">
+                  <option value="auto">保持各图默认主题 (Auto)</option>
+                  <option value="nord_light">极地白 (Nord Light)</option>
+                  <option value="tech_slate">岩板黑 (Tech Slate)</option>
+                  <option value="vermilion_paper">朱砂图志 (Vermilion Paper)</option>
+                  <option value="linear_indigo">星云靛蓝 (Linear Indigo)</option>
+                  <option value="emerald_mint">翡翠森林 (Emerald Mint)</option>
+                  <option value="amethyst_dark">暗夜紫晶 (Amethyst Dark)</option>
+                  <option value="tokyo_night">东京夜幕 (Tokyo Night)</option>
+                  <option value="classic_ivory">暖纸象牙 (Warm Ivory)</option>
+                </select>
+                <button type="button" class="icon-btn sm hidden" id="btnDeleteCustomTheme" aria-label="删除当前自定义主题" title="删除当前选中的自定义主题">×</button>
+              </div>
+            </div>
+
+            <div class="bp-section" id="bpWebEngineSection">
+              <div class="bp-label">
+                <label for="webEngineSelect">网页编译引擎</label>
+                <span class="bp-engine-tag mono" id="webEngineStatusTag">HTTPS</span>
+              </div>
+              <select class="ui-select" id="webEngineSelect" aria-label="网页端编译引擎">
+                <option value="kroki">云端实时编译 (Kroki PlantUML)</option>
+                <option value="custom">自定义编译端点 (私有 Kroki / 本地服务)</option>
+                <option value="offline">离线极速换肤 (零网络 · 仅重着色已有图)</option>
+              </select>
+              <input type="url" class="ui-input mono bp-engine-url hidden" id="webEngineUrlInput" placeholder="https://kroki.io/plantuml/svg" aria-label="自定义编译端点 URL" spellcheck="false" />
+              <div class="bp-engine-hint" id="webEngineHint">通过 Kroki HTTPS 实时编译完整几何布局；敏感图纸可切换自定义端点或离线换肤</div>
+            </div>
+
+            <div class="bp-section" id="bpSourceImportSection">
+              <div class="bp-label">
+                <span>批量导入源码</span>
+                <button type="button" class="link-action hidden" id="btnClearLocalAssets" title="移除当前浏览器导入或新建的本地图表">清空导入</button>
+              </div>
+              <button type="button" class="btn-outline bp-import-btn" id="btnImportSources" title="支持一次多选导入 .puml、.yaml、.yml 或 .json 源码并纳入批量构建">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>导入 .puml / .yaml / .json 源码…</span>
+              </button>
+              <input type="file" id="sourceFilesInput" class="sr-only" multiple accept=".puml,.iuml,.plantuml,.yaml,.yml,.json" aria-label="批量选择源码文件导入构建" />
             </div>
 
             <div class="bp-section">
@@ -76,7 +132,7 @@
                 </div>
                 <button type="button" class="ui-switch on" id="swDualSync" role="switch" aria-checked="true" aria-label="批量同步双主题"></button>
               </div>
-              <div class="toggle-row">
+              <div class="toggle-row" id="rowBuildCache">
                 <div class="toggle-copy">
                   <span class="toggle-title">增量构建缓存</span>
                   <span class="toggle-sub">自动跳过未修改的源文件</span>
@@ -97,17 +153,17 @@
           </div>
         </div>
 
-        <span class="static-edition-pill hidden hide-md" id="staticEditionBadge" title="当前为 GitHub Pages 静态托管版；克隆仓库并在本地运行 python app.py 即可启用实时 JVM 编译与新建模型">
+        <span class="static-edition-pill hidden hide-md" id="staticEditionBadge" title="GitHub Pages 网页构建工作台：支持批量导入 .puml/.yaml、自定义主题、云端/自定义端点矢量编译与 ZIP 导出">
           <span class="status-led" aria-hidden="true"></span>
-          <span>在线预览版</span>
+          <span>网页构建版</span>
         </span>
 
-        <button type="button" class="btn-solid hidden" id="btnStaticExportZip" title="一键下载全部 23 幅架构图与双色主题 SVG 矢量包 (.zip)">
+        <button type="button" class="btn-solid hidden" id="btnStaticExportZip" aria-label="下载 SVG 矢量包" title="一键下载全部 23 幅架构图与双色主题 SVG 矢量包 (.zip)">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span class="hide-sm">下载 SVG 包</span>
         </button>
 
-        <button type="button" class="btn-solid" id="btnOpenCreate" title="新建结构化知识模型">
+        <button type="button" class="btn-solid" id="btnOpenCreate" aria-label="新建知识模型" title="新建结构化知识模型">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           <span class="hide-sm">新建模型</span>
         </button>
@@ -152,7 +208,7 @@
               <button type="button" class="reset-link hidden" id="btnQuickResetFacets" title="清空所有筛选条件">重置</button>
 
               <label class="sr-only" for="sortSelect">排序方式</label>
-              <select class="quiet-select hide-md" id="sortSelect" aria-label="排序方式">
+              <select class="quiet-select" id="sortSelect" aria-label="排序方式">
                 <option value="default">默认排序</option>
                 <option value="title">按名称</option>
                 <option value="modality">按类型</option>
@@ -185,7 +241,7 @@
           </div>
 
           <div class="lib-content" id="libWorkspace">
-            <!-- Generous 2-Column Readable Gallery (Default) -->
+            <!-- High-Density 4-Column Architectural Contact-Sheet Gallery (Default) -->
             <div class="asset-grid" id="assetGrid"></div>
 
             <!-- Full-Width Clean Editorial Index (Secondary) -->
@@ -215,13 +271,13 @@
           </button>
 
           <div class="studio-switcher-wrap" id="studioSwitcherWrap">
-            <button type="button" class="studio-switcher-btn" id="btnStudioSwitcher" aria-haspopup="listbox" aria-expanded="false" aria-controls="studioSwitcherPopover" title="点击快速切换其他图表">
+            <button type="button" class="studio-switcher-btn" id="btnStudioSwitcher" aria-haspopup="listbox" aria-expanded="false" aria-controls="studioFilmstrip" title="点击快速切换其他图表">
               <span class="studio-title" id="studioCrumb">未选择</span>
               <span class="studio-mod-text" id="studioModBadge">组件图</span>
               <svg class="ico-xs caret" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
             </button>
 
-            <div class="studio-switcher-popover" id="studioSwitcherPopover">
+            <div class="studio-switcher-popover" id="studioSwitcherPopover" role="region" aria-label="图表切换面板">
               <div class="studio-filmstrip" id="studioFilmstrip" role="listbox" aria-label="快速切换图表"></div>
             </div>
           </div>
@@ -234,13 +290,15 @@
               <select class="quiet-select" id="studioThemeSelect" aria-label="切换模型主题风格" title="一键切换当前知识模型主题配色并实时重渲染">
                 <option value="nord_light">主题 · 极地白</option>
                 <option value="tech_slate">主题 · 岩板黑</option>
+                <option value="vermilion_paper">主题 · 朱砂图志</option>
                 <option value="linear_indigo">主题 · 星云靛蓝</option>
                 <option value="emerald_mint">主题 · 翡翠森林</option>
                 <option value="amethyst_dark">主题 · 暗夜紫晶</option>
+                <option value="tokyo_night">主题 · 东京夜幕</option>
                 <option value="classic_ivory">主题 · 暖纸象牙</option>
               </select>
               <label class="sr-only" for="studioLayoutSelect">模型排版策略</label>
-              <select class="quiet-select hide-md" id="studioLayoutSelect" aria-label="切换模型排版策略" title="切换大型架构图排版方向与正交布线策略并实时重渲染">
+              <select class="quiet-select" id="studioLayoutSelect" aria-label="切换模型排版策略" title="切换大型架构图排版方向与正交布线策略并实时重渲染">
                 <option value="auto">排版 · 智能平衡</option>
                 <option value="lr_polyline">排版 · 横排避让 (LR)</option>
                 <option value="lr_ortho">排版 · 横排正交 (LR)</option>
@@ -361,12 +419,12 @@
 
               <div class="canvas-tools">
                 <div class="zoom-cluster" role="group" aria-label="画布缩放控制">
-                  <button type="button" class="zoom-step-btn" id="stZoomOut" aria-label="缩小">－</button>
+                  <button type="button" class="zoom-step-btn" id="stZoomOut" aria-label="画布缩小">－</button>
                   <button type="button" class="mono tabular zoom-pct" id="stZoomFit" title="点击复位 100% 视图"><span id="stZoomPct">100%</span></button>
-                  <button type="button" class="zoom-step-btn" id="stZoomIn" aria-label="放大">＋</button>
+                  <button type="button" class="zoom-step-btn" id="stZoomIn" aria-label="画布放大">＋</button>
                 </div>
                 <button type="button" class="ghost-btn sm hidden" id="stDualGen" title="生成浅色与深色双主题">生成双色</button>
-                <button type="button" class="ghost-btn sm hide-sm" id="stExportPng" title="导出高清 PNG 图片">PNG</button>
+                <button type="button" class="ghost-btn sm" id="stExportPng" title="导出高清 PNG 图片">PNG</button>
                 <a class="ghost-btn sm" id="stDownloadSvg" href="#" download title="下载 SVG 矢量文件">下载 SVG</a>
               </div>
             </div>
@@ -378,7 +436,7 @@
                 </div>
                 <div class="pz-surface" id="pzPrimary">
                   <img id="imgBoardPrimary" alt="主画布 SVG" />
-                  <div class="board-error-msg hidden" id="errBoardPrimary" role="status">SVG 图像加载异常，请点击「保存并渲染」重新生成</div>
+                  <div class="board-error-msg hidden" id="errBoardPrimary" role="status">SVG 图像加载异常，请检查源码或重新渲染</div>
                 </div>
               </div>
 
@@ -436,7 +494,7 @@
   </div>
 
   <!-- ==================== Viewer (Clean Fullscreen Lightbox) ==================== -->
-  <div class="dialog-backdrop" id="qlModal" role="dialog" aria-modal="true" aria-label="图表阅读器">
+  <div class="dialog-backdrop" id="qlModal" role="dialog" aria-modal="true" aria-label="图表阅读器" aria-labelledby="qlTitle">
     <div class="ql-dialog">
       <div class="ql-top">
         <div class="ql-title-block">
@@ -455,23 +513,25 @@
         </div>
 
         <div class="ql-tools">
-          <div class="zoom-cluster" role="group" aria-label="缩放控制">
-            <button type="button" class="zoom-step-btn" id="qlZoomOut" aria-label="缩小">－</button>
+          <div class="zoom-cluster" role="group" aria-label="阅读器缩放控制">
+            <button type="button" class="zoom-step-btn" id="qlZoomOut" aria-label="阅读器缩小">－</button>
             <button type="button" class="mono tabular zoom-pct" id="qlZoomReset" title="点击复位 100% 适应窗口"><span id="qlZoomText">100%</span></button>
-            <button type="button" class="zoom-step-btn" id="qlZoomIn" aria-label="放大">＋</button>
+            <button type="button" class="zoom-step-btn" id="qlZoomIn" aria-label="阅读器放大">＋</button>
           </div>
           <button type="button" class="ghost-btn sm" id="qlZoomReadable" title="放大至 185% 阅读细节">看清细节</button>
           <button type="button" class="ghost-btn sm" id="qlFlipBg">极地白 ⇄</button>
           <button type="button" class="ghost-btn sm hide-sm hidden" id="qlOpenCompare">双色对比</button>
           <button type="button" class="ghost-btn sm hide-sm" id="qlCopyPng" title="复制高清 PNG 到剪贴板">复制 PNG</button>
 
-          <div class="more-menu-wrap hide-sm" id="qlMoreWrap">
-            <button type="button" class="ghost-btn sm" id="btnQlMore" aria-haspopup="menu" aria-expanded="false" title="下载与复制导出">导出 ▾</button>
+          <div class="more-menu-wrap" id="qlMoreWrap">
+            <button type="button" class="ghost-btn sm" id="btnQlMore" aria-haspopup="menu" aria-expanded="false" aria-controls="qlMoreMenu" title="下载与复制导出">导出 ▾</button>
             <div class="more-menu" id="qlMoreMenu" role="menu">
               <a class="more-item" id="qlDownloadSvg" href="#" download role="menuitem">下载 SVG 矢量文件</a>
               <button type="button" class="more-item" id="qlDownloadPng" role="menuitem">下载高清 PNG</button>
+              <button type="button" class="more-item" id="qlMoreCopyPng" role="menuitem">复制高清 PNG</button>
               <button type="button" class="more-item" id="qlCopySvg" role="menuitem">复制 SVG 矢量代码</button>
               <button type="button" class="more-item" id="qlCopySource" role="menuitem">复制底层源码</button>
+              <button type="button" class="more-item hidden" id="qlMoreCompare" role="menuitem">双色分屏对比</button>
             </div>
           </div>
 
@@ -489,7 +549,7 @@
   </div>
 
   <!-- ==================== Compare (Optical Split-Curtain) ==================== -->
-  <div class="dialog-backdrop" id="compareModal" role="dialog" aria-modal="true" aria-label="双主题对比">
+  <div class="dialog-backdrop" id="compareModal" role="dialog" aria-modal="true" aria-label="双主题对比" aria-labelledby="cwTitle">
     <div class="ql-dialog compare-dialog" id="compareWorkbench">
       <div class="ql-top compare-top">
         <div class="ql-title-block compare-title-block">
@@ -507,7 +567,7 @@
           <span class="sr-only" id="cwPath"></span>
         </div>
         <div class="ql-tools">
-          <div class="seg-group compact-seg hide-md" role="group" aria-label="对比比例预设">
+          <div class="seg-group compact-seg" role="group" aria-label="对比比例预设">
             <button type="button" class="seg-opt sm-seg" data-curtain-preset="18" aria-pressed="false">深色为主</button>
             <button type="button" class="seg-opt sm-seg active" data-curtain-preset="50" aria-pressed="true">50:50</button>
             <button type="button" class="seg-opt sm-seg" data-curtain-preset="82" aria-pressed="false">浅色为主</button>
@@ -545,11 +605,11 @@
   </div>
 
   <!-- ==================== Create model ==================== -->
-  <div class="dialog-backdrop" id="createModal" role="dialog" aria-modal="true" aria-label="新建知识模型">
+  <div class="dialog-backdrop" id="createModal" role="dialog" aria-modal="true" aria-label="新建知识模型" aria-labelledby="createModalTitle">
     <div class="create-dialog">
       <div class="create-head">
         <div>
-          <h2 class="create-title">新建知识模型</h2>
+          <h2 class="create-title" id="createModalTitle">新建知识模型</h2>
           <div class="create-sub">基于结构化 YAML 模板创建可双色编译的架构图</div>
         </div>
         <button type="button" class="icon-btn sm" id="btnCancelCreate" aria-label="关闭新建弹窗" title="取消">
@@ -568,9 +628,11 @@
             <select class="ui-select" id="newTheme">
               <option value="nord_light">极地白 (nord_light)</option>
               <option value="tech_slate">岩板黑 (tech_slate)</option>
+              <option value="vermilion_paper">朱砂图志 (vermilion_paper)</option>
               <option value="linear_indigo">星云靛蓝 (linear_indigo)</option>
               <option value="emerald_mint">翡翠森林 (emerald_mint)</option>
               <option value="amethyst_dark">暗夜紫晶 (amethyst_dark)</option>
+              <option value="tokyo_night">东京夜幕 (tokyo_night)</option>
               <option value="classic_ivory">暖纸象牙 (classic_ivory)</option>
             </select>
           </div>
@@ -589,7 +651,7 @@
           <textarea class="ui-input mono new-yaml" id="newYaml" spellcheck="false"></textarea>
         </div>
 
-        <div class="modal-error-box hidden" id="createErrorBox" role="alert"></div>
+        <div class="modal-error-box hidden" id="createErrorBox" role="alert" aria-live="assertive"></div>
       </div>
 
       <div class="create-foot">
@@ -607,6 +669,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./static/app.js?v=7.8.0"></script>
+  <script src="./static/web_compiler.js?v=8.3.0"></script>
+  <script src="./static/app.js?v=8.3.0"></script>
 </body>
 </html>

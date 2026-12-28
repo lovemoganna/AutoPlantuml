@@ -29,6 +29,31 @@ _PATH_TOKEN_RE = re.compile(r"([MLC])|(-?\d+(?:\.\d+)?)")
 _TEXT_TAG_RE = re.compile(r"<text\b([^>]*)>(.*?)</text>", re.DOTALL)
 
 
+def _hex_to_rgb(h: str) -> Tuple[int, int, int]:
+    s = h.strip().lstrip("#")
+    if len(s) == 3:
+        s = "".join(c * 2 for c in s)
+    return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16))
+
+
+def _mix_hex(c1: str, c2: str, w: float) -> str:
+    r1, g1, b1 = _hex_to_rgb(c1)
+    r2, g2, b2 = _hex_to_rgb(c2)
+    r = max(0, min(255, int(round(r1 * (1.0 - w) + r2 * w))))
+    g = max(0, min(255, int(round(g1 * (1.0 - w) + g2 * w))))
+    b = max(0, min(255, int(round(b1 * (1.0 - w) + b2 * w))))
+    return f"#{r:02X}{g:02X}{b:02X}"
+
+
+def _rel_lum(h: str) -> float:
+    r, g, b = _hex_to_rgb(h)
+    vals = []
+    for ch in (r, g, b):
+        v = ch / 255.0
+        vals.append(v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * vals[0] + 0.7152 * vals[1] + 0.0722 * vals[2]
+
+
 def _detect_canvas_palette(svg: str) -> Tuple[str, bool, str, str, str, str]:
     """Return (canvas_bg, is_dark, zone_fill, zone_stroke, pill_fill, pill_stroke)."""
     bg = "#FFFFFF"
@@ -40,13 +65,20 @@ def _detect_canvas_palette(svg: str) -> Tuple[str, bool, str, str, str, str]:
         if m_rect:
             bg = m_rect.group(1).upper()
 
-    # Sub-diagrams like @startebnf emit background:#FFFFFF on root <svg> even when dark theme styles _title/cards
-    head_early = svg[:2400]
+    # Sub-diagrams like @startebnf emit background:#FFFFFF on root <svg> even when dark/custom theme styles cards
+    head_early = svg[:2600]
     if bg == "#FFFFFF":
-        if 'fill="#0D1117"' in head_early or 'fill="#172130"' in head_early:
+        m_first_rect = _FIRST_BG_RECT_RE.search(head_early)
+        if m_first_rect and m_first_rect.group(1).upper() != "#FFFFFF":
+            bg = m_first_rect.group(1).upper()
+        elif 'fill="#0D1117"' in head_early or 'fill="#172130"' in head_early:
             bg = "#0D1117"
         elif 'fill="#0F0E17"' in head_early or 'fill="#1D1A2E"' in head_early:
             bg = "#0F0E17"
+        elif 'fill="#16161E"' in head_early or 'fill="#1F2335"' in head_early:
+            bg = "#16161E"
+        elif 'fill="#FCFBF8"' in head_early:
+            bg = "#FCFBF8"
         elif 'fill="#FAF8F5"' in head_early:
             bg = "#FAF8F5"
 
@@ -54,8 +86,32 @@ def _detect_canvas_palette(svg: str) -> Tuple[str, bool, str, str, str, str]:
         return "#0D1117", True, "#121A24", "#2D3F56", "#141D29", "#2D3F56"
     if bg in ("#0F0E17", "#161422", "#181626", "#1D1A2E"):
         return "#0F0E17", True, "#161424", "#3E3763", "#19162B", "#3E3763"
+    if bg in ("#16161E", "#1A1B26", "#1F2335"):
+        return "#16161E", True, "#1A1B26", "#3B4261", "#1F2335", "#414868"
+    if bg == "#FCFBF8":
+        return "#FCFBF8", False, "#F3EFE6", "#C8BFAE", "#FFFFFF", "#DFD9CA"
     if bg in ("#FAF8F5", "#FDFBF4", "#F6F3EC"):
         return "#FAF8F5", False, "#F3EFE8", "#D6D0C4", "#FCFBF9", "#E5E0D5"
+
+    # Generic dark/light custom theme support by luminance so user-uploaded .puml themes never lose their canvas!
+    if _rel_lum(bg) < 0.22:
+        return (
+            bg,
+            True,
+            _mix_hex(bg, "#FFFFFF", 0.045),
+            _mix_hex(bg, "#FFFFFF", 0.22),
+            _mix_hex(bg, "#FFFFFF", 0.075),
+            _mix_hex(bg, "#FFFFFF", 0.22),
+        )
+    if bg != "#FFFFFF":
+        return (
+            bg,
+            False,
+            _mix_hex(bg, "#0F172A", 0.035),
+            _mix_hex(bg, "#0F172A", 0.16),
+            _mix_hex(bg, "#FFFFFF", 0.65),
+            _mix_hex(bg, "#0F172A", 0.12),
+        )
 
     # Light #FFFFFF variants: detect boutique accent tint
     head_sample = svg[:12000]
@@ -66,13 +122,19 @@ def _detect_canvas_palette(svg: str) -> Tuple[str, bool, str, str, str, str]:
     return "#FFFFFF", False, "#F8FAFC", "#CBD5E1", "#FFFFFF", "#E2E8F0"
 
 
-def _harmonize_legacy_colors(svg: str, is_dark: bool) -> str:
+def _harmonize_legacy_colors(svg: str, is_dark: bool, canvas_bg: str = "#0D1117") -> str:
     """Remap harsh 1990s HTML inline colors to modern high-contrast semantic tokens."""
     if is_dark:
-        is_slate = "#0D1117" in svg[:700]
-        card_dark = "#172130" if is_slate else "#1D1A2E"
-        alt_dark = "#1E2B3E" if is_slate else "#27233F"
-        bg_dark = "#0D1117" if is_slate else "#0F0E17"
+        if canvas_bg == "#0D1117":
+            card_dark, alt_dark, bg_dark = "#172130", "#1E2B3E", "#0D1117"
+        elif canvas_bg == "#0F0E17":
+            card_dark, alt_dark, bg_dark = "#1D1A2E", "#27233F", "#0F0E17"
+        elif canvas_bg == "#16161E":
+            card_dark, alt_dark, bg_dark = "#1F2335", "#292E42", "#16161E"
+        else:
+            bg_dark = canvas_bg
+            card_dark = _mix_hex(canvas_bg, "#FFFFFF", 0.075)
+            alt_dark = _mix_hex(canvas_bg, "#FFFFFF", 0.12)
         svg = re.sub(r'fill="#(?:FFFFFF|ffffff)"', f'fill="{card_dark}"', svg)
         svg = re.sub(
             r'fill="#(?:F1F1F1|f1f1f1|EEEEEE|eeeeee|FEFECE|fefece)"',
@@ -483,7 +545,7 @@ def beautify_plantuml_svg(svg: str) -> str:
 
     # 2. Detect theme palette & scrub legacy/dark residual colors
     canvas_bg, is_dark, zone_fill, zone_stroke, pill_fill, pill_stroke = _detect_canvas_palette(svg)
-    svg = _harmonize_legacy_colors(svg, is_dark)
+    svg = _harmonize_legacy_colors(svg, is_dark, canvas_bg=canvas_bg)
 
     # 3. Style architectural package/cluster containers & bottom legends for figure-ground separation
     def _style_cluster(m: re.Match) -> str:

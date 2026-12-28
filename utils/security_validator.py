@@ -13,10 +13,9 @@ class SecurityValidator:
     """DiagramLoop 安全沙箱与语法校验器"""
     
     FORBIDDEN_PROTOCOLS = [
-        re.compile(r"!include(?:url|sub)?\s+https?://", re.IGNORECASE),
-        re.compile(r"!include(?:url|sub)?\s+ftp://", re.IGNORECASE),
+        re.compile(r"!(?:include(?:url|sub|_many|_once)?|import)\s+[\"']?(?:https?|ftp|file)://", re.IGNORECASE),
         re.compile(r"<\s*script", re.IGNORECASE),
-        re.compile(r"%getenv\b", re.IGNORECASE),
+        re.compile(r"%(?:getenv|load_json|load_json_legacy|file_exists|dirpath)\b", re.IGNORECASE),
     ]
 
     def __init__(self, project_root: Optional[Path] = None):
@@ -36,12 +35,20 @@ class SecurityValidator:
                 if pattern.search(line):
                     return False, f"安全拦截 (line {idx}): 检测到禁止的外部网络协议或指令 ({pattern.pattern})"
 
-        # 2. 检查本地 include 路径安全性（精确定位行号）
-        include_pattern = re.compile(r"!include\s+([^\r\n<>]+)")
+        # 2. 检查本地 include / includesub / include_many / include_once / import 路径安全性
+        include_pattern = re.compile(
+            r"!(?:include(?:_many|_once|sub)?|import)\s+([^\r\n<>]+)", re.IGNORECASE
+        )
         for idx, line in enumerate(lines, start=1):
+            stripped_ln = line.lstrip()
+            if stripped_ln.startswith("'"):
+                continue
             for match in include_pattern.finditer(line):
                 inc_target = match.group(1).strip().strip('"\'')
-                if inc_target.startswith("<") and inc_target.endswith(">"):
+                # Strip !SUBSECTION suffix used by !includesub file.puml!SUB
+                if "!" in inc_target:
+                    inc_target = inc_target.split("!", 1)[0].strip().strip('"\'')
+                if not inc_target or (inc_target.startswith("<") and inc_target.endswith(">")):
                     # 内置 stdlib，允许
                     continue
 
@@ -72,12 +79,17 @@ class SecurityValidator:
         source_text: str,
         plantuml_jar: Path,
         include_dir: Optional[Path] = None,
+        category_hint: Optional[str] = None,
     ) -> Tuple[bool, str]:
         """基于常驻热 JVM (-pipe) 执行亚 50ms 离线语法检查与精确行号诊断"""
         from utils.plantuml_pipe import get_plantuml_pipe_pool
 
         pool = get_plantuml_pipe_pool(plantuml_jar=plantuml_jar, project_root=self.project_root)
-        ok, _svg, msg = pool.render_svg(source_text, include_dir=include_dir or self.project_root)
+        ok, _svg, msg = pool.render_svg(
+            source_text,
+            include_dir=include_dir or self.project_root,
+            category_hint=category_hint,
+        )
         return ok, msg
 
     def check_syntax(self, puml_file: Path, plantuml_jar: Path) -> Tuple[bool, str]:

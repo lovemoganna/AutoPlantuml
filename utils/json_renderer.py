@@ -32,10 +32,14 @@ class JsonRenderer:
         logger.debug(f"Using PlantUML JAR at: {self.plantuml_jar_path}")
 
     def create_simple_json_diagram(
-        self, json_file: Path, output_dir: Path, puml_dir: Optional[Path] = None
+        self,
+        json_file: Path,
+        output_dir: Path,
+        puml_dir: Optional[Path] = None,
+        theme_override: Optional[str] = None,
     ) -> Optional[Path]:
         """
-        创建简单的 JSON 图表（源码存入 puml_dir/data，矢量图存入 output_dir）
+        创建简单的 JSON 图表（源码存入 puml_dir/data，矢量图存入 output_dir，支持统一主题覆盖）
         """
         try:
             target_puml_dir = (puml_dir or json_file.parent).resolve()
@@ -47,6 +51,33 @@ class JsonRenderer:
             json_content = json_file.read_text(encoding='utf-8')
             if not json_content.strip():
                 raise ValueError(f"JSON file is empty: {json_file}")
+
+            clean_override = (
+                theme_override.strip().lower()
+                if theme_override and theme_override.strip().lower() not in ("", "auto")
+                else None
+            )
+            if clean_override:
+                from utils.diagram_loop_engine import _atomic_write_text
+                from utils.plantuml_pipe import get_plantuml_pipe_pool
+                from utils.theme_registry import ThemeRegistry
+
+                project_root = Path(__file__).resolve().parent.parent
+                theme_inc = ThemeRegistry(project_root).get_theme(clean_override)["rel_path"]
+                themed_puml = f'@startjson\n!include {theme_inc}\n#highlight "1" / "hr"\n{json_content}\n@endjson'
+                pool = get_plantuml_pipe_pool(Path(self.plantuml_jar_path), project_root)
+                ok_svg, svg_txt, _err = pool.render_svg(themed_puml, include_dir=project_root)
+                if not ok_svg or not svg_txt:
+                    return None
+                out_svg = output_dir / f"{json_file.stem}_simple.svg"
+                _atomic_write_text(out_svg, svg_txt)
+                self._render_dark_json_variant(
+                    '@startjson\n!include templates/themes/tech_slate.puml\n#highlight "1" / "hr"\n'
+                    + json_content
+                    + "\n@endjson",
+                    output_dir / "themes" / f"{json_file.stem}_simple.tech_slate.svg",
+                )
+                return out_svg
             
             puml_content = """@startjson
 <style>
@@ -93,16 +124,27 @@ jsonDiagram {
             # 使用 rich 打印 PlantUML 内容
             print_puml_content(puml_content, "Simple JSON Diagram")
             
-            return self._render_puml_to_svg(puml_file, output_dir=output_dir)
+            out_svg = self._render_puml_to_svg(puml_file, output_dir=output_dir)
+            self._render_dark_json_variant(
+                "@startjson\n!include templates/themes/tech_slate.puml\n#highlight \"1\" / \"hr\"\n"
+                + json_content
+                + "\n@endjson",
+                output_dir / "themes" / f"{json_file.stem}_simple.tech_slate.svg",
+            )
+            return out_svg
         except Exception as e:
             logger.error(f"Error creating simple JSON diagram: {str(e)}")
             return None
 
     def create_complex_json_diagram(
-        self, json_file: Path, output_dir: Path, puml_dir: Optional[Path] = None
+        self,
+        json_file: Path,
+        output_dir: Path,
+        puml_dir: Optional[Path] = None,
+        theme_override: Optional[str] = None,
     ) -> Optional[Path]:
         """
-        创建复杂的 JSON 图表（源码存入 puml_dir/data，矢量图存入 output_dir）
+        创建复杂的 JSON 图表（源码存入 puml_dir/data，矢量图存入 output_dir，支持统一主题覆盖）
         """
         try:
             target_puml_dir = (puml_dir or json_file.parent).resolve()
@@ -118,6 +160,37 @@ jsonDiagram {
             # 移除外层花括号
             if json_content.startswith('{') and json_content.endswith('}'):
                 json_content = json_content[1:-1].strip()
+
+            clean_override = (
+                theme_override.strip().lower()
+                if theme_override and theme_override.strip().lower() not in ("", "auto")
+                else None
+            )
+            if clean_override:
+                from utils.diagram_loop_engine import _atomic_write_text
+                from utils.plantuml_pipe import get_plantuml_pipe_pool
+                from utils.theme_registry import ThemeRegistry
+
+                project_root = Path(__file__).resolve().parent.parent
+                theme_inc = ThemeRegistry(project_root).get_theme(clean_override)["rel_path"]
+                themed_puml = (
+                    f"@startuml\n!pragma layout smetana\n!include {theme_inc}\n"
+                    f"json KW_ENUMERATE_TYPE {{\n{json_content}\n}}\n@enduml"
+                )
+                pool = get_plantuml_pipe_pool(Path(self.plantuml_jar_path), project_root)
+                ok_svg, svg_txt, _err = pool.render_svg(themed_puml, include_dir=project_root)
+                if not ok_svg or not svg_txt:
+                    return None
+                out_svg = output_dir / f"{json_file.stem}_complex.svg"
+                _atomic_write_text(out_svg, svg_txt)
+                self._render_dark_json_variant(
+                    "@startuml\n!pragma layout smetana\n!include templates/themes/tech_slate.puml\n"
+                    "json KW_ENUMERATE_TYPE {\n"
+                    + json_content
+                    + "\n}\n@enduml",
+                    output_dir / "themes" / f"{json_file.stem}_complex.tech_slate.svg",
+                )
+                return out_svg
             
             puml_content = """@startuml
 !pragma layout smetana
@@ -170,10 +243,31 @@ json KW_ENUMERATE_TYPE {
             
             print_puml_content(puml_content, "Complex JSON Diagram")
             
-            return self._render_puml_to_svg(puml_file, output_dir=output_dir)
+            out_svg = self._render_puml_to_svg(puml_file, output_dir=output_dir)
+            self._render_dark_json_variant(
+                "@startuml\n!pragma layout smetana\n!include templates/themes/tech_slate.puml\n"
+                "json KW_ENUMERATE_TYPE {\n"
+                + json_content
+                + "\n}\n@enduml",
+                output_dir / "themes" / f"{json_file.stem}_complex.tech_slate.svg",
+            )
+            return out_svg
         except Exception as e:
             logger.error(f"Error creating complex JSON diagram: {str(e)}")
             return None
+
+    def _render_dark_json_variant(self, dark_puml: str, dark_svg_path: Path) -> None:
+        try:
+            from utils.diagram_loop_engine import _atomic_write_text
+            from utils.plantuml_pipe import get_plantuml_pipe_pool
+
+            project_root = Path(__file__).resolve().parent.parent
+            pool = get_plantuml_pipe_pool(Path(self.plantuml_jar_path), project_root)
+            ok_dark, svg_dark, _err = pool.render_svg(dark_puml, include_dir=project_root)
+            if ok_dark and svg_dark:
+                _atomic_write_text(dark_svg_path, svg_dark)
+        except Exception as exc:
+            logger.warning(f"Failed to render dark JSON variant {dark_svg_path.name}: {exc}")
 
     def _render_puml_to_svg(self, puml_file: Path, output_dir: Optional[Path] = None) -> Optional[Path]:
         """

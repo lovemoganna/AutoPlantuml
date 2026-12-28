@@ -1,0 +1,491 @@
+' ====================================================================
+' AutoPlant Theme: Tokyo Night (Midnight Indigo & Luminous Sky Cyan)
+' Deep #16161E night canvas · Elevated #1F2335 cards · Crisp #7AA2F7 & #7DCFFF accents
+' ====================================================================
+
+!$TN_BG          = "#16161E"
+!$TN_SURFACE     = "#1A1B26"
+!$TN_CARD        = "#1F2335"
+!$TN_CARD_ALT    = "#292E42"
+!$TN_BORDER      = "#414868"
+!$TN_TEXT        = "#EAEFFF"
+!$TN_SUB         = "#C0CAF5"
+!$TN_MUTED       = "#9AA5CE"
+!$TN_PRIMARY     = "#7AA2F7"
+!$TN_CYAN        = "#7DCFFF"
+!$TN_GREEN       = "#9ECE6A"
+!$TN_AMBER       = "#E0AF68"
+!$TN_ROSE        = "#F7768E"
+!$META_INK       = "#9AA5CE"
+!$BADGE_OK       = "#9ECE6A"
+!$BADGE_WARN     = "#E0AF68"
+!$BADGE_ERR      = "#F7768E"
+!$BADGE_MUTED    = "#9AA5CE"
+
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam nodesep 40
+skinparam ranksep 52
+skinparam Padding 7
+skinparam wrapWidth 260
+skinparam ParticipantPadding 20
+skinparam BoxPadding 18
+skinparam responseMessageBelowArrow true
+skinparam maxMessageSize 220
+
+skinparam {
+  defaultFontName "Noto Sans SC"
+  defaultFontSize 13
+  defaultFontColor $TN_TEXT
+  backgroundColor $TN_BG
+  shadowing false
+  roundCorner 12
+}
+
+skinparam title {
+  FontName "Noto Sans SC"
+  FontSize 17
+  FontStyle bold
+  FontColor $TN_TEXT
+  BorderColor transparent
+}
+
+skinparam header {
+  FontColor $META_INK
+  FontSize 10
+}
+
+skinparam footer {
+  FontColor $META_INK
+  FontSize 10
+}
+
+skinparam caption {
+  FontColor $TN_MUTED
+  FontSize 11
+}
+
+skinparam legend {
+  BackgroundColor $TN_SURFACE
+  BorderColor $TN_BORDER
+  BorderThickness 1.2
+  FontColor $TN_SUB
+  FontSize 11
+  RoundCorner 10
+}
+
+skinparam note {
+  BackgroundColor #28241C
+  BorderColor #8F6E38
+  BorderThickness 1.2
+  FontColor #FCE4B3
+  FontSize 11
+  RoundCorner 10
+}
+
+skinparam arrow {
+  Color #737AA2
+  FontColor $TN_SUB
+  FontSize 11
+  Thickness 1.4
+}
+
+skinparam stereotype {
+  CBackgroundColor #242E4C
+  CBorderColor #5A7BD8
+  IBackgroundColor #292648
+  IBorderColor #8875D8
+  EBackgroundColor #332B1D
+  EBorderColor #B58A44
+  ABackgroundColor #1D332B
+  ABorderColor #4B9B7E
+}
+
+skinparam package {
+  BackgroundColor $TN_SURFACE
+  BorderColor #3B4261
+  BorderThickness 1.3
+  FontColor $TN_TEXT
+  FontSize 13
+  FontStyle bold
+  StereotypeFontColor $TN_MUTED
+  StereotypeFontSize 11
+  RoundCorner 16
+}
+
+skinparam class {
+  BackgroundColor $TN_CARD
+  HeaderBackgroundColor $TN_CARD_ALT
+  BorderColor $TN_BORDER
+  BorderThickness 1.3
+  FontColor $TN_TEXT
+  FontStyle bold
+  AttributeFontColor $TN_SUB
+  AttributeFontSize 12
+  StereotypeFontColor $TN_CYAN
+  StereotypeFontSize 11
+  ArrowColor #737AA2
+  RoundCorner 12
+}
+
+skinparam activity {
+  BackgroundColor $TN_CARD
+  BorderColor $TN_BORDER
+  BorderThickness 1.25
+  FontColor $TN_TEXT
+  FontSize 13
+  StartColor $TN_GREEN
+  EndColor $TN_ROSE
+  DiamondBackgroundColor $TN_CARD_ALT
+  DiamondBorderColor $TN_AMBER
+  DiamondFontColor #FCE4B3
+  DiamondFontSize 12
+  BarColor $TN_PRIMARY
+  RoundCorner 14
+}
+
+skinparam sequence {
+  ArrowColor $TN_PRIMARY
+  ArrowThickness 1.4
+  ArrowFontColor $TN_TEXT
+  ArrowFontSize 12
+
+  ParticipantBackgroundColor $TN_CARD
+  ParticipantBorderColor $TN_PRIMARY
+  ParticipantBorderThickness 1.4
+  ParticipantFontColor $TN_TEXT
+  ParticipantFontSize 13
+  ParticipantFontStyle bold
+
+  ActorBackgroundColor $TN_CARD_ALT
+  ActorBorderColor $TN_CYAN
+  ActorFontColor $TN_TEXT
+  ActorFontSize 13
+  ActorFontStyle bold
+
+  DatabaseBackgroundColor $TN_CARD_ALT
+  DatabaseBorderColor $TN_CYAN
+  DatabaseFontColor $TN_TEXT
+
+  LifeLineBackgroundColor $TN_CARD
+  LifeLineBorderColor #565F89
+  LifeLineBorderThickness 1.2
+
+  BoxBackgroundColor $TN_SURFACE
+  BoxBorderColor #3B4261
+  BoxFontColor $TN_SUB
+
+  GroupBackgroundColor $TN_SURFACE
+  GroupBodyBackgroundColor #16161ECC
+  GroupBorderColor $TN_BORDER
+  GroupBorderThickness 1.2
+  GroupHeaderFontColor $TN_CYAN
+  GroupFontColor $TN_SUB
+
+  DividerBackgroundColor $TN_CARD_ALT
+  DividerBorderColor $TN_BORDER
+  DividerFontColor $TN_SUB
+}
+
+skinparam state {
+  BackgroundColor $TN_CARD
+  BorderColor $TN_BORDER
+  BorderThickness 1.25
+  FontColor $TN_TEXT
+  StartColor $TN_GREEN
+  EndColor $TN_ROSE
+  RoundCorner 12
+}
+
+skinparam component {
+  BackgroundColor $TN_CARD
+  BorderColor $TN_BORDER
+  BorderThickness 1.25
+  FontColor $TN_TEXT
+  FontSize 13
+  StereotypeFontColor $TN_CYAN
+  StereotypeFontSize 11
+  RoundCorner 12
+}
+
+skinparam database {
+  BackgroundColor $TN_CARD_ALT
+  BorderColor $TN_PRIMARY
+  BorderThickness 1.3
+  FontColor $TN_TEXT
+  StereotypeFontColor $TN_CYAN
+  StereotypeFontSize 11
+}
+
+skinparam queue {
+  BackgroundColor #28243D
+  BorderColor #BB9AF7
+  BorderThickness 1.3
+  FontColor $TN_TEXT
+}
+
+skinparam cloud {
+  BackgroundColor $TN_SURFACE
+  BorderColor $TN_BORDER
+  BorderThickness 1.3
+  FontColor $TN_TEXT
+}
+
+skinparam node {
+  BackgroundColor $TN_CARD
+  BorderColor $TN_BORDER
+  BorderThickness 1.3
+  FontColor $TN_TEXT
+  RoundCorner 12
+}
+
+skinparam rectangle {
+  BackgroundColor $TN_CARD
+  BorderColor $TN_BORDER
+  BorderThickness 1.3
+  FontColor $TN_TEXT
+  StereotypeFontColor $TN_CYAN
+  StereotypeFontSize 11
+  RoundCorner 12
+}
+
+skinparam interface {
+  BackgroundColor $TN_CARD_ALT
+  BorderColor $TN_CYAN
+  FontColor $TN_TEXT
+}
+
+skinparam salt {
+  BackgroundColor $TN_CARD
+  BorderColor $TN_BORDER
+  FontColor $TN_TEXT
+}
+
+<style>
+document {
+  BackGroundColor #16161E
+  Margin 12
+}
+mindmapDiagram {
+  node {
+    BackgroundColor #1F2335
+    LineColor #414868
+    LineThickness 1.25
+    FontColor #EAEFFF
+    FontSize 13
+    RoundCorner 12
+    Padding 10
+    Margin 6
+    MaximumWidth 220
+    Shadowing 0.0
+  }
+  :depth(0) {
+    BackgroundColor #3D59A1
+    LineColor #7AA2F7
+    LineThickness 1.6
+    FontColor #FFFFFF
+    FontSize 15
+    FontStyle bold
+    RoundCorner 14
+    Padding 13
+  }
+  :depth(1) {
+    BackgroundColor #292E42
+    LineColor #5A7BD8
+    LineThickness 1.4
+    FontColor #C0CAF5
+    FontSize 13
+    FontStyle bold
+    RoundCorner 12
+    Padding 10
+  }
+  :depth(2) {
+    BackgroundColor #1F2335
+    LineColor #414868
+    FontColor #EAEFFF
+    RoundCorner 10
+    Padding 8
+  }
+  boxless {
+    FontColor #C0CAF5
+    FontSize 12
+    Padding 5
+    Margin 3
+  }
+  arrow {
+    LineColor #737AA2
+    LineThickness 1.4
+  }
+}
+wbsDiagram {
+  node {
+    BackgroundColor #1F2335
+    LineColor #414868
+    LineThickness 1.25
+    FontColor #EAEFFF
+    FontSize 13
+    RoundCorner 10
+    Padding 10
+    Margin 6
+    MaximumWidth 210
+    Shadowing 0.0
+  }
+  :depth(0) {
+    BackgroundColor #3D59A1
+    LineColor #7AA2F7
+    LineThickness 1.6
+    FontColor #FFFFFF
+    FontSize 15
+    FontStyle bold
+    RoundCorner 12
+    Padding 12
+  }
+  :depth(1) {
+    BackgroundColor #292E42
+    LineColor #5A7BD8
+    LineThickness 1.4
+    FontColor #C0CAF5
+    FontStyle bold
+    RoundCorner 10
+  }
+  boxless {
+    FontColor #C0CAF5
+    FontSize 12
+    Padding 4
+  }
+  arrow {
+    LineColor #737AA2
+    LineThickness 1.4
+  }
+}
+nwdiagDiagram {
+  network {
+    BackgroundColor #242E4C
+    LineColor #7AA2F7
+    LineThickness 1.4
+    FontColor #EAEFFF
+  }
+  server {
+    BackgroundColor #1F2335
+    LineColor #414868
+    LineThickness 1.3
+    FontColor #EAEFFF
+    RoundCorner 10
+    Padding 10
+    Shadowing 0.0
+  }
+  group {
+    BackgroundColor #1A1B26
+    FontColor #C0CAF5
+  }
+  arrow {
+    LineColor #737AA2
+    FontColor #C0CAF5
+  }
+}
+ganttDiagram {
+  task {
+    BackGroundColor #2D3F76
+    LineColor #7AA2F7
+    FontColor #EAEFFF
+    RoundCorner 6
+  }
+  milestone {
+    BackGroundColor #F7768E
+    LineColor #FF9E64
+    FontColor #EAEFFF
+  }
+  timeline {
+    BackGroundColor #1A1B26
+    LineColor #3B4261
+    FontColor #C0CAF5
+  }
+  closed {
+    BackGroundColor #16161E
+    FontColor #565F89
+  }
+  undone {
+    BackGroundColor #24283B
+  }
+  note {
+    BackGroundColor #28241C
+    LineColor #8F6E38
+    FontColor #FCE4B3
+    RoundCorner 8
+  }
+  arrow {
+    LineColor #7AA2F7
+    LineThickness 1.4
+  }
+}
+timingDiagram {
+  FontColor #EAEFFF
+  LineColor #565F89
+  clock {
+    LineColor #9ECE6A
+    LineThickness 1.5
+  }
+  concise {
+    BackgroundColor #242E4C
+    LineColor #7AA2F7
+    FontColor #EAEFFF
+  }
+  robust {
+    LineColor #7DCFFF
+    FontColor #EAEFFF
+  }
+  highlight {
+    BackgroundColor #332B1D
+    FontColor #FCE4B3
+  }
+}
+jsonDiagram {
+  node {
+    BackgroundColor #1F2335
+    LineColor #414868
+    LineThickness 1.3
+    FontColor #EAEFFF
+    FontSize 13
+    RoundCorner 10
+    Padding 8
+    separator {
+      LineColor #3B4261
+      LineThickness 1
+    }
+  }
+  arrow {
+    LineColor #7AA2F7
+    LineThickness 1.4
+  }
+  highlight {
+    BackgroundColor #2D3F76
+    FontColor #FFFFFF
+    FontStyle bold
+  }
+}
+yamlDiagram {
+  node {
+    BackgroundColor #1F2335
+    LineColor #414868
+    LineThickness 1.3
+    FontColor #EAEFFF
+    FontSize 13
+    RoundCorner 10
+    Padding 8
+    separator {
+      LineColor #3B4261
+      LineThickness 1
+    }
+  }
+  arrow {
+    LineColor #7AA2F7
+    LineThickness 1.4
+  }
+  highlight {
+    BackgroundColor #2D3F76
+    FontColor #FFFFFF
+    FontStyle bold
+  }
+}
+</style>

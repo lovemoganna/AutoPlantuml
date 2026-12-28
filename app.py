@@ -33,7 +33,7 @@ def main():
     mode_tag = "热重载开发模式 (--reload)" if args.reload else "常驻热 JVM (-pipe) 生产模式"
     banner = Panel(
         Text.from_markup(
-            "[bold white]AutoPlant Studio · Folio V (v5.2)[/]  [dim]•  Architectural Diagram Archive & Precision Workbench[/]\n\n"
+            "[bold white]AutoPlant Studio (v7.9)[/]  [dim]•  Architectural Diagram Archive & Precision Workbench[/]\n\n"
             f"🌐 本地访问地址 : [bold underline cyan]{url}[/]\n"
             "📁 源码存储区域 : [yellow]data/[/]   [dim](12 类 YAML 知识模型与 PUML 源码独立归档)[/]\n"
             "🖼️  图表输出区域 : [green]output/[/] [dim](100% 纯净双色校准 SVG 矢量图产物)[/]\n"

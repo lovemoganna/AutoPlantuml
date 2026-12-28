@@ -47,6 +47,9 @@ async def _export_static_bundle(out_dir: Path) -> None:
     (out_dir / "index.html").write_text(stamped_index, encoding="utf-8")
     (out_dir / "404.html").write_text(stamped_index, encoding="utf-8")
     shutil.copytree(static_src, out_dir / "static", dirs_exist_ok=True)
+    tokens_src = ROOT_DIR / "design-tokens.json"
+    if tokens_src.is_file():
+        shutil.copy2(tokens_src, out_dir / "design-tokens.json")
 
     # 2. All rendered SVG diagrams
     if settings.OUTPUT_DIR.exists():
@@ -70,6 +73,8 @@ async def _export_static_bundle(out_dir: Path) -> None:
         for item in catalog.get("items", []):
             if item.get("svg_url"):
                 item["svg_url"] = item["svg_url"].split("?")[0]
+            if item.get("dark_svg_url"):
+                item["dark_svg_url"] = item["dark_svg_url"].split("?")[0]
             dual = item.get("dual_svg_urls") or {}
             for k, v in list(dual.items()):
                 if v:
@@ -79,6 +84,31 @@ async def _export_static_bundle(out_dir: Path) -> None:
             json.dumps(catalog, ensure_ascii=False, indent=2),
             encoding="utf-8",
         )
+
+        th_resp = await client.get("/api/themes")
+        th_resp.raise_for_status()
+        themes_payload = th_resp.json()
+        themes_api_dir = api_dir / "themes"
+        themes_api_dir.mkdir(parents=True, exist_ok=True)
+        (api_dir / "themes.json").write_text(
+            json.dumps(themes_payload, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        for th_rec in themes_payload.get("themes", []):
+            tid = th_rec["id"]
+            ts_resp = await client.get(f"/api/themes/{tid}/source")
+            if ts_resp.status_code == 200:
+                (themes_api_dir / f"{tid}.json").write_text(
+                    json.dumps(ts_resp.json(), ensure_ascii=False, indent=2),
+                    encoding="utf-8",
+                )
+
+        macros_resp = await client.get("/api/macros")
+        if macros_resp.status_code == 200:
+            (api_dir / "macros.json").write_text(
+                json.dumps(macros_resp.json(), ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
 
         for item in catalog.get("items", []):
             cat = item["category"]

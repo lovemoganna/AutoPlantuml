@@ -35,6 +35,123 @@
     JSON: "JSON 拓扑",
   };
 
+  const LOCAL_CUSTOM_THEMES_KEY = "autoplant_custom_themes_v1";
+  const LOCAL_ASSETS_KEY = "autoplant_local_assets_v1";
+  const WEB_ENGINE_PREF_KEY = "autoplant_web_engine_v1";
+  const DEFAULT_KROKI_URL = "https://kroki.io/plantuml/svg";
+  const COMMON_MACROS_FALLBACK = [
+    '!if %not(%variable_exists("$META_INK"))',
+    '  !$META_INK = "#64748B"',
+    '!endif',
+    '!if %not(%variable_exists("$BADGE_OK"))',
+    '  !$BADGE_OK = "#059669"',
+    '!endif',
+    '!if %not(%variable_exists("$BADGE_WARN"))',
+    '  !$BADGE_WARN = "#D97706"',
+    '!endif',
+    '!if %not(%variable_exists("$BADGE_ERR"))',
+    '  !$BADGE_ERR = "#E11D48"',
+    '!endif',
+    '!if %not(%variable_exists("$BADGE_MUTED"))',
+    '  !$BADGE_MUTED = "#64748B"',
+    '!endif',
+    '!procedure $model_meta($model_id, $version, $updated_at)',
+    '  header',
+    '  <color:$META_INK><size:10>AutoPlant · $model_id · ver. $version · $updated_at</size></color>',
+    '  endheader',
+    '!endprocedure',
+    '!procedure $citation($source_name, $metric_unit)',
+    '  footer',
+    '  <color:$META_INK><size:10>数据来源: $source_name  ·  统计基准单位: $metric_unit</size></color>',
+    '  endfooter',
+    '!endprocedure',
+    '!procedure $status_badge($status)',
+    '  !if ($status == "VERIFIED")',
+    '    <color:$BADGE_OK><b>[已验证]</b></color>',
+    '  !elseif ($status == "PROPOSED")',
+    '    <color:$BADGE_WARN><b>[待审议]</b></color>',
+    '  !elseif ($status == "DEPRECATED")',
+    '    <color:$BADGE_ERR><b>[已废弃]</b></color>',
+    '  !else',
+    '    <color:$BADGE_MUTED><b>[$status]</b></color>',
+    '  !endif',
+    '!endprocedure',
+  ].join("\n");
+  const FALLBACK_BUILTIN_THEMES = [
+    {
+      id: "nord_light",
+      name: "极地白",
+      label: "极地白 (Nord Light)",
+      builtin: true,
+      is_dark: false,
+      is_ivory: false,
+      palette: { canvas_bg: "#FFFFFF", card_bg: "#FFFFFF", zone_bg: "#F8FAFC", border: "#CBD5E1", accent: "#2563EB", fg: "#0F172A", title_fg: "#0F172A", highlight_bg: "#DBEAFE" },
+    },
+    {
+      id: "tech_slate",
+      name: "岩板黑",
+      label: "岩板黑 (Tech Slate)",
+      builtin: true,
+      is_dark: true,
+      is_ivory: false,
+      palette: { canvas_bg: "#0D1117", card_bg: "#172130", zone_bg: "#121A24", border: "#30435C", accent: "#58B9F0", fg: "#EEF2F6", title_fg: "#F8FAFC", highlight_bg: "#1E3A5F" },
+    },
+    {
+      id: "vermilion_paper",
+      name: "朱砂图志",
+      label: "朱砂图志 (Vermilion Paper)",
+      builtin: true,
+      is_dark: false,
+      is_ivory: true,
+      palette: { canvas_bg: "#FCFBF8", card_bg: "#FFFFFF", zone_bg: "#F3EFE6", border: "#C8BFAE", accent: "#A9331A", fg: "#141311", title_fg: "#141311", highlight_bg: "#FBECE8" },
+    },
+    {
+      id: "linear_indigo",
+      name: "星云靛蓝",
+      label: "星云靛蓝 (Linear Indigo)",
+      builtin: true,
+      is_dark: false,
+      is_ivory: false,
+      palette: { canvas_bg: "#FFFFFF", card_bg: "#F8FAFF", zone_bg: "#F6F8FF", border: "#A5B4FC", accent: "#4F46E5", fg: "#0F172A", title_fg: "#1E1B4B", highlight_bg: "#EEF2FF" },
+    },
+    {
+      id: "emerald_mint",
+      name: "翡翠森林",
+      label: "翡翠森林 (Emerald Mint)",
+      builtin: true,
+      is_dark: false,
+      is_ivory: false,
+      palette: { canvas_bg: "#FFFFFF", card_bg: "#F7FCFA", zone_bg: "#F3FBF7", border: "#A7F3D0", accent: "#059669", fg: "#0F172A", title_fg: "#064E3B", highlight_bg: "#D1FAE5" },
+    },
+    {
+      id: "amethyst_dark",
+      name: "暗夜紫晶",
+      label: "暗夜紫晶 (Amethyst Dark)",
+      builtin: true,
+      is_dark: true,
+      is_ivory: false,
+      palette: { canvas_bg: "#0F0E17", card_bg: "#1D1A2E", zone_bg: "#161424", border: "#3D375E", accent: "#A78BFA", fg: "#F3F1FA", title_fg: "#F3F1FA", highlight_bg: "#2E2654" },
+    },
+    {
+      id: "tokyo_night",
+      name: "东京夜幕",
+      label: "东京夜幕 (Tokyo Night)",
+      builtin: true,
+      is_dark: true,
+      is_ivory: false,
+      palette: { canvas_bg: "#16161E", card_bg: "#1F2335", zone_bg: "#1A1B26", border: "#414868", accent: "#7AA2F7", fg: "#EAEFFF", title_fg: "#EAEFFF", highlight_bg: "#2D3F76" },
+    },
+    {
+      id: "classic_ivory",
+      name: "暖纸象牙",
+      label: "暖纸象牙 (Warm Ivory)",
+      builtin: true,
+      is_dark: false,
+      is_ivory: true,
+      palette: { canvas_bg: "#FAF8F5", card_bg: "#FFFFFF", zone_bg: "#F3EFE8", border: "#D6D0C4", accent: "#B45309", fg: "#1C1917", title_fg: "#1C1917", highlight_bg: "#FEF3C7" },
+    },
+  ];
+
   const DRAFT_STORAGE_KEY = "autoplant_drafts_v1";
   const TAB_ID = Math.random().toString(36).slice(2, 10);
   const touchedDraftUids = new Set();
@@ -42,7 +159,7 @@
   const state = {
     appearance: localStorage.getItem("autoplant_appearance") || "light",
     mode: "library", // "library" | "studio"
-    libraryLayout: "grid", // "grid" (spacious 2-col readable gallery, default) | "table" (clean full-width index)
+    libraryLayout: "grid", // "grid" (high-density 4-col gallery, default) | "table" (clean full-width index)
     curtainPct: 50,
     items: [],
     stats: {},
@@ -54,7 +171,17 @@
     sortBy: "default",
     searchQuery: "",
     selectedLibUid: null,
+    kbSelectionActive: false,
     selectedDirs: new Set(DIR_KEYS),
+    themes: FALLBACK_BUILTIN_THEMES.slice(),
+    batchTheme: "auto",
+    clientBlobUrls: [],
+    webEngineMode: "kroki",
+    webEngineCustomUrl: "",
+    themeSourceCache: {},
+    macrosSource: "",
+    localAssets: {},
+    baseCatalogData: null,
     dualSync: true,
     useBuildCache: true,
     autoValidate: false,
@@ -138,11 +265,9 @@
 
   function guardStaticHost(actionName = "实时编译") {
     if (!state.isStaticHost) return false;
-    const msg = `GitHub Pages 静态在线版不支持后端 JVM ${actionName}；本地运行 python app.py 可使用完整编译能力`;
+    const msg = `网页版不支持「${actionName}」（依赖后端 JVM）；本地运行 python app.py 可使用`;
     toast(msg);
-    if (state.mode === "studio") {
-      setDiag("checking", `● ${msg}`, "STATIC");
-    }
+    if (state.mode === "studio") setDiag("checking", `● ${msg}`, "WEB");
     return true;
   }
 
@@ -240,12 +365,23 @@
     }
   }
 
-  function setQlMoreOpen(open) {
+  function setQlMoreOpen(open, restoreFocus = false) {
     const menu = $("qlMoreMenu");
     const btn = $("btnQlMore");
     if (!menu || !btn) return;
+    const wasOpen = menu.classList.contains("open");
     menu.classList.toggle("open", open);
     btn.setAttribute("aria-expanded", String(open));
+    if (open) {
+      requestAnimationFrame(() => {
+        const firstItem = Array.from(menu.querySelectorAll('[role="menuitem"]')).find(
+          (el) => !el.classList.contains("hidden") && el.offsetParent !== null
+        );
+        firstItem?.focus({ preventScroll: true });
+      });
+    } else if (wasOpen && restoreFocus) {
+      btn.focus({ preventScroll: true });
+    }
   }
 
   function closeTransientMenus(restoreFocus = false) {
@@ -253,7 +389,7 @@
       setStudioSwitcherOpen(false, restoreFocus);
     }
     if ($("qlMoreMenu")?.classList.contains("open")) {
-      setQlMoreOpen(false);
+      setQlMoreOpen(false, restoreFocus);
     }
   }
 
@@ -262,6 +398,7 @@
     state.appearance = mode;
     state.plateThemeOverrides = {};
     const root = document.documentElement;
+    root.classList.add("theme-switching");
     root.setAttribute("data-appearance", mode);
     root.style.colorScheme = mode;
     if (document.body) {
@@ -280,22 +417,150 @@
       renderStudioFilmstrip();
       if (state.mode === "studio") renderStudioBoards();
     }
+    void root.offsetHeight;
+    requestAnimationFrame(() => {
+      root.classList.remove("theme-switching");
+    });
   }
 
   const THEME_SHORT_NAMES = {
     nord_light: "极地白",
     tech_slate: "岩板黑",
+    vermilion_paper: "朱砂图志",
     linear_indigo: "星云靛蓝",
     emerald_mint: "翡翠森林",
     amethyst_dark: "暗夜紫晶",
+    tokyo_night: "东京夜幕",
     classic_ivory: "暖纸象牙",
   };
-  const DARK_THEME_KEYS = new Set(["tech_slate", "amethyst_dark"]);
+  const DARK_THEME_KEYS = new Set(["tech_slate", "amethyst_dark", "tokyo_night"]);
+  const IVORY_THEME_KEYS = new Set(["classic_ivory", "vermilion_paper"]);
+
+  function getThemeMeta(themeId) {
+    return state.themes.find((t) => t.id === themeId) || null;
+  }
+
+  function loadLocalCustomThemes() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOCAL_CUSTOM_THEMES_KEY) || "[]");
+      return Array.isArray(raw) ? raw.filter((x) => x && x.id && x.palette) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveLocalCustomThemes(list) {
+    try {
+      if (!list || !list.length) localStorage.removeItem(LOCAL_CUSTOM_THEMES_KEY);
+      else localStorage.setItem(LOCAL_CUSTOM_THEMES_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function syncThemeRegistryUI(serverThemes = null) {
+    const baseList = Array.isArray(serverThemes) && serverThemes.length ? serverThemes : FALLBACK_BUILTIN_THEMES;
+    const merged = baseList.slice();
+    const seen = new Set(merged.map((t) => t.id));
+    if (state.isStaticHost) {
+      loadLocalCustomThemes().forEach((ct) => {
+        if (!seen.has(ct.id)) {
+          merged.push(ct);
+          seen.add(ct.id);
+        }
+      });
+    }
+    state.themes = merged;
+
+    DARK_THEME_KEYS.clear();
+    IVORY_THEME_KEYS.clear();
+    state.themes.forEach((t) => {
+      THEME_SHORT_NAMES[t.id] = t.name || t.label || t.id;
+      if (t.is_dark) DARK_THEME_KEYS.add(t.id);
+      if (t.is_ivory) IVORY_THEME_KEYS.add(t.id);
+    });
+
+    if (state.batchTheme !== "auto" && !getThemeMeta(state.batchTheme)) {
+      state.batchTheme = "auto";
+    }
+
+    const buildSel = $("buildThemeSelect");
+    if (buildSel) {
+      buildSel.innerHTML = "";
+      const autoOpt = document.createElement("option");
+      autoOpt.value = "auto";
+      autoOpt.textContent = "保持各图默认主题 (Auto)";
+      buildSel.appendChild(autoOpt);
+      state.themes.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = t.label || `${t.name} (${t.id})`;
+        buildSel.appendChild(opt);
+      });
+      buildSel.value = state.batchTheme;
+    }
+
+    const studioSel = $("studioThemeSelect");
+    if (studioSel) {
+      const prevSt = studioSel.value;
+      studioSel.innerHTML = "";
+      state.themes.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = `主题 · ${t.name || t.id}`;
+        studioSel.appendChild(opt);
+      });
+      const activeIt = getItem(state.activeUid);
+      const targetVal = (activeIt && activeIt.theme) || prevSt || "nord_light";
+      if (getThemeMeta(targetVal)) studioSel.value = targetVal;
+    }
+
+    const newSel = $("newTheme");
+    if (newSel) {
+      const prevNew = newSel.value || "nord_light";
+      newSel.innerHTML = "";
+      state.themes.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = `${t.name || t.id} (${t.id})`;
+        newSel.appendChild(opt);
+      });
+      newSel.value = getThemeMeta(prevNew) ? prevNew : "nord_light";
+    }
+
+    updateBuildThemeSwatches();
+  }
+
+  function updateBuildThemeSwatches() {
+    const sw = $("buildThemeSwatches");
+    const delBtn = $("btnDeleteCustomTheme");
+    const selVal = $("buildThemeSelect")?.value || state.batchTheme || "auto";
+    const meta = selVal === "auto"
+      ? getThemeMeta(state.appearance === "dark" ? "tech_slate" : "nord_light")
+      : getThemeMeta(selVal);
+    if (sw && meta && meta.palette) {
+      const dots = sw.querySelectorAll(".th-dot");
+      if (dots[0]) dots[0].style.backgroundColor = meta.palette.canvas_bg || "#FFFFFF";
+      if (dots[1]) dots[1].style.backgroundColor = meta.palette.accent || "#2563EB";
+      if (dots[2]) dots[2].style.backgroundColor = meta.palette.fg || "#0F172A";
+    }
+    if (delBtn) {
+      delBtn.classList.toggle("hidden", !meta || Boolean(meta.builtin) || selVal === "auto");
+    }
+  }
 
   /* ==================== Appearance-Matched Preview Resolver ==================== */
   function getPreviewVisual(it, respectPlateOverride = false, preferModelNativeTheme = false) {
     if (!it) return { url: "", isDark: false, isIvory: false, themeKey: "nord_light" };
     const overrideMode = respectPlateOverride ? state.plateThemeOverrides[it.uid] : null;
+    const unifiedThemeKey = it.client_theme_key || it.effective_theme || null;
+    if (unifiedThemeKey && !overrideMode) {
+      return {
+        url: it.client_themed_url || it.svg_url || "",
+        isDark: DARK_THEME_KEYS.has(unifiedThemeKey),
+        isIvory: IVORY_THEME_KEYS.has(unifiedThemeKey),
+        themeKey: unifiedThemeKey,
+      };
+    }
+
     const isCustomBoutique =
       it.theme && it.theme !== "nord_light" && it.theme !== "tech_slate" && it.category === "models";
     const targetMode = overrideMode || state.appearance;
@@ -306,7 +571,7 @@
         return {
           url: it.svg_url || "",
           isDark: nativeIsDark,
-          isIvory: it.theme === "classic_ivory",
+          isIvory: IVORY_THEME_KEYS.has(it.theme),
           themeKey: it.theme,
         };
       }
@@ -319,7 +584,7 @@
         return {
           url: it.svg_url || "",
           isDark: false,
-          isIvory: it.theme === "classic_ivory",
+          isIvory: IVORY_THEME_KEYS.has(it.theme),
           themeKey: it.theme,
         };
       }
@@ -328,13 +593,18 @@
     if (targetMode === "light" && it.dual_svg_urls && it.dual_svg_urls.nord_light) {
       return { url: it.dual_svg_urls.nord_light, isDark: false, isIvory: false, themeKey: "nord_light" };
     }
-    if (targetMode === "dark" && it.dual_svg_urls && it.dual_svg_urls.tech_slate) {
-      return { url: it.dual_svg_urls.tech_slate, isDark: true, isIvory: false, themeKey: "tech_slate" };
+    if (targetMode === "dark") {
+      if (it.dual_svg_urls && it.dual_svg_urls.tech_slate) {
+        return { url: it.dual_svg_urls.tech_slate, isDark: true, isIvory: false, themeKey: "tech_slate" };
+      }
+      if (it.dark_svg_url) {
+        return { url: it.dark_svg_url, isDark: true, isIvory: false, themeKey: "tech_slate" };
+      }
     }
     return {
-      url: it.svg_url || "",
+      url: it.client_themed_url || it.svg_url || "",
       isDark: DARK_THEME_KEYS.has(it.theme),
-      isIvory: it.theme === "classic_ivory",
+      isIvory: IVORY_THEME_KEYS.has(it.theme),
       themeKey: it.theme || "nord_light",
     };
   }
@@ -493,22 +763,13 @@
 
     const saveBtn = $("btnSaveRender");
     const staticCopyBtn = $("btnStaticCopySource");
-    if (state.isStaticHost) {
-      saveBtn.classList.add("hidden");
-      staticCopyBtn?.classList.remove("hidden");
-      $("dirtyHint").textContent = state.isDirty
-        ? "● 本地草稿已暂存（可点击「查看变更」对比差异）"
-        : isReadonly
-        ? "切换至 PlantUML 标签可尝试本地草稿编辑"
-        : "可编辑本地草稿并对比差异（实时编译需本地运行）";
-    } else if (isReadonly) {
-      staticCopyBtn?.classList.add("hidden");
+    staticCopyBtn?.classList.add("hidden");
+    if (isReadonly) {
       saveBtn.classList.remove("hidden");
       saveBtn.disabled = true;
       saveBtn.textContent = "只读视图";
       $("dirtyHint").textContent = "切换至 PlantUML 标签可编辑源码";
     } else {
-      staticCopyBtn?.classList.add("hidden");
       saveBtn.classList.remove("hidden");
       if (!saveBtn.dataset.saving) {
         saveBtn.disabled = false;
@@ -964,16 +1225,28 @@
 
   function syncStaticHostChrome() {
     const isStatic = Boolean(state.isStaticHost);
+    if (isStatic) {
+      document.documentElement.setAttribute("data-static-host", "true");
+    } else {
+      document.documentElement.removeAttribute("data-static-host");
+    }
     document.body?.toggleAttribute("data-static-host", isStatic);
-    $("mastheadBuildWrap")?.classList.toggle("hidden", isStatic);
-    $("btnOpenCreate")?.classList.toggle("hidden", isStatic);
+    $("mastheadBuildWrap")?.classList.remove("hidden");
+    $("rowBuildCache")?.classList.toggle("hidden", isStatic);
+    $("bpWebEngineSection")?.classList.toggle("hidden", !isStatic);
+    $("btnOpenCreate")?.classList.remove("hidden");
     $("staticEditionBadge")?.classList.toggle("hidden", !isStatic);
     $("btnStaticExportZip")?.classList.toggle("hidden", !isStatic);
     $("btnOptimizeLayout")?.classList.toggle("hidden", isStatic);
-    $("btnAutoValidate")?.classList.toggle("hidden", isStatic);
-    $("btnValidateCode")?.classList.toggle("hidden", isStatic);
-    $("btnSaveRender")?.classList.toggle("hidden", isStatic);
-    $("btnStaticCopySource")?.classList.toggle("hidden", !isStatic);
+    $("btnAutoValidate")?.classList.remove("hidden");
+    $("btnValidateCode")?.classList.remove("hidden");
+    $("btnSaveRender")?.classList.remove("hidden");
+    $("btnStaticCopySource")?.classList.add("hidden");
+    if ($("errBoardPrimary")) {
+      $("errBoardPrimary").textContent = "SVG 图像加载异常，请点击「保存并渲染」重新生成";
+    }
+    syncWebEngineUI();
+    syncLocalAssetsUI();
   }
 
   async function loadCatalog(keepSelection = true) {
@@ -1038,7 +1311,10 @@
   }
 
   function applyCatalog(data, keepSelection = true) {
-    state.items = (data.items || []).map((it) => {
+    if (data && !data.__mergedLocal) {
+      state.baseCatalogData = JSON.parse(JSON.stringify(data));
+    }
+    const baseItems = (data.items || []).map((it) => {
       const dual = {};
       if (it.dual_svg_urls && typeof it.dual_svg_urls === "object") {
         Object.entries(it.dual_svg_urls).forEach(([k, v]) => {
@@ -1048,11 +1324,19 @@
       return {
         ...it,
         svg_url: it.svg_url ? resolveAssetUrl(it.svg_url) : it.svg_url,
+        dark_svg_url: it.dark_svg_url ? resolveAssetUrl(it.dark_svg_url) : it.dark_svg_url,
         dual_svg_urls: dual,
       };
     });
-    state.stats = data.stats || {};
-    state.starterTemplates = data.starter_templates || {};
+    const mergedItems = state.isStaticHost ? mergeLocalAssetsWithItems(baseItems) : baseItems;
+    state.items = mergedItems;
+    state.stats = state.isStaticHost ? computeCatalogStatsJs(mergedItems) : data.stats || computeCatalogStatsJs(mergedItems);
+    state.starterTemplates = data.starter_templates || state.starterTemplates || {};
+    if (data.active_batch_theme && !keepSelection) {
+      state.batchTheme = data.active_batch_theme;
+    }
+    syncThemeRegistryUI(data.themes || (state.baseCatalogData && state.baseCatalogData.themes) || null);
+    syncLocalAssetsUI();
 
     const initialRoute = !keepSelection ? parseRouteHash() : null;
     if (initialRoute && initialRoute.mode === "library") {
@@ -1093,7 +1377,7 @@
 
     if (!state.isRunning) {
       $("buildStatusText").textContent = state.isStaticHost
-        ? `静态在线版 · ${rendered}/${total}`
+        ? `网页构建就绪 · ${rendered}/${total}`
         : `${rendered}/${total} 已就绪`;
       $("buildDot").className = "dot";
       $("mastheadBuildLed")?.classList?.remove("running");
@@ -1212,7 +1496,7 @@
       $("studioArtifactMeta").textContent = it.size;
     }
     if ($("studioModelOps")) {
-      const isModel = Boolean(it && it.category === "models" && !state.isStaticHost);
+      const isModel = Boolean(it && it.category === "models");
       $("studioModelOps").classList.toggle("hidden", !isModel);
       if (isModel && $("studioThemeSelect") && it.theme) {
         $("studioThemeSelect").value = it.theme;
@@ -1220,8 +1504,12 @@
       if (isModel && $("studioLayoutSelect")) {
         const graphModalities = new Set(["COMPONENT", "CLASS", "STATE", "ACTIVITY"]);
         const canTuneLayout = graphModalities.has(String(it.modality || "").toUpperCase());
-        $("studioLayoutSelect").classList.toggle("hidden", !canTuneLayout);
+        $("studioLayoutSelect").classList.toggle("hidden", !canTuneLayout || state.isStaticHost);
         $("studioLayoutSelect").value = it.layout_preset || "auto";
+      }
+      if (isModel && $("btnStudioDelete")) {
+        const canDel = !state.isStaticHost || Boolean(state.localAssets[it.uid]);
+        $("btnStudioDelete").classList.toggle("hidden", !canDel);
       }
     }
 
@@ -1305,22 +1593,25 @@
     $("btnToggleAllDirs").textContent = state.selectedDirs.size === DIR_KEYS.length ? "仅选模型" : "全选";
   }
 
-  function renderCatTabs() {
+  function renderCatTabs(focusActive = false) {
     const wrap = $("catTabs");
     const counts = state.stats.category_counts || {};
     wrap.innerHTML = "";
     CATEGORIES.forEach((c) => {
       const cnt = c.key === "all" ? state.items.length : counts[c.key] || 0;
+      const isAct = state.activeCategory === c.key;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "cat-tab" + (state.activeCategory === c.key ? " active" : "");
+      btn.className = "cat-tab" + (isAct ? " active" : "");
       btn.setAttribute("role", "tab");
-      btn.setAttribute("aria-selected", String(state.activeCategory === c.key));
+      btn.setAttribute("aria-selected", String(isAct));
+      btn.setAttribute("tabindex", isAct ? "0" : "-1");
       btn.innerHTML = `${c.label} <span>${cnt}</span>`;
       btn.addEventListener("click", () => {
         state.activeCategory = c.key;
         state.activeModality = "all";
-        renderCatTabs();
+        const hadFocus = wrap.contains(document.activeElement) || document.activeElement === btn;
+        renderCatTabs(hadFocus);
         renderCompareWorkbench();
         renderOverviewList();
         renderStudioFilmstrip();
@@ -1329,6 +1620,16 @@
       });
       wrap.appendChild(btn);
     });
+    if (focusActive) {
+      const activeBtn = wrap.querySelector(".cat-tab.active");
+      if (activeBtn) {
+        try {
+          activeBtn.focus({ preventScroll: true });
+        } catch (_) {
+          activeBtn.focus();
+        }
+      }
+    }
   }
 
   function renderModalitySelect() {
@@ -1500,12 +1801,14 @@
     $("searchInput").focus();
   }
 
-  function selectLibraryItem(uid, scrollIntoView = false) {
+  function selectLibraryItem(uid, scrollIntoView = false, fromKeyboard = false) {
     if (!getItem(uid)) return;
     state.selectedLibUid = uid;
+    state.kbSelectionActive = Boolean(fromKeyboard);
     document.querySelectorAll("#assetTableBody tr[data-uid], #assetGrid .asset-card[data-uid]").forEach((el) => {
       const isSel = el.getAttribute("data-uid") === uid;
       el.classList.toggle("is-selected", isSel);
+      el.classList.toggle("is-kb-selected", Boolean(isSel && fromKeyboard));
       if (isSel && scrollIntoView) {
         el.scrollIntoView({ block: "nearest" });
       }
@@ -1517,7 +1820,7 @@
     if (!list.length) return;
     const curIdx = list.findIndex((x) => x.uid === state.selectedLibUid);
     const nextIdx = curIdx < 0 ? 0 : (curIdx + delta + list.length) % list.length;
-    selectLibraryItem(list[nextIdx].uid, true);
+    selectLibraryItem(list[nextIdx].uid, true, true);
   }
 
   async function copySvgMarkupToClipboard(svgUrl, label = "SVG") {
@@ -1545,6 +1848,16 @@
         const text = draft.editTarget === "puml" ? draft.puml_content : draft.yaml_content || draft.puml_content;
         await navigator.clipboard.writeText(text);
         toast(`已复制 ${it.id} 草稿源码`);
+        return;
+      }
+      if (state.isStaticHost && state.localAssets[uid] && state.localAssets[uid].source) {
+        const localSrc = state.localAssets[uid].source;
+        const text =
+          localSrc.primary_kind === "yaml" || localSrc.primary_kind === "json_yaml"
+            ? localSrc.yaml_content
+            : localSrc.puml_content;
+        await navigator.clipboard.writeText(text || "");
+        toast(`已复制 ${it.id} 源码`);
         return;
       }
       const srcUrl = state.isStaticHost
@@ -1603,13 +1916,19 @@
       const cleanTitle = shortTitle(it.title);
 
       const card = document.createElement("article");
-      card.className = "asset-card" + (isSel ? " is-selected" : "");
+      card.className =
+        "asset-card" +
+        (isSel ? " is-selected" : "") +
+        (isSel && state.kbSelectionActive ? " is-kb-selected" : "");
       card.setAttribute("data-uid", it.uid);
+      card.setAttribute("tabindex", "0");
+      card.setAttribute("aria-label", `${cleanTitle} (${modName})`);
+      const canFlipCardTheme = Boolean(it.has_dual_themes || it.dark_svg_url);
       card.innerHTML = `
         <div class="ac-canvas ${isDark ? "dark" : isIvory ? "ivory" : ""}" title="点击全屏放大阅读图表细节">
           ${vis.url ? `<img src="${vis.url}" alt="${escapeHtml(it.title)}" loading="lazy" onerror="this.classList.add('hidden');this.nextElementSibling?.classList.remove('hidden');" /><span class="mono ac-img-fallback hidden">SVG 预览暂不可用</span>` : `<span class="mono ac-img-fallback">未渲染</span>`}
           <div class="ac-quick-bar">
-            ${it.has_dual_themes ? `<button type="button" class="card-act-btn" data-flip-plate="${it.uid}" title="切换浅色 / 深色预览">${isDark ? "浅色" : "深色"}</button>` : ""}
+            ${canFlipCardTheme ? `<button type="button" class="card-act-btn" data-flip-plate="${it.uid}" title="切换浅色 / 深色预览">${isDark ? "浅色" : "深色"}</button>` : ""}
             ${it.supports_dual_theme ? `<button type="button" class="card-act-btn" data-pin="${it.uid}" title="打开双色分屏对比">对比</button>` : ""}
             <button type="button" class="card-act-btn" data-cpng="${it.uid}" title="复制高清 PNG 到剪贴板">PNG</button>
           </div>
@@ -1631,9 +1950,24 @@
 
       card.addEventListener("click", (e) => {
         if (e.target.closest("button")) return;
-        selectLibraryItem(it.uid, false);
+        selectLibraryItem(it.uid, false, false);
         const curVis = getPreviewVisual(it, true);
         openQuickLook(it.uid, curVis.isDark);
+      });
+      card.addEventListener("focus", (e) => {
+        if (e.target === card) state.selectedLibUid = it.uid;
+      });
+      card.addEventListener("keydown", (e) => {
+        if (e.target !== card) return;
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          switchMode("studio", it.uid);
+        } else if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectLibraryItem(it.uid, false, true);
+          const curVis = getPreviewVisual(it, true);
+          openQuickLook(it.uid, curVis.isDark);
+        }
       });
       card.querySelector("[data-flip-plate]")?.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -1665,8 +1999,13 @@
       const hasDraft = Boolean(state.drafts[it.uid]);
       const isSel = it.uid === state.selectedLibUid;
       const tr = document.createElement("tr");
-      tr.className = "asset-row" + (isSel ? " is-selected" : "");
+      tr.className =
+        "asset-row" +
+        (isSel ? " is-selected" : "") +
+        (isSel && state.kbSelectionActive ? " is-kb-selected" : "");
       tr.setAttribute("data-uid", it.uid);
+      tr.setAttribute("tabindex", "0");
+      tr.setAttribute("aria-label", `${shortTitle(it.title)} (${modalityLabel(it.modality)})`);
       const no = String(idx + 1).padStart(2, "0");
       const modName = modalityLabel(it.modality);
       const sourceKindLabel =
@@ -1699,9 +2038,24 @@
       `;
       tr.addEventListener("click", (e) => {
         if (e.target.closest("button")) return;
-        selectLibraryItem(it.uid, false);
+        selectLibraryItem(it.uid, false, false);
         const curVis = getPreviewVisual(it, true);
         openQuickLook(it.uid, curVis.isDark);
+      });
+      tr.addEventListener("focus", (e) => {
+        if (e.target === tr) state.selectedLibUid = it.uid;
+      });
+      tr.addEventListener("keydown", (e) => {
+        if (e.target !== tr) return;
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          switchMode("studio", it.uid);
+        } else if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          selectLibraryItem(it.uid, false, true);
+          const curVis = getPreviewVisual(it, true);
+          openQuickLook(it.uid, curVis.isDark);
+        }
       });
       tr.querySelector("[data-tql]").addEventListener("click", (e) => {
         e.stopPropagation();
@@ -1894,6 +2248,7 @@
     }
 
     $("stDualGen").classList.toggle("hidden", !canDual || it.has_dual_themes);
+    $("btnGenDualInline")?.classList.remove("hidden");
 
     const singleFlipBtn = $("stSingleFlipTheme");
     const primarySwatch = $("swBoardPrimary");
@@ -1954,6 +2309,7 @@
       const vis = getPreviewVisual(it, true, true);
       const isDark = vis.isDark;
       const isIvory = vis.isIvory;
+      const canFlipSingle = Boolean(it.has_dual_themes || it.dark_svg_url);
       const activeThemeName = vis.themeKey || (it.has_dual_themes ? (isDark ? "tech_slate" : "nord_light") : it.theme);
       const humanTheme = THEME_SHORT_NAMES[activeThemeName] || (isDark ? "岩板黑" : "极地白");
       $("paneBoardPrimary").classList.toggle("dark", isDark);
@@ -1963,12 +2319,12 @@
       setVectorImgSrc($("imgBoardPrimary"), vis.url || it.svg_url || "");
       $("imgBoardPrimary").classList.remove("hidden");
       if (singleFlipBtn) {
-        singleFlipBtn.classList.toggle("hidden", !it.has_dual_themes);
+        singleFlipBtn.classList.toggle("hidden", !canFlipSingle);
         singleFlipBtn.textContent = `${humanTheme} ⇄`;
       }
       if (vis.url) {
         dl.href = vis.url.split("?")[0];
-        dl.setAttribute("download", `${it.id}${it.has_dual_themes ? `.${activeThemeName}` : ""}.svg`);
+        dl.setAttribute("download", `${it.id}${canFlipSingle ? `.${activeThemeName}` : ""}.svg`);
       }
     }
     applyZoomTransform();
@@ -1979,13 +2335,18 @@
       const it = getItem(uid);
       if (!it) return;
       const reqSeq = ++state.sourceReqSeq;
-      const srcUrl = state.isStaticHost
-        ? `./api/source/${encodeURIComponent(it.category)}__${encodeURIComponent(it.id)}.json`
-        : `./api/source?category=${encodeURIComponent(it.category)}&id=${encodeURIComponent(it.id)}`;
-      const resp = await fetch(srcUrl);
-      if (!resp.ok) return;
-      const data = await resp.json();
-      if (reqSeq !== state.sourceReqSeq || state.activeUid !== uid) return;
+      let data = null;
+      if (state.isStaticHost && state.localAssets[uid] && state.localAssets[uid].source) {
+        data = JSON.parse(JSON.stringify(state.localAssets[uid].source));
+      } else {
+        const srcUrl = state.isStaticHost
+          ? `./api/source/${encodeURIComponent(it.category)}__${encodeURIComponent(it.id)}.json`
+          : `./api/source?category=${encodeURIComponent(it.category)}&id=${encodeURIComponent(it.id)}`;
+        const resp = await fetch(srcUrl);
+        if (!resp.ok) return;
+        data = await resp.json();
+      }
+      if (!data || reqSeq !== state.sourceReqSeq || state.activeUid !== uid) return;
       state.diskSource = JSON.parse(JSON.stringify(data));
       state.errorLoc = null;
       if (state.diffOpen) setDiffOpen(false);
@@ -2018,13 +2379,7 @@
           puml: { selStart: 0, selEnd: 0, scrollTop: 0, scrollLeft: 0 },
         };
         syncEditorTabState();
-        setDiag(
-          "ok",
-          state.isStaticHost
-            ? "✓ 在线静态图库（支持源码检视、本地草稿编辑与变更对比）"
-            : "✓ 语法预检通过",
-          state.isStaticHost ? "PAGES" : ""
-        );
+        setDiag("ok", "✓ 语法预检通过", state.isStaticHost ? "WEB" : "");
       }
       state.loadedSourceUid = uid;
       updateBreadcrumbs();
@@ -2046,8 +2401,10 @@
     tabY.textContent = state.activeSource.yaml_label || "YAML 模型";
     tabY.classList.toggle("active", isYaml);
     tabY.setAttribute("aria-selected", String(isYaml));
+    tabY.setAttribute("tabindex", isYaml ? "0" : "-1");
     tabP.classList.toggle("active", !isYaml);
     tabP.setAttribute("aria-selected", String(!isYaml));
+    tabP.setAttribute("tabindex", !isYaml ? "0" : "-1");
 
     const isDerivedModelPuml = state.activeSource.primary_kind === "yaml" && !isYaml;
     $("derivedPumlNotice")?.classList.toggle("hidden", !isDerivedModelPuml);
@@ -2119,10 +2476,7 @@
   let autoValidateTimer = null;
 
   async function validateCode(silentToast = false) {
-    if (state.isStaticHost) {
-      if (!silentToast) guardStaticHost("语法预检");
-      return { valid: true, skipped: true };
-    }
+    if (state.isStaticHost) return validateCodeWeb(silentToast);
     const ta = $("codeRawTextarea");
     if (ta.readOnly) {
       setDiag("ok", "当前为只读派生视图，切换至 PlantUML 标签可编辑与预检", "");
@@ -2135,6 +2489,7 @@
 
     const content = ta.value;
     const kind = getValidationKindForCurrentTab();
+    const category = getItem(state.activeUid)?.category || null;
     if (!silentToast) {
       setDiag("checking", "正在执行语法预检...", "");
     }
@@ -2143,7 +2498,7 @@
       resp = await fetch("/api/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content, kind }),
+        body: JSON.stringify({ content, kind, category }),
         signal: ctrl.signal,
       });
     } catch (err) {
@@ -2152,7 +2507,7 @@
     }
     const res = await resp.json();
     if (silentToast && state.conflict) return res;
-    if ((kind === "yaml" || kind === "json_yaml") && res.compiled_puml) {
+    if (kind === "yaml" && res.compiled_puml && state.isDirty) {
       state.activeSource.puml_content = res.compiled_puml;
     }
     if (res.valid) {
@@ -2172,12 +2527,17 @@
   }
 
   async function saveAndRender() {
-    if (guardStaticHost("保存并渲染")) return;
     const it = getItem(state.activeUid);
     const ta = $("codeRawTextarea");
     if (!it || !ta) return;
     if (ta.readOnly) {
       toast("当前标签为只读视图，请切换至 PlantUML 编辑");
+      return;
+    }
+    ++state.sourceReqSeq;
+    if (state.isStaticHost) {
+      if (guardStaticHostOffline()) return;
+      await saveAndRenderWeb(it, ta);
       return;
     }
 
@@ -2243,10 +2603,14 @@
 
   /* ==================== Dual-Theme & SSE Batch Stream ==================== */
   async function triggerDualRender(uid) {
-    if (guardStaticHost("双主题渲染")) return;
     const it = getItem(uid);
     if (!it || !it.supports_dual_theme) {
       toast("仅知识模型支持双主题生成");
+      return;
+    }
+    if (state.isStaticHost) {
+      if (guardStaticHostOffline()) return;
+      await triggerDualRenderWeb(it);
       return;
     }
     $("buildStatusText").textContent = `正在渲染 ${it.id}...`;
@@ -2268,14 +2632,538 @@
     }
   }
 
+  /* ==================== Pure-Browser Theme Parser, Vector SVG Re-Themer & ZIP Builder ==================== */
+  function hexToRgbJs(hex) {
+    let h = String(hex || "#FFFFFF").trim().replace(/^#/, "");
+    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+    if (h.length < 6) return [255, 255, 255];
+    const n = parseInt(h.slice(0, 6), 16);
+    if (Number.isNaN(n)) return [255, 255, 255];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function mixHexJs(c1, c2, w) {
+    const a = hexToRgbJs(c1);
+    const b = hexToRgbJs(c2);
+    const f = Math.max(0, Math.min(1, w));
+    const toH = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0").toUpperCase();
+    return `#${toH(a[0] * (1 - f) + b[0] * f)}${toH(a[1] * (1 - f) + b[1] * f)}${toH(a[2] * (1 - f) + b[2] * f)}`;
+  }
+
+  function relLumJs(hex) {
+    const rgb = hexToRgbJs(hex).map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+  }
+
+  function parseClientPumlTheme(rawText, fallbackName) {
+    const cleaned = String(rawText || "").replace(/\r\n/g, "\n").trim();
+    if (!cleaned) throw new Error("自定义主题 .puml 内容不能为空");
+    if (cleaned.length > 256 * 1024) throw new Error("自定义主题文件过大（上限 256 KB）");
+    if (/!(?:include(?:url|sub|_many|_once)?|import)\s+["']?(?:https?|ftp|file):\/\/|<\s*script|%(?:getenv|load_json|file_exists|dirpath)\b|\.\.[\\/]/i.test(cleaned)) {
+      throw new Error("安全拦截：自定义主题包含禁止的外部协议、脚本或越界路径");
+    }
+
+    const vars = {};
+    const varRe = /^\s*!\$([A-Za-z_][A-Za-z0-9_]*)\s*=\s*["']?(#[0-9a-fA-F]{6})["']?\s*$/gm;
+    let vm;
+    while ((vm = varRe.exec(cleaned)) !== null) {
+      vars["$" + vm[1]] = vm[2].toUpperCase();
+    }
+    const resolveTok = (tok) => {
+      if (!tok) return "";
+      const t = tok.trim().replace(/^["']|["';]+$/g, "");
+      if (/^#[0-9a-fA-F]{6}/.test(t)) return t.slice(0, 7).toUpperCase();
+      return vars[t] || "";
+    };
+    const pick = (regexes, fb) => {
+      for (const re of regexes) {
+        const m = cleaned.match(re);
+        if (m) {
+          const val = resolveTok(m[1]);
+          if (val) return val;
+        }
+      }
+      return fb;
+    };
+
+    const canvas_bg = pick(
+      [
+        /document\s*\{[^}]*?\bBackGroundColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+        /^\s*backgroundColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/im,
+        /^\s*skinparam\s+backgroundColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/im,
+      ],
+      "#FFFFFF"
+    );
+    const is_dark = relLumJs(canvas_bg) < 0.22;
+    const fg = pick(
+      [
+        /^\s*defaultFontColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/im,
+        /FontColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+      ],
+      is_dark ? "#EEF2F6" : "#0F172A"
+    );
+    const card_bg = pick(
+      [
+        /skinparam\s+(?:component|class|rectangle|activity)\s*\{[^}]*?\bBackgroundColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+        /node\s*\{[^}]*?\bBackgroundColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+      ],
+      is_dark ? mixHexJs(canvas_bg, "#FFFFFF", 0.075) : "#FFFFFF"
+    );
+    const zone_bg = pick(
+      [/skinparam\s+package\s*\{[^}]*?\bBackgroundColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i],
+      is_dark ? mixHexJs(canvas_bg, "#FFFFFF", 0.045) : mixHexJs(canvas_bg, "#0F172A", 0.035)
+    );
+    const accent = pick(
+      [
+        /:depth\(0\)\s*\{[^}]*?\bBackgroundColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+        /ParticipantBorderColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+        /StereotypeFontColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+        /skinparam\s+arrow\s*\{[^}]*?\bColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+      ],
+      is_dark ? "#58B9F0" : "#2563EB"
+    );
+    const border = pick(
+      [
+        /skinparam\s+(?:component|class|rectangle)\s*\{[^}]*?\bBorderColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+        /node\s*\{[^}]*?\bLineColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i,
+      ],
+      is_dark ? mixHexJs(canvas_bg, "#FFFFFF", 0.24) : "#CBD5E1"
+    );
+    const title_fg = pick([/skinparam\s+title\s*\{[^}]*?\bFontColor\s+(#[0-9a-fA-F]{6}|\$[A-Za-z_]\w*)/i], fg);
+    const highlight_bg = mixHexJs(canvas_bg, accent, is_dark ? 0.24 : 0.14);
+    const headerMatch = cleaned.match(/^\s*'\s*AutoPlant Theme:\s*(.+)$/im);
+    const displayName = (headerMatch ? headerMatch[1].replace(/\(.*\)/, "").trim() : fallbackName || "自定义主题").slice(0, 32);
+    const slugBase = String(fallbackName || displayName)
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "") || `theme_${Date.now().toString().slice(-4)}`;
+    const id = slugBase.startsWith("custom_") ? slugBase : `custom_${slugBase}`;
+    const is_ivory = !is_dark && !["#FFFFFF", "#F8FAFC", "#F8FAFF"].includes(canvas_bg);
+
+    return {
+      id,
+      name: displayName,
+      label: `${displayName} (自定义)`,
+      builtin: false,
+      is_dark,
+      is_ivory,
+      palette: { canvas_bg, card_bg, zone_bg, border, accent, fg, title_fg, highlight_bg },
+    };
+  }
+
+  function rethemeSvgVectorInBrowser(rawSvg, themeMeta) {
+    if (!rawSvg || !themeMeta || !themeMeta.palette) return rawSvg;
+    const p = themeMeta.palette;
+    const arrowCol = mixHexJs(p.accent, p.border, 0.42);
+    const mutedFg = mixHexJs(p.fg, p.canvas_bg, 0.36);
+    const rootTextFg = relLumJs(p.accent) < 0.24 ? "#FFFFFF" : "#0F172A";
+
+    let out = rawSvg;
+    // 1. Root <svg> background & canvas backdrop rect
+    out = out.replace(/(style="[^"]*?background\s*:\s*)#[0-9a-fA-F]{6}/i, `$1${p.canvas_bg}`);
+    out = out.replace(/(<rect\b[^>]*?class="ap-canvas-bg"[^>]*?\bfill=")#[0-9a-fA-F]{6}(")/i, `$1${p.canvas_bg}$2`);
+    out = out.replace(/(<rect\b[^>]*?\bfill=")#[0-9a-fA-F]{6}("[^>]*?class="ap-canvas-bg")/i, `$1${p.canvas_bg}$2`);
+
+    // 2. Zone boxes & edge label pills
+    out = out.replace(/<rect\b[^>]*?class="ap-zone-box"[^>]*?\/>/gi, (tag) =>
+      tag
+        .replace(/\bfill="#[0-9a-fA-F]{6}"/i, `fill="${p.zone_bg}"`)
+        .replace(/stroke:#[0-9a-fA-F]{6}/gi, `stroke:${p.border}`)
+    );
+    out = out.replace(/<rect\b[^>]*?class="ap-edge-pill"[^>]*?\/>/gi, (tag) =>
+      tag
+        .replace(/\bfill="#[0-9a-fA-F]{6}"/i, `fill="${p.card_bg}"`)
+        .replace(/stroke:#[0-9a-fA-F]{6}/gi, `stroke:${p.border}`)
+    );
+    out = out.replace(/(g\[id\^="link_"\]\s*text\{[^}]*?stroke:)#[0-9a-fA-F]{6}/i, `$1${p.card_bg}`);
+
+    // 3. Token-aware color table remapping across light source SVGs
+    const colorMap = new Map([
+      ["#FFFFFF", p.card_bg],
+      ["#FAF8F5", p.card_bg],
+      ["#FCFBF8", p.card_bg],
+      ["#F8FAFC", p.zone_bg],
+      ["#F8FAFF", p.card_bg],
+      ["#F7FCFA", p.card_bg],
+      ["#F5F2EC", p.zone_bg],
+      ["#F1F5F9", p.zone_bg],
+      ["#EFF6FF", p.highlight_bg],
+      ["#DBEAFE", p.highlight_bg],
+      ["#EEF2FF", p.highlight_bg],
+      ["#E0E7FF", p.highlight_bg],
+      ["#D1FAE5", p.highlight_bg],
+      ["#FEF3C7", p.highlight_bg],
+      ["#FFFBEB", p.highlight_bg],
+      ["#F5F3FF", p.highlight_bg],
+      ["#FBECE8", p.highlight_bg],
+      ["#1E40AF", p.accent],
+      ["#1E3A8A", p.accent],
+      ["#2563EB", p.accent],
+      ["#3B82F6", p.accent],
+      ["#4F46E5", p.accent],
+      ["#6366F1", p.accent],
+      ["#059669", p.accent],
+      ["#B45309", p.accent],
+      ["#A9331A", p.accent],
+      ["#CBD5E1", p.border],
+      ["#94A3B8", p.border],
+      ["#93C5FD", p.border],
+      ["#A5B4FC", p.border],
+      ["#E2E8F0", p.border],
+      ["#D6D3D1", p.border],
+      ["#D6D0C4", p.border],
+      ["#A8A29E", p.border],
+      ["#64748B", arrowCol],
+      ["#475569", arrowCol],
+      ["#57534E", arrowCol],
+      ["#78716C", mutedFg],
+      ["#0F172A", p.fg],
+      ["#1E293B", p.fg],
+      ["#334155", p.fg],
+      ["#1C1917", p.fg],
+      ["#44403C", p.fg],
+      ["#1E1B4B", p.title_fg || p.fg],
+      ["#064E3B", p.title_fg || p.fg],
+      ["#141311", p.fg],
+      ["#000000", p.fg],
+    ]);
+
+    out = out.replace(/(fill|stroke)(="|:)(#[0-9a-fA-F]{6})\b/gi, (full, prop, sep, hex) => {
+      const up = hex.toUpperCase();
+      const mapped = colorMap.get(up);
+      return mapped ? `${prop}${sep}${mapped}` : full;
+    });
+
+    // Preserve canvas bg on ap-canvas-bg after bulk fill pass & crisp root text on accent depth(0) nodes
+    out = out.replace(/(<rect\b[^>]*?class="ap-canvas-bg"[^>]*?\bfill=")#[0-9a-fA-F]{6}(")/i, `$1${p.canvas_bg}$2`);
+    out = out.replace(/(<rect\b[^>]*?\bfill=")#[0-9a-fA-F]{6}("[^>]*?class="ap-canvas-bg")/i, `$1${p.canvas_bg}$2`);
+    if (themeMeta.is_dark && rootTextFg === "#FFFFFF") {
+      out = out.replace(new RegExp(`(<rect\\b[^>]*?fill="${p.accent}"[^>]*?/>\\s*<text\\b[^>]*?fill=")#[0-9a-fA-F]{6}(")`, "gi"), `$1#FFFFFF$2`);
+    }
+    return out;
+  }
+
+  const CRC32_TABLE = (() => {
+    const tbl = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      tbl[i] = c >>> 0;
+    }
+    return tbl;
+  })();
+
+  function crc32Bytes(u8) {
+    let c = 0xffffffff;
+    for (let i = 0; i < u8.length; i++) c = CRC32_TABLE[(c ^ u8[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function buildClientZipBlob(entries) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    entries.forEach(({ path, content }) => {
+      const nameBytes = enc.encode(path);
+      const dataBytes = typeof content === "string" ? enc.encode(content) : content;
+      const crc = crc32Bytes(dataBytes);
+      const size = dataBytes.length;
+
+      const lh = new Uint8Array(30 + nameBytes.length);
+      const ldv = new DataView(lh.buffer);
+      ldv.setUint32(0, 0x04034b50, true);
+      ldv.setUint16(4, 20, true);
+      ldv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+      ldv.setUint16(8, 0, true); // STORE (0)
+      ldv.setUint32(14, crc, true);
+      ldv.setUint32(18, size, true);
+      ldv.setUint32(22, size, true);
+      ldv.setUint16(26, nameBytes.length, true);
+      lh.set(nameBytes, 30);
+      localParts.push(lh, dataBytes);
+
+      const ch = new Uint8Array(46 + nameBytes.length);
+      const cdv = new DataView(ch.buffer);
+      cdv.setUint32(0, 0x02014b50, true);
+      cdv.setUint16(4, 20, true);
+      cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0x0800, true);
+      cdv.setUint16(10, 0, true);
+      cdv.setUint32(16, crc, true);
+      cdv.setUint32(20, size, true);
+      cdv.setUint32(24, size, true);
+      cdv.setUint16(28, nameBytes.length, true);
+      cdv.setUint32(42, offset, true);
+      ch.set(nameBytes, 46);
+      centralParts.push(ch);
+
+      offset += lh.length + size;
+    });
+
+    const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+    const eocd = new Uint8Array(22);
+    const edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(8, entries.length, true);
+    edv.setUint16(10, entries.length, true);
+    edv.setUint32(12, centralSize, true);
+    edv.setUint32(16, offset, true);
+
+    return new Blob([...localParts, ...centralParts, eocd], { type: "application/zip" });
+  }
+
+  async function downloadStarterThemeTemplate() {
+    const selVal = $("buildThemeSelect")?.value || "vermilion_paper";
+    const targetId = selVal === "auto" ? "vermilion_paper" : selVal;
+    let pumlText = "";
+    try {
+      const url = state.isStaticHost
+        ? `./api/themes/${encodeURIComponent(targetId)}.json`
+        : `./api/themes/${encodeURIComponent(targetId)}/source`;
+      const resp = await fetch(url);
+      if (resp.ok) {
+        const data = await resp.json();
+        pumlText = data.content || "";
+      }
+    } catch (_) {}
+
+    if (!pumlText) {
+      const meta = getThemeMeta(targetId) || FALLBACK_BUILTIN_THEMES[2];
+      const p = meta.palette;
+      pumlText = [
+        `' AutoPlant Theme: ${meta.name} Custom`,
+        `!$BG = "${p.canvas_bg}"`,
+        `!$CARD = "${p.card_bg}"`,
+        `!$ACCENT = "${p.accent}"`,
+        `!$BORDER = "${p.border}"`,
+        `!$INK = "${p.fg}"`,
+        `skinparam {`,
+        `  defaultFontName "Noto Sans SC"`,
+        `  defaultFontSize 13`,
+        `  defaultFontColor $INK`,
+        `  backgroundColor $BG`,
+        `  roundCorner 12`,
+        `  shadowing false`,
+        `}`,
+        `skinparam component {`,
+        `  BackgroundColor $CARD`,
+        `  BorderColor $BORDER`,
+        `  FontColor $INK`,
+        `  StereotypeFontColor $ACCENT`,
+        `}`,
+        `skinparam arrow {`,
+        `  Color $ACCENT`,
+        `  FontColor $INK`,
+        `}`,
+      ].join("\n");
+    }
+
+    const blob = new Blob([pumlText], { type: "text/plain;charset=utf-8" });
+    const dlUrl = URL.createObjectURL(blob);
+    triggerArchiveDownload(dlUrl, `autoplant_theme_${targetId}.puml`);
+    setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
+    toast("已下载 .puml 主题模板，修改配色后可点击「上传 .puml」导入");
+  }
+
+  async function handleCustomThemeFileUpload(file) {
+    if (!file) return;
+    const rawText = await file.text();
+    const stem = file.name.replace(/\.(?:puml|iuml|txt)$/i, "").trim() || "custom_theme";
+
+    if (state.isStaticHost) {
+      const parsed = parseClientPumlTheme(rawText, stem);
+      parsed.source = rawText.replace(/\r\n/g, "\n");
+      delete state.themeSourceCache[parsed.id];
+      const list = loadLocalCustomThemes().filter((t) => t.id !== parsed.id);
+      list.push(parsed);
+      saveLocalCustomThemes(list);
+      state.batchTheme = parsed.id;
+      syncThemeRegistryUI();
+      toast(`已导入浏览器主题: ${parsed.name}（点击「批量构建」即可全库应用）`);
+      return;
+    }
+
+    const resp = await fetch("./api/themes/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: stem, slug: stem, content: rawText }),
+    });
+    const res = await resp.json();
+    if (!resp.ok || !res.ok) {
+      throw new Error(res.detail || "主题校验未通过");
+    }
+    state.batchTheme = res.theme.id;
+    applyCatalog(res.catalog, true);
+    if ($("buildThemeSelect")) $("buildThemeSelect").value = res.theme.id;
+    updateBuildThemeSwatches();
+    toast(`已上传并校验主题: ${res.theme.name}`);
+  }
+
+  async function deleteSelectedCustomTheme() {
+    const tid = $("buildThemeSelect")?.value || "";
+    const meta = getThemeMeta(tid);
+    if (!meta || meta.builtin) return;
+
+    if (state.isStaticHost) {
+      const next = loadLocalCustomThemes().filter((t) => t.id !== tid);
+      saveLocalCustomThemes(next);
+      state.batchTheme = "auto";
+      syncThemeRegistryUI();
+      toast(`已移除自定义主题: ${meta.name}`);
+      return;
+    }
+
+    const resp = await fetch(`./api/themes/${encodeURIComponent(tid)}`, { method: "DELETE" });
+    const res = await resp.json();
+    if (!resp.ok || !res.ok) {
+      toast(`删除主题失败: ${res.detail || resp.status}`);
+      return;
+    }
+    state.batchTheme = "auto";
+    applyCatalog(res.catalog, true);
+    toast(`已删除自定义主题: ${meta.name}`);
+  }
+
+  async function runStaticBrowserBatch() {
+    const t0 = performance.now();
+    const scopedItems = state.items.filter((it) => state.selectedDirs.has(it.category));
+    const total = scopedItems.length;
+    if (!total) { toast("请至少选择一个构建目录"); return; }
+    const chosenTheme = $("buildThemeSelect")?.value || state.batchTheme || "auto";
+    state.batchTheme = chosenTheme;
+    const themeMeta = chosenTheme !== "auto" ? getThemeMeta(chosenTheme) : null;
+    let useEngine = state.webEngineMode !== "offline" && Boolean(themeMeta);
+
+    state.isRunning = true;
+    $("btnRunBatch").disabled = true;
+    $("btnToggleTerminal")?.classList?.add("running");
+    $("mastheadBuildLed")?.classList?.add("running");
+    $("buildStatusText").textContent = "0% 浏览器构建中...";
+    $("buildDot").className = "dot running";
+    $("terminalDrawer").classList.remove("hidden");
+    state.clientBlobUrls.forEach((u) => URL.revokeObjectURL(u));
+    state.clientBlobUrls = [];
+    state.plateThemeOverrides = {};
+
+    const engineLabel = useEngine ? (state.webEngineMode === "custom" ? "自定义端点" : "Kroki 云端") : "离线换肤";
+    logLine(`开始网页批量构建: 共 ${total} 项 · 主题=${themeMeta ? themeMeta.name : "默认 (Auto)"} · 引擎=${engineLabel}`);
+
+    let okCount = 0, done = 0, netFails = 0, cursor = 0;
+    const finishOne = () => {
+      done++;
+      $("buildStatusText").textContent = `${Math.round((done / total) * 100)}% (${done}/${total})`;
+    };
+    const applyThemed = (it, svg, key) => {
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+      state.clientBlobUrls.push(url);
+      it.client_themed_svg = svg;
+      it.client_themed_url = url;
+      it.client_theme_key = key;
+    };
+    const retheme = async (it) => {
+      const baseUrl = (it.dual_svg_urls && it.dual_svg_urls.nord_light) || it.svg_url || "";
+      const r = await fetch(baseUrl);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      applyThemed(it, rethemeSvgVectorInBrowser(await r.text(), themeMeta), themeMeta.id);
+    };
+
+    const worker = async () => {
+      while (cursor < scopedItems.length) {
+        const it = scopedItems[cursor++];
+        try {
+          if (!themeMeta) {
+            delete it.client_themed_svg; delete it.client_themed_url; delete it.client_theme_key;
+            const la = state.localAssets[it.uid];
+    if (la && !la.svg && state.webEngineMode !== "offline") {
+              const puml = sourceToPumlRecord(la);
+              const r = await renderSourceRecord({
+                category: it.category,
+                puml,
+                defaultTheme: it.theme,
+                supportsDual: it.supports_dual_theme,
+                dual: state.dualSync,
+              });
+              Object.assign(la, { svg: r.svg, lightSvg: r.lightSvg || null, darkSvg: r.darkSvg || null });
+              it.svg_url = svgBlobUrl(r.svg);
+              if (r.lightSvg) it.dual_svg_urls = { ...(it.dual_svg_urls || {}), nord_light: svgBlobUrl(r.lightSvg) };
+              if (r.darkSvg) {
+                if (it.category === "models") it.dual_svg_urls = { ...(it.dual_svg_urls || {}), tech_slate: svgBlobUrl(r.darkSvg) };
+                else it.dark_svg_url = svgBlobUrl(r.darkSvg);
+                it.has_dual_themes = true;
+              }
+              saveLocalAssets();
+            }
+            okCount++;
+            logLine(`✓ [${it.category_label}] ${it.id}.svg · 使用模型默认主题`);
+          } else if (useEngine) {
+            try {
+              const puml = await fetchBuiltinPuml(it);
+              const r = await renderPumlViaEngine(puml, it.category, themeMeta.id);
+              applyThemed(it, r.svg, themeMeta.id);
+              okCount++;
+              logLine(`✓ [${it.category_label}] ${it.id}.svg 已用「${themeMeta.name}」重新编译`);
+            } catch (e) {
+              if (e.network) {
+                netFails++;
+                if (netFails >= 3 && useEngine) {
+                  useEngine = false;
+                  logLine(`⚠ 编译端点连续不可达，其余图表降级为离线换肤：${e.message}`);
+                }
+              } else {
+                logLine(`⚠ ${it.id} 引擎编译失败(${e.message})，回退离线换肤`);
+              }
+              await retheme(it);
+              okCount++;
+              logLine(`✓ [${it.category_label}] ${it.id}.svg -> 离线换肤「${themeMeta.name}」`);
+            }
+          } else {
+            await retheme(it);
+            okCount++;
+            logLine(`✓ [${it.category_label}] ${it.id}.svg -> 离线换肤「${themeMeta.name}」`);
+          }
+        } catch (err) {
+          logLine(`✗ [${it.category_label}] ${it.id}.svg 构建失败: ${err.message}`);
+        }
+        finishOne();
+      }
+    };
+    await Promise.all(Array.from({ length: useEngine ? 4 : 1 }, worker));
+
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+    state.isRunning = false;
+    $("btnRunBatch").disabled = false;
+    $("btnToggleTerminal")?.classList?.remove("running");
+    $("mastheadBuildLed")?.classList?.remove("running");
+    $("buildDot").className = "dot";
+    $("buildStatusText").textContent = `${okCount}/${total} 完成 (${elapsed}s)`;
+    logLine(`✦ 网页批量构建完成：${okCount}/${total} 项成功，耗时 ${elapsed}s`);
+    renderOverviewList();
+    renderCompareWorkbench();
+    if (state.mode === "studio") renderStudioBoards();
+    if ($("qlModal")?.classList.contains("open")) updateQuickLookVisual();
+    toast(`批量构建完成: ${okCount}/${total} (${themeMeta ? themeMeta.name : "默认主题"})`);
+  }
+
   function runBatch() {
-    if (guardStaticHost("批量构建")) return;
     if (state.isRunning) {
       $("terminalDrawer").classList.remove("hidden");
       return;
     }
+    if (state.isStaticHost) {
+      runStaticBrowserBatch();
+      return;
+    }
+    if ($("buildThemeSelect")) {
+      state.batchTheme = $("buildThemeSelect").value || state.batchTheme || "auto";
+    }
     const cats = Array.from(state.selectedDirs).join(",");
-    const url = `/api/batch/stream?categories=${encodeURIComponent(cats)}&dual_theme=${state.dualSync}&force=${!state.useBuildCache}`;
+    const themeParam = encodeURIComponent(state.batchTheme || "auto");
+    const url = `/api/batch/stream?categories=${encodeURIComponent(cats)}&dual_theme=${state.dualSync}&force=${!state.useBuildCache}&theme=${themeParam}`;
 
     state.isRunning = true;
     $("btnRunBatch").disabled = true;
@@ -2289,21 +3177,26 @@
     es.onmessage = async (ev) => {
       const msg = JSON.parse(ev.data);
       if (msg.type === "start") {
-        logLine(`开始批量构建: 共 ${msg.total} 项`);
+        const thMeta = msg.theme && msg.theme !== "auto" ? getThemeMeta(msg.theme) : null;
+        logLine(`开始批量构建: 共 ${msg.total} 项${thMeta ? ` · 统一主题「${thMeta.name}」` : ""}`);
       } else if (msg.type === "progress") {
         $("buildStatusText").textContent = `${msg.percent}% (${msg.current}/${msg.total})`;
         logLine(msg.log);
       } else if (msg.type === "complete") {
         es.close();
-        state.isRunning = false;
-        $("btnRunBatch").disabled = false;
-        $("btnToggleTerminal")?.classList?.remove("running");
-        $("mastheadBuildLed")?.classList?.remove("running");
-        $("buildDot").className = "dot";
-        $("buildStatusText").textContent = `${msg.success_count}/${msg.total} 完成 (${msg.elapsed}s)`;
+        state.plateThemeOverrides = {};
+        try {
+          await loadCatalog(true);
+        } finally {
+          state.isRunning = false;
+          $("btnRunBatch").disabled = false;
+          $("btnToggleTerminal")?.classList?.remove("running");
+          $("mastheadBuildLed")?.classList?.remove("running");
+          $("buildDot").className = "dot";
+          $("buildStatusText").textContent = `${msg.success_count}/${msg.total} 完成 (${msg.elapsed}s)`;
+        }
         logLine(msg.log);
         toast(`批量构建完成: ${msg.success_count}/${msg.total} (${msg.elapsed}s)`);
-        await loadCatalog(true);
       }
     };
     es.onerror = () => {
@@ -2317,15 +3210,85 @@
     };
   }
 
-  function exportZip() {
+  function triggerArchiveDownload(url, filename = "") {
+    const a = document.createElement("a");
+    a.href = url;
+    if (filename) a.setAttribute("download", filename);
+    else a.setAttribute("download", "");
+    a.style.display = "none";
+    a.addEventListener("click", (ev) => ev.stopPropagation());
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function exportZip() {
     if (state.isStaticHost) {
-      toast("正在下载预打包 SVG 归档 (.zip)...");
-      window.location.href = "./api/export/autoplant_svgs.zip";
+      const hasClientThemed = state.items.some((it) => Boolean(it.client_themed_svg));
+      const hasLocalChanges = Object.keys(state.localAssets || {}).length > 0;
+      const partialScope = state.selectedDirs.size < DIR_KEYS.length;
+      if (!hasClientThemed && !hasLocalChanges && !partialScope) {
+        toast("正在下载预打包 SVG 归档 (.zip)...");
+        triggerArchiveDownload("./api/export/autoplant_svgs.zip", "AutoPlant_SVG_Pack.zip");
+        return;
+      }
+      toast("正在浏览器本地打包主题 SVG 归档 (.zip)...");
+      const entries = [];
+      const scoped = state.items.filter((it) => state.selectedDirs.has(it.category));
+      for (const it of scoped) {
+        const la = state.localAssets[it.uid];
+        let svgContent = it.client_themed_svg || (la && la.svg) || "";
+        if (!svgContent && it.svg_url) {
+          const r = await fetch(it.svg_url);
+          if (r.ok) svgContent = await r.text();
+        }
+        if (svgContent) {
+          const fileName = it.svg_rel_path ? it.svg_rel_path.split("/").pop() : `${it.id}.svg`;
+          entries.push({ path: `${it.category}/${fileName}`, content: svgContent });
+        }
+        if (state.dualSync) {
+          const sub = it.category === "models" ? "dual_themes" : "dark_themes";
+          let darkSvgText = (la && la.darkSvg) || "";
+          const darkUrl = (it.dual_svg_urls && it.dual_svg_urls.tech_slate) || it.dark_svg_url || "";
+          if (!darkSvgText && darkUrl) {
+            const dr = await fetch(darkUrl);
+            if (dr.ok) darkSvgText = await dr.text();
+          }
+          if (darkSvgText) {
+            const darkName =
+              darkUrl && !darkUrl.startsWith("blob:")
+                ? darkUrl.split("?")[0].split("/").pop()
+                : `${it.id}.tech_slate.svg`;
+            entries.push({ path: `${it.category}/${sub}/${darkName}`, content: darkSvgText });
+          }
+          if (it.category === "models") {
+            let lightSvgText = (la && la.lightSvg) || "";
+            const lightUrl = (it.dual_svg_urls && it.dual_svg_urls.nord_light) || "";
+            if (!lightSvgText && lightUrl) {
+              const lr = await fetch(lightUrl);
+              if (lr.ok) lightSvgText = await lr.text();
+            }
+            if (lightSvgText) {
+              const lightName =
+                lightUrl && !lightUrl.startsWith("blob:")
+                  ? lightUrl.split("?")[0].split("/").pop()
+                  : `${it.id}.nord_light.svg`;
+              entries.push({ path: `${it.category}/${sub}/${lightName}`, content: lightSvgText });
+            }
+          }
+        }
+      }
+      const zipBlob = buildClientZipBlob(entries);
+      const zipUrl = URL.createObjectURL(zipBlob);
+      const suffix = state.batchTheme && state.batchTheme !== "auto" ? `_${state.batchTheme}` : "";
+      triggerArchiveDownload(zipUrl, `AutoPlant_SVG_Pack${suffix}.zip`);
+      setTimeout(() => URL.revokeObjectURL(zipUrl), 2500);
+      toast(`已在浏览器打包导出 ${entries.length} 幅 SVG (.zip)`);
       return;
     }
     const cats = Array.from(state.selectedDirs).join(",");
     toast("正在打包导出 SVG 归档 (.zip)...");
-    window.location.href = `./api/export/zip?categories=${encodeURIComponent(cats)}&include_dual=true`;
+    triggerArchiveDownload(`./api/export/zip?categories=${encodeURIComponent(cats)}&include_dual=${state.dualSync}`);
   }
 
   /* ==================== Model Clone / Safe Delete & High-DPI PNG Export ==================== */
@@ -2344,10 +3307,18 @@
   }
 
   async function cloneActiveModel() {
-    if (guardStaticHost("模型克隆")) return;
     const it = getItem(state.activeUid);
     if (!it || it.category !== "models") {
       toast("仅知识模型支持克隆");
+      return;
+    }
+    if (state.isStaticHost) {
+      if (guardStaticHostOffline()) return;
+      try {
+        await cloneActiveModelWeb(it);
+      } catch (e) {
+        toast(`克隆失败: ${e.message}`);
+      }
       return;
     }
     const btn = $("btnStudioClone");
@@ -2364,11 +3335,12 @@
       const res = await resp.json();
       if (!resp.ok || !res.ok) throw new Error(res.detail || "克隆失败");
       const newUid = `models:${res.id}`;
-      if (res.catalog && res.catalog.items) state.items = res.catalog.items;
       state.activeUid = newUid;
-      await loadSource(newUid);
       applyCatalog(res.catalog, true);
       switchMode("studio", newUid);
+      if (state.activeSourcePromise) {
+        await state.activeSourcePromise;
+      }
       toast(`已克隆副本: ${res.id}`);
     } catch (e) {
       toast(`克隆失败: ${e.message}`);
@@ -2381,7 +3353,6 @@
   }
 
   async function deleteActiveModel() {
-    if (guardStaticHost("模型删除")) return;
     const it = getItem(state.activeUid);
     if (!it || it.category !== "models") return;
     const btn = $("btnStudioDelete");
@@ -2397,6 +3368,10 @@
     }
 
     disarmDeleteModelBtn();
+    if (state.isStaticHost) {
+      deleteLocalAssetWeb(it);
+      return;
+    }
     btn.disabled = true;
     btn.textContent = "删除中...";
     try {
@@ -2735,6 +3710,7 @@
     $("qlTitle").textContent = shortTitle(it.title);
     $("qlMeta").textContent = `${modalityLabel(it.modality)} · ${it.id} · ${it.size}`;
     $("qlOpenCompare")?.classList.toggle("hidden", !it.supports_dual_theme);
+    $("qlMoreCompare")?.classList.toggle("hidden", !it.supports_dual_theme);
 
     const pool = getFilteredItems();
     const list = pool.length > 0 ? pool : state.items;
@@ -2751,31 +3727,89 @@
     applyQlTransform();
   }
 
+  function resolveQuickLookVisual(it, wantDark) {
+    if (!it) return { url: "", isDark: false, isIvory: false, themeKey: "nord_light", canFlip: false };
+    const unifiedThemeKey = it.client_theme_key || it.effective_theme || null;
+    if (unifiedThemeKey) {
+      const uniIsDark = DARK_THEME_KEYS.has(unifiedThemeKey);
+      const hasAltDark = Boolean((it.dual_svg_urls && it.dual_svg_urls.tech_slate) || it.dark_svg_url);
+      const hasAltLight = Boolean(it.dual_svg_urls && it.dual_svg_urls.nord_light);
+      const canFlipUni = uniIsDark ? hasAltLight : hasAltDark;
+      if (wantDark === uniIsDark || !canFlipUni) {
+        return {
+          url: it.client_themed_url || it.svg_url || "",
+          isDark: uniIsDark,
+          isIvory: IVORY_THEME_KEYS.has(unifiedThemeKey),
+          themeKey: unifiedThemeKey,
+          canFlip: canFlipUni,
+        };
+      }
+    }
+
+    const isCustomBoutique =
+      it.theme && it.theme !== "nord_light" && it.theme !== "tech_slate" && it.category === "models";
+    const nativeIsDark = DARK_THEME_KEYS.has(it.theme);
+    const hasDarkVariant = Boolean(
+      (it.dual_svg_urls && it.dual_svg_urls.tech_slate) || it.dark_svg_url || nativeIsDark
+    );
+    const hasLightVariant = Boolean((it.dual_svg_urls && it.dual_svg_urls.nord_light) || !nativeIsDark);
+    const canFlip = hasDarkVariant && hasLightVariant;
+
+    if (wantDark) {
+      if (isCustomBoutique && nativeIsDark && it.svg_url) {
+        return { url: it.svg_url, isDark: true, isIvory: false, themeKey: it.theme, canFlip };
+      }
+      if (it.dual_svg_urls && it.dual_svg_urls.tech_slate) {
+        return { url: it.dual_svg_urls.tech_slate, isDark: true, isIvory: false, themeKey: "tech_slate", canFlip };
+      }
+      if (it.dark_svg_url) {
+        return { url: it.dark_svg_url, isDark: true, isIvory: false, themeKey: "tech_slate", canFlip };
+      }
+    } else {
+      if (isCustomBoutique && !nativeIsDark && it.svg_url) {
+        return {
+          url: it.svg_url,
+          isDark: false,
+          isIvory: IVORY_THEME_KEYS.has(it.theme),
+          themeKey: it.theme,
+          canFlip,
+        };
+      }
+      if (it.dual_svg_urls && it.dual_svg_urls.nord_light) {
+        return { url: it.dual_svg_urls.nord_light, isDark: false, isIvory: false, themeKey: "nord_light", canFlip };
+      }
+    }
+    return {
+      url: it.client_themed_url || it.svg_url || "",
+      isDark: nativeIsDark,
+      isIvory: IVORY_THEME_KEYS.has(it.theme),
+      themeKey: it.theme || "nord_light",
+      canFlip,
+    };
+  }
+
   function updateQuickLookVisual() {
     const it = getItem(state.qlUid);
     if (!it) return;
-    let imgUrl = it.svg_url || "";
-    if (it.has_dual_themes && it.dual_svg_urls) {
-      imgUrl = state.qlDark
-        ? it.dual_svg_urls.tech_slate || imgUrl
-        : it.dual_svg_urls.nord_light || imgUrl;
-    }
+    const qVis = resolveQuickLookVisual(it, state.qlDark);
+    const imgUrl = qVis.url || it.svg_url || "";
+    const humanTheme = THEME_SHORT_NAMES[qVis.themeKey] || (qVis.isDark ? "岩板黑" : "极地白");
     setVectorImgSrc($("qlImg"), imgUrl);
     applyQlTransform();
     if ($("qlDownloadSvg") && imgUrl) {
       $("qlDownloadSvg").href = imgUrl.split("?")[0];
       $("qlDownloadSvg").setAttribute(
         "download",
-        `${it.id}${it.has_dual_themes ? (state.qlDark ? ".tech_slate" : ".nord_light") : ""}.svg`
+        `${it.id}${qVis.canFlip ? `.${qVis.themeKey}` : ""}.svg`
       );
     }
     if ($("qlFlipBg")) {
-      $("qlFlipBg").classList.toggle("hidden", !it.has_dual_themes);
-      $("qlFlipBg").textContent = state.qlDark ? "岩板黑 ⇄" : "极地白 ⇄";
+      $("qlFlipBg").classList.toggle("hidden", !qVis.canFlip);
+      $("qlFlipBg").textContent = `${humanTheme} ⇄`;
     }
     const s = $("qlSurface");
-    s.classList.toggle("dark", state.qlDark);
-    s.classList.toggle("ivory", !state.qlDark && it.theme === "classic_ivory");
+    s.classList.toggle("dark", qVis.isDark);
+    s.classList.toggle("ivory", qVis.isIvory);
   }
 
   function openQuickLook(uid, dark = null) {
@@ -2811,7 +3845,7 @@
   function renderCmdList(query) {
     const q = query.trim().toLowerCase();
     const ops = [
-      { title: "执行批量构建", sub: "构建管线", jvmOnly: true, fn: runBatch },
+      { title: "执行批量构建", sub: "构建与统一主题管线", fn: runBatch },
       {
         title: "双主题分屏对比当前模型",
         sub: "浅色 / 深色",
@@ -2834,8 +3868,15 @@
         fn: () => {
           const it = getItem(state.activeUid || state.selectedLibUid || state.pinnedUid);
           if (!it) return;
-          const vis = getPreviewVisual(it, true);
-          exportSvgToPng(vis.url || it.svg_url, it.id, vis.isDark ? "dark" : vis.isIvory ? "ivory" : "light", false);
+          const vis = getPreviewVisual(it, true, state.mode === "studio");
+          const canFlip = Boolean(it.has_dual_themes || it.dark_svg_url);
+          const suffix = canFlip && vis.themeKey ? `.${vis.themeKey}` : "";
+          exportSvgToPng(
+            vis.url || it.svg_url,
+            `${it.id}${suffix}`,
+            vis.isDark ? "dark" : vis.isIvory ? "ivory" : "light",
+            false
+          );
         },
       },
       {
@@ -2851,7 +3892,6 @@
       { title: "打包下载全部 SVG 矢量包 (.zip)", sub: "导出归档", fn: exportZip },
     ].filter(
       (o) =>
-        (!state.isStaticHost || !o.jvmOnly) &&
         (!q || o.title.toLowerCase().includes(q) || o.sub.toLowerCase().includes(q))
     );
 
@@ -2927,6 +3967,8 @@
       box.textContent = "";
       return;
     }
+    box.setAttribute("role", isOk ? "status" : "alert");
+    box.setAttribute("aria-live", isOk ? "polite" : "assertive");
     box.classList.remove("hidden");
     box.style.borderColor = isOk ? "var(--status-ok-border)" : "var(--status-err-border)";
     box.style.background = isOk ? "var(--status-ok-bg)" : "var(--status-err-bg)";
@@ -3020,8 +4062,14 @@
 
   async function validateCreateYaml() {
     if (state.isStaticHost) {
-      setCreateError("当前为 GitHub Pages 静态在线版，新建与 JVM 实时预检需在本地运行 python app.py", false);
-      return { valid: false };
+      try {
+        compileModelYaml($("newYaml").value);
+        setCreateError("✓ 本地预检通过（YAML 结构；完整语法由编译引擎在渲染时校验）", true);
+        return { valid: true };
+      } catch (e) {
+        setCreateError(`✗ ${e.message}`, false);
+        return { valid: false };
+      }
     }
     if (createValidateAbortCtrl) createValidateAbortCtrl.abort();
     const ctrl = new AbortController();
@@ -3050,7 +4098,11 @@
 
   async function createModel() {
     if (state.isStaticHost) {
-      setCreateError("当前为 GitHub Pages 静态在线版，创建模型并渲染 SVG 需在本地运行 python app.py", false);
+      if (state.webEngineMode === "offline") {
+        setCreateError("当前为离线引擎，无法编译新模型；请在构建面板切换为云端或自定义编译引擎", false);
+        return;
+      }
+      await createModelWeb();
       return;
     }
     const yamlMeta = extractYamlHeaderMeta($("newYaml").value);
@@ -3096,11 +4148,531 @@
     }
   }
 
+  /* ==================== Web Workbench: local assets, engine, compile & import ==================== */
+  const WC = () => window.AutoPlantWeb;
+
+  function loadLocalAssets() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOCAL_ASSETS_KEY) || "{}");
+      state.localAssets = raw && typeof raw === "object" ? raw : {};
+    } catch (_) {
+      state.localAssets = {};
+    }
+    try {
+      const pref = JSON.parse(localStorage.getItem(WEB_ENGINE_PREF_KEY) || "{}");
+      if (["kroki", "custom", "offline"].includes(pref.mode)) state.webEngineMode = pref.mode;
+      state.webEngineCustomUrl = pref.url || "";
+    } catch (_) {}
+  }
+
+  function saveLocalAssets() {
+    try {
+      if (!Object.keys(state.localAssets).length) localStorage.removeItem(LOCAL_ASSETS_KEY);
+      else localStorage.setItem(LOCAL_ASSETS_KEY, JSON.stringify(state.localAssets));
+      return true;
+    } catch (_) {
+      toast("浏览器存储空间不足，本次改动仅在当前会话有效；请及时导出 ZIP");
+      return false;
+    }
+  }
+
+  function syncLocalAssetsUI() {
+    $("btnClearLocalAssets")?.classList.toggle("hidden", !state.isStaticHost || !Object.keys(state.localAssets || {}).length);
+  }
+
+  function syncWebEngineUI() {
+    const sel = $("webEngineSelect");
+    if (!sel) return;
+    sel.value = state.webEngineMode;
+    const urlEl = $("webEngineUrlInput");
+    urlEl?.classList.toggle("hidden", state.webEngineMode !== "custom");
+    if (urlEl && document.activeElement !== urlEl) urlEl.value = state.webEngineCustomUrl || "";
+    const tag = $("webEngineStatusTag");
+    const hint = $("webEngineHint");
+    const hints = {
+      kroki: ["HTTPS", "源码将发送到 kroki.io 编译（公网服务）；敏感图纸请改用自定义端点或离线换肤"],
+      custom: ["自定义", "源码仅发送到你填写的端点（POST text/plain，返回 SVG），需允许 CORS"],
+      offline: ["离线", "零网络请求：只对已有 SVG 重着色，无法编译新源码或改动后的源码"],
+    };
+    if (tag) tag.textContent = hints[state.webEngineMode][0];
+    if (hint) hint.textContent = hints[state.webEngineMode][1];
+  }
+
+  function currentEngineEndpoint() {
+    if (state.webEngineMode === "custom") return (state.webEngineCustomUrl || "").trim();
+    return DEFAULT_KROKI_URL;
+  }
+
+  function guardStaticHostOffline() {
+    if (!state.isStaticHost) return false;
+    if (state.webEngineMode !== "offline") return false;
+    toast("当前为「离线极速换肤」引擎，无法编译源码；请在构建面板切换到云端或自定义编译引擎");
+    return true;
+  }
+
+  function computeCatalogStatsJs(items) {
+    const cc = {};
+    const mods = new Set();
+    items.forEach((it) => {
+      cc[it.category] = (cc[it.category] || 0) + 1;
+      if (it.modality) mods.add(it.modality);
+    });
+    return {
+      total_count: items.length,
+      rendered_count: items.filter((x) => x.svg_url).length,
+      dual_ready_count: items.filter((x) => x.has_dual_themes).length,
+      category_counts: cc,
+      modalities: Array.from(mods),
+    };
+  }
+
+  function svgBlobUrl(svgText) {
+    const u = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml;charset=utf-8" }));
+    state.localBlobUrls = state.localBlobUrls || [];
+    state.localBlobUrls.push(u);
+    return u;
+  }
+
+  function applyLocalToItem(base, la) {
+    const sizeBytes = new Blob([la.svg || ""]).size;
+    const dual = {};
+    if (la.lightSvg) dual.nord_light = svgBlobUrl(la.lightSvg);
+    if (la.darkSvg && la.item.category === "models") dual.tech_slate = svgBlobUrl(la.darkSvg);
+    return {
+      ...base,
+      ...la.item,
+      svg_url: la.svg ? svgBlobUrl(la.svg) : base.svg_url,
+      dark_svg_url: la.darkSvg && la.item.category !== "models" ? svgBlobUrl(la.darkSvg) : la.darkSvg ? null : base.dark_svg_url || null,
+      dual_svg_urls: Object.keys(dual).length ? dual : base.dual_svg_urls || {},
+      has_dual_themes: Boolean(la.darkSvg),
+      size: `${(sizeBytes / 1024).toFixed(1)} KB`,
+      size_bytes: sizeBytes,
+      is_local: true,
+    };
+  }
+
+  function mergeLocalAssetsWithItems(baseItems) {
+    (state.localBlobUrls || []).forEach((u) => URL.revokeObjectURL(u));
+    state.localBlobUrls = [];
+    const las = state.localAssets || {};
+    const baseUids = new Set(baseItems.map((b) => b.uid));
+    const out = baseItems.map((it) => (las[it.uid] ? applyLocalToItem(it, las[it.uid]) : it));
+    Object.keys(las).forEach((uid) => {
+      if (!baseUids.has(uid)) out.push(applyLocalToItem(las[uid].item, las[uid]));
+    });
+    return out;
+  }
+
+  async function getThemeSourceJs(themeId) {
+    if (state.themeSourceCache[themeId]) return state.themeSourceCache[themeId];
+    const meta = getThemeMeta(themeId);
+    let src = "";
+    if (meta && meta.source) src = meta.source;
+    else {
+      const url = state.isStaticHost
+        ? `./api/themes/${encodeURIComponent(themeId)}.json`
+        : `./api/themes/${encodeURIComponent(themeId)}/source`;
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`无法加载主题 ${themeId} (${r.status})`);
+      src = (await r.json()).content || "";
+    }
+    state.themeSourceCache[themeId] = src;
+    return src;
+  }
+
+  async function getMacrosSourceJs() {
+    if (state.macrosSource) return state.macrosSource;
+    try {
+      const r = await fetch("./api/macros" + (state.isStaticHost ? ".json" : ""));
+      if (r.ok) state.macrosSource = (await r.json()).content || "";
+    } catch (_) {}
+    if (!state.macrosSource) state.macrosSource = COMMON_MACROS_FALLBACK;
+    return state.macrosSource;
+  }
+
+  async function buildPumlForTheme(rawPuml, category, themeId, fallbackThemeId) {
+    const probe = WC().buildSelfContainedPuml(rawPuml, { category, themeId, fallbackThemeId });
+    const tid = probe.themeId;
+    const [themeSource, macrosSource] = await Promise.all([getThemeSourceJs(tid), getMacrosSourceJs()]);
+    return WC().buildSelfContainedPuml(rawPuml, {
+      category, themeId, fallbackThemeId, themeSource, macrosSource, themeMeta: getThemeMeta(tid),
+    });
+  }
+
+  async function postToEngine(puml) {
+    const endpoint = currentEngineEndpoint();
+    if (!/^https?:\/\//i.test(endpoint)) throw new Error("请填写有效的自定义编译端点 URL (http/https)");
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 30000);
+    let resp;
+    try {
+      resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain; charset=utf-8", Accept: "image/svg+xml" },
+        body: puml,
+        signal: ctrl.signal,
+      });
+    } catch (e) {
+      const err = new Error(e.name === "AbortError" ? "编译端点超时 (30s)" : `网络不可达或被 CORS 拦截 (${e.message})`);
+      err.network = true;
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+    const text = await resp.text();
+    if (!resp.ok || !/<svg/i.test(text)) {
+      throw new Error(`编译失败 (HTTP ${resp.status}): ${text.replace(/\s+/g, " ").slice(0, 160)}`);
+    }
+    if (text.includes(">Syntax Error")) throw new Error("PlantUML 语法错误 (Syntax Error)，请检查源码");
+    return WC().beautifySvg(text);
+  }
+
+  async function renderPumlViaEngine(rawPuml, category, themeId, fallbackThemeId) {
+    if (state.webEngineMode === "offline") throw Object.assign(new Error("当前为离线引擎，无法编译"), { network: true });
+    const built = await buildPumlForTheme(rawPuml, category, themeId, fallbackThemeId);
+    return { svg: await postToEngine(built.puml), themeId: built.themeId };
+  }
+
+  function compileModelYaml(yamlText, themeOverride) {
+    const model = WC().parseYamlLite(yamlText);
+    const themeKey = (themeOverride || model.theme || "nord_light").toString().trim().toLowerCase();
+    return { model, puml: WC().compileYamlModelToPuml(model, { theme: themeOverride || undefined, themeMeta: getThemeMeta(themeKey) }) };
+  }
+
+  function sanitizeId(raw, fallback) {
+    const s = String(raw || "").replace(/[^a-zA-Z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 80);
+    return /^[a-zA-Z0-9]/.test(s) ? s : fallback;
+  }
+
+  function classifyPumlCategory(text) {
+    const low = text.toLowerCase();
+    if (low.includes("@startwbs")) return "wbs";
+    if (low.includes("@startmindmap")) return "mindmap";
+    if (low.includes("@startjson") || /^\s*[{[]/.test(text)) return "json";
+    if (/^\s*(?:participant|actor|boundary|control|entity|database)\b|^\s*"?[\w\u4e00-\u9fa5 ]+"?\s*-+>>?/m.test(text)) return "sequences";
+    return "activity";
+  }
+
+  const MODALITY_BY_CAT = { wbs: "WBS", mindmap: "MINDMAP", sequences: "SEQUENCE", activity: "ACTIVITY", json: "JSON" };
+
+  /* Render a source record into primary (+ optional dual) SVGs through the selected engine. */
+  async function renderSourceRecord(rec, opts = {}) {
+    const { category, puml, defaultTheme, supportsDual, dual } = rec;
+    const out = {};
+    if (category === "models") {
+      const prim = await renderPumlViaEngine(puml, category, opts.themeOverride || null, defaultTheme);
+      out.svg = prim.svg;
+      out.themeId = prim.themeId;
+      if (dual && supportsDual) {
+        out.lightSvg = (await renderPumlViaEngine(puml, category, "nord_light")).svg;
+        out.darkSvg = (await renderPumlViaEngine(puml, category, "tech_slate")).svg;
+      }
+    } else {
+      const primId = opts.themeOverride || "classic_ivory";
+      out.svg = (await renderPumlViaEngine(puml, category, primId)).svg;
+      out.themeId = primId;
+      if (dual) out.darkSvg = (await renderPumlViaEngine(puml, category, "tech_slate")).svg;
+    }
+    return out;
+  }
+
+  function sourceToPumlRecord(la) {
+    const src = la.source;
+    const it = la.item;
+    if (it.category === "models" && src.primary_kind === "yaml" && src.__editedTarget !== "puml") {
+      const { puml } = compileModelYaml(src.yaml_content);
+      return puml;
+    }
+    return src.puml_content;
+  }
+
+  function newLocalAssetShell(cat, id, title, modality, theme, supportsDual, source) {
+    return {
+      item: {
+        uid: `${cat}:${id}`, id, category: cat, category_label: DIR_LABELS[cat] || cat, title,
+        modality, theme: theme || "nord_light", supports_dual_theme: supportsDual, has_dual_themes: false,
+        source_rel_path: source.source_path, svg_rel_path: `output/${cat}/${id}.svg`, metadata: {}, size: "-", size_bytes: 0,
+      },
+      source,
+    };
+  }
+
+  async function importSourceFilesWeb(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    if (files.length > 64) { toast("单次最多导入 64 个文件"); return; }
+    $("terminalDrawer").classList.remove("hidden");
+    logLine(`开始批量导入源码: ${files.length} 个文件 · 引擎=${state.webEngineMode}`);
+
+    if (!state.isStaticHost) {
+      const payload = [];
+      for (const f of files) payload.push({ filename: f.name, content: await f.text() });
+      try {
+        const resp = await fetch("./api/sources/import", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ files: payload, dual_theme: state.dualSync, theme: state.batchTheme || "auto" }),
+        });
+        const res = await resp.json();
+        if (!resp.ok) throw new Error(res.detail || "导入失败");
+        applyCatalog(res.catalog, true);
+        res.imported.forEach((x) => logLine(`✓ 已导入并编译 ${x.uid}`));
+        res.errors.forEach((e) => logLine(`✗ ${e}`));
+        toast(`已导入 ${res.imported.length} 个源码${res.errors.length ? `，${res.errors.length} 个失败` : ""}`);
+      } catch (e) {
+        logLine(`✗ 导入失败: ${e.message}`);
+        toast(`导入失败: ${e.message}`);
+      }
+      return;
+    }
+
+    let ok = 0;
+    for (const f of files) {
+      const ext = (f.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
+      const stem = sanitizeId(f.name.replace(/\.[^.]+$/, ""), `imported_${Date.now().toString().slice(-4)}`);
+      try {
+        const text = (await f.text()).replace(/\r\n/g, "\n");
+        if (!text.trim()) throw new Error("文件内容为空");
+        let la;
+        if (ext === ".yaml" || ext === ".yml") {
+          const { model, puml } = compileModelYaml(text);
+          const id = sanitizeId(model.id, `km_${stem}`);
+          const type = String(model.diagram_type || model.type || "activity").toUpperCase();
+          la = newLocalAssetShell("models", id, String(model.title || id), type, String(model.theme || "nord_light"), true, {
+            primary_kind: "yaml", yaml_label: "YAML 模型", yaml_readonly: false, has_yaml_tab: true,
+            yaml_content: text, puml_content: puml, source_path: `data/models/${id}.yaml`, puml_path: `data/models/puml/${id}.puml`,
+          });
+        } else if ([".puml", ".iuml", ".plantuml", ".json"].includes(ext)) {
+          let body = text;
+          if (ext === ".json") { JSON.parse(text); body = `@startjson\n${text}\n@endjson`; }
+          const cat = classifyPumlCategory(body);
+          la = newLocalAssetShell(cat, stem, (body.match(/^\s*title\s+(.+)$/im) || [])[1] || `${DIR_LABELS[cat]} · ${stem}`.trim(), MODALITY_BY_CAT[cat], "classic_ivory", false, {
+            primary_kind: "puml", yaml_label: "JSONL 索引 (只读)", yaml_readonly: true, has_yaml_tab: false,
+            yaml_content: "", puml_content: body, source_path: `data/${cat}/${stem}.puml`, puml_path: `data/${cat}/${stem}.puml`,
+          });
+        } else throw new Error(`不支持的扩展名 ${ext}`);
+
+        const t0 = performance.now();
+        const rec = { category: la.item.category, puml: sourceToPumlRecord(la), defaultTheme: la.item.theme, supportsDual: la.item.supports_dual_theme, dual: state.dualSync };
+        const r = await renderSourceRecord(rec);
+        Object.assign(la, { svg: r.svg, lightSvg: r.lightSvg || null, darkSvg: r.darkSvg || null });
+        if (la.item.category === "models") la.source.puml_content = rec.puml;
+        state.localAssets[la.item.uid] = la;
+        ok++;
+        logLine(`✓ [${la.item.category_label}] ${la.item.id}.svg 已编译 (${Math.round(performance.now() - t0)}ms)`);
+      } catch (e) {
+        logLine(`✗ ${f.name}: ${e.message}`);
+        if (e.network) { logLine("提示：网络编译不可用。可切换自定义端点，或在本地运行 python app.py / build.cmd 使用 JVM 编译"); break; }
+      }
+    }
+    if (ok) {
+      saveLocalAssets();
+      applyCatalog(state.baseCatalogData, true);
+    }
+    toast(ok ? `已导入并编译 ${ok}/${files.length} 个源码` : "导入未成功，详见构建日志");
+  }
+
+  async function saveAndRenderWeb(it, ta) {
+    const btn = $("btnSaveRender");
+    btn.disabled = true;
+    btn.dataset.saving = "1";
+    btn.textContent = "渲染中...";
+    setCanvasBusy(true);
+    setDiag("checking", "正在本地编译并经引擎渲染 SVG...", "");
+    const t0 = performance.now();
+    try {
+      const src = JSON.parse(JSON.stringify(state.activeSource));
+      if (state.editTarget === "yaml") src.yaml_content = ta.value;
+      else src.puml_content = ta.value;
+      let puml;
+      let theme = it.theme;
+      if (it.category === "models" && state.editTarget === "yaml") {
+        const c = compileModelYaml(ta.value);
+        puml = c.puml;
+        src.puml_content = puml;
+        theme = String(c.model.theme || theme || "nord_light");
+        src.__editedTarget = "yaml";
+      } else {
+        if (it.category === "json" && state.editTarget === "yaml") throw new Error("JSON 树数据 (YAML) 在网页端不可编译，请在 PlantUML 标签页编辑");
+        puml = ta.value;
+        if (it.category === "models") src.__editedTarget = "puml";
+      }
+      const rec = { category: it.category, puml, defaultTheme: theme, supportsDual: it.supports_dual_theme, dual: state.dualSync };
+      const r = await renderSourceRecord(rec);
+      const prev = state.localAssets[it.uid];
+      const base = prev ? prev.item : { ...it };
+      ["svg_url", "dark_svg_url", "dual_svg_urls", "client_themed_url", "client_themed_svg", "client_theme_key"].forEach((k) => delete base[k]);
+      base.theme = theme;
+      if (it.category === "models" && state.editTarget === "yaml") {
+        try { base.title = String(WC().parseYamlLite(ta.value).title || base.title); } catch (_) {}
+      }
+      state.localAssets[it.uid] = { item: base, source: src, svg: r.svg, lightSvg: r.lightSvg || null, darkSvg: r.darkSvg || null };
+      saveLocalAssets();
+      delete state.drafts[it.uid];
+      touchedDraftUids.add(it.uid);
+      saveDraftsToStorage();
+      state.diskSource = JSON.parse(JSON.stringify(src));
+      state.activeSource = JSON.parse(JSON.stringify(src));
+      state.isDirty = false;
+      state.errorLoc = null;
+      if (state.diffOpen) setDiffOpen(false);
+      const ms = Math.round(performance.now() - t0);
+      setDiag("ok", "✓ 已编译并更新 SVG", `${ms}ms`);
+      logLine(`PASS  [${it.id}] 网页端编译渲染 ${ms}ms`);
+      toast(`已更新 ${it.id}.svg`);
+      applyCatalog(state.baseCatalogData, true);
+    } catch (e) {
+      const mm = String(e.message).match(/line\s+(\d+)/i);
+      setDiag("error", `✗ ${e.message}`, e.network ? "网络" : "", e.line || mm ? { line: e.line || parseInt(mm[1], 10), col: 1, target: state.editTarget } : null);
+      logLine(`ERROR [${it.id}] ${e.message}`);
+    } finally {
+      setCanvasBusy(false);
+      delete btn.dataset.saving;
+      syncEditorOverlay();
+    }
+  }
+
+  function validateCodeWeb(silent) {
+    const ta = $("codeRawTextarea");
+    if (ta.readOnly) { setDiag("ok", "当前为只读派生视图，切换至 PlantUML 标签可编辑与预检", ""); return { valid: true }; }
+    const t0 = performance.now();
+    try {
+      if (state.editTarget === "yaml" && state.activeSource.primary_kind === "yaml") {
+        const { puml } = compileModelYaml(ta.value);
+        if (state.isDirty) state.activeSource.puml_content = puml;
+      } else if (state.editTarget === "puml") {
+        WC().buildSelfContainedPuml(ta.value, { category: getItem(state.activeUid)?.category });
+      }
+      setDiag("ok", "✓ 本地预检通过（YAML 结构与安全规则；完整语法由编译引擎在渲染时校验）", `${Math.round(performance.now() - t0)}ms`);
+      if (!silent) toast("本地预检通过");
+      return { valid: true };
+    } catch (e) {
+      const mm = String(e.message).match(/line\s+(\d+)/i);
+      setDiag("error", `✗ ${e.message}`, "", e.line || mm ? { line: e.line || parseInt(mm[1], 10), col: 1, target: state.editTarget } : null);
+      return { valid: false };
+    }
+  }
+
+  async function createModelWeb() {
+    const yamlText = $("newYaml").value;
+    const btn = $("btnSubmitCreate");
+    btn.disabled = true;
+    btn.textContent = "创建中...";
+    setCreateError("");
+    try {
+      const { model, puml } = compileModelYaml(yamlText);
+      const rawSlug = $("newSlug").value.trim();
+      const id = sanitizeId(rawSlug ? (rawSlug.startsWith("km_") ? rawSlug : `km_${rawSlug}`) : model.id, `km_custom_${Date.now().toString().slice(-4)}`);
+      if (state.items.some((x) => x.uid === `models:${id}`)) throw new Error(`模型标识 ${id} 已存在`);
+      const theme = String(model.theme || $("newTheme").value || "nord_light");
+      const la = newLocalAssetShell("models", id, String(model.title || id), String(model.diagram_type || "activity").toUpperCase(), theme, true, {
+        primary_kind: "yaml", yaml_label: "YAML 模型", yaml_readonly: false, has_yaml_tab: true,
+        yaml_content: yamlText, puml_content: puml, source_path: `data/models/${id}.yaml`, puml_path: `data/models/puml/${id}.puml`,
+      });
+      const r = await renderSourceRecord({ category: "models", puml, defaultTheme: theme, supportsDual: true, dual: $("newDualChk").checked });
+      Object.assign(la, { svg: r.svg, lightSvg: r.lightSvg || null, darkSvg: r.darkSvg || null });
+      state.localAssets[la.item.uid] = la;
+      saveLocalAssets();
+      closeDialog("createModal");
+      state.activeUid = la.item.uid;
+      applyCatalog(state.baseCatalogData, true);
+      switchMode("studio", la.item.uid);
+      toast(`已创建 ${id}.svg（保存在本浏览器）`);
+    } catch (e) {
+      setCreateError(`✗ 创建未通过：${e.message}`, false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "创建并渲染";
+    }
+  }
+
+  async function triggerDualRenderWeb(it) {
+    const la = state.localAssets[it.uid];
+    const srcRec = la ? la.source : null;
+    let puml;
+    if (srcRec) puml = sourceToPumlRecord(la);
+    else {
+      const r = await fetch(`./api/source/${encodeURIComponent(it.category)}__${encodeURIComponent(it.id)}.json`);
+      puml = (await r.json()).puml_content;
+    }
+    setCanvasBusy(true);
+    try {
+      const lightSvg = (await renderPumlViaEngine(puml, it.category, "nord_light")).svg;
+      const darkSvg = (await renderPumlViaEngine(puml, it.category, "tech_slate")).svg;
+      const prev = state.localAssets[it.uid];
+      if (prev) Object.assign(prev, { lightSvg, darkSvg });
+      else {
+        const svgR = await fetch(it.svg_url);
+        const base = { ...it };
+        ["svg_url", "dark_svg_url", "dual_svg_urls"].forEach((k) => delete base[k]);
+        state.localAssets[it.uid] = { item: base, source: null, svg: svgR.ok ? await svgR.text() : lightSvg, lightSvg, darkSvg };
+      }
+      saveLocalAssets();
+      applyCatalog(state.baseCatalogData, true);
+      toast(`已生成 ${it.id} 双主题图版`);
+    } catch (e) {
+      toast(`双主题渲染失败: ${e.message}`);
+    } finally {
+      setCanvasBusy(false);
+    }
+  }
+
+  async function cloneActiveModelWeb(it) {
+    const la = state.localAssets[it.uid];
+    let src;
+    if (la && la.source) src = JSON.parse(JSON.stringify(la.source));
+    else {
+      const r = await fetch(`./api/source/${encodeURIComponent(it.category)}__${encodeURIComponent(it.id)}.json`);
+      if (!r.ok) throw new Error("读取源码失败");
+      src = await r.json();
+    }
+    let n = 2;
+    while (state.items.some((x) => x.uid === `models:${it.id}_copy${n}`)) n++;
+    const newId = `${it.id}_copy${n}`;
+    const yamlText = String(src.yaml_content || "").replace(/^id:\s*.+$/m, () => `id: ${newId}`);
+    const { puml } = compileModelYaml(yamlText);
+    const ns = { ...src, yaml_content: yamlText, puml_content: puml, source_path: `data/models/${newId}.yaml`, puml_path: `data/models/puml/${newId}.puml`, __editedTarget: "yaml" };
+    const shell = newLocalAssetShell("models", newId, `${it.title}（副本）`, it.modality, it.theme, true, ns);
+    const r = await renderSourceRecord({ category: "models", puml, defaultTheme: it.theme, supportsDual: true, dual: state.dualSync });
+    Object.assign(shell, { svg: r.svg, lightSvg: r.lightSvg || null, darkSvg: r.darkSvg || null });
+    state.localAssets[shell.item.uid] = shell;
+    saveLocalAssets();
+    state.activeUid = shell.item.uid;
+    applyCatalog(state.baseCatalogData, true);
+    switchMode("studio", shell.item.uid);
+    toast(`已克隆副本: ${newId}`);
+  }
+
+  function deleteLocalAssetWeb(it) {
+    const isOverride = Boolean(state.baseCatalogData && state.baseCatalogData.items.some((b) => b.uid === it.uid));
+    delete state.localAssets[it.uid];
+    delete state.drafts[it.uid];
+    touchedDraftUids.add(it.uid);
+    saveDraftsToStorage();
+    saveLocalAssets();
+    const idx = state.items.findIndex((x) => x.uid === it.uid);
+    const fallback = state.items[idx + 1] || state.items[idx - 1] || null;
+    state.activeUid = isOverride ? it.uid : fallback ? fallback.uid : null;
+    applyCatalog(state.baseCatalogData, true);
+    if (state.mode === "studio" && state.activeUid) selectStudioAsset(state.activeUid);
+    toast(isOverride ? `已还原 ${it.id} 的内置版本` : `已删除本地模型 ${it.id}`);
+  }
+
+  async function fetchBuiltinPuml(it) {
+    const la = state.localAssets[it.uid];
+    if (la && la.source) return sourceToPumlRecord(la);
+    const r = await fetch(`./api/source/${encodeURIComponent(it.category)}__${encodeURIComponent(it.id)}.json`);
+    if (!r.ok) throw new Error(`读取源码失败 (${r.status})`);
+    const d = await r.json();
+    return d.puml_content;
+  }
+
   /* ==================== Event Bindings ==================== */
   function init() {
+    loadLocalAssets();
     const isMac = /Mac|iPod|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || "");
     if ($("cmdKeycap")) $("cmdKeycap").textContent = isMac ? "⌘K" : "Ctrl K";
 
+    syncStaticHostChrome();
     loadDraftsFromStorage();
     setAppearance(state.appearance);
     bindCurtainEvents();
@@ -3195,6 +4767,22 @@
       e.stopPropagation();
       setQlMoreOpen(!$("qlMoreMenu").classList.contains("open"));
     });
+    $("qlMoreMenu")?.addEventListener("keydown", (e) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      const items = Array.from($("qlMoreMenu").querySelectorAll('[role="menuitem"]')).filter(
+        (el) => !el.classList.contains("hidden") && el.offsetParent !== null
+      );
+      if (!items.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const curIdx = items.indexOf(document.activeElement);
+      let nextIdx = 0;
+      if (e.key === "ArrowDown") nextIdx = curIdx < 0 ? 0 : (curIdx + 1) % items.length;
+      else if (e.key === "ArrowUp") nextIdx = curIdx <= 0 ? items.length - 1 : curIdx - 1;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = items.length - 1;
+      items[nextIdx]?.focus({ preventScroll: true });
+    });
 
     // Build Popover
     const buildWrap = document.querySelector(".build-wrap");
@@ -3241,15 +4829,16 @@
     $("btnStudioClone")?.addEventListener("click", cloneActiveModel);
     $("btnStudioDelete")?.addEventListener("click", deleteActiveModel);
     $("studioThemeSelect")?.addEventListener("change", async (e) => {
-      if (state.isStaticHost) {
+      const nextTheme = e.target.value;
+      if (state.isStaticHost && guardStaticHostOffline()) {
         const curIt = getItem(state.activeUid);
         if (curIt && curIt.theme) e.target.value = curIt.theme;
-        guardStaticHost("主题实时重编译");
         return;
       }
-      const nextTheme = e.target.value;
-      if (state.loadedSourceUid !== state.activeUid && state.activeSourcePromise) {
-        await state.activeSourcePromise;
+      if (state.activeSourcePromise) {
+        try {
+          await state.activeSourcePromise;
+        } catch (_) {}
       }
       const it = getItem(state.activeUid);
       if (!it || it.category !== "models" || !nextTheme) return;
@@ -3383,6 +4972,54 @@
       state.useBuildCache = !state.useBuildCache;
       $("swBuildCache").classList.toggle("on", state.useBuildCache);
       $("swBuildCache").setAttribute("aria-checked", String(state.useBuildCache));
+    });
+
+    $("buildThemeSelect")?.addEventListener("change", (e) => {
+      state.batchTheme = e.target.value || "auto";
+      updateBuildThemeSwatches();
+    });
+    $("btnDownloadThemeTpl")?.addEventListener("click", downloadStarterThemeTemplate);
+    $("btnUploadTheme")?.addEventListener("click", () => {
+      if ($("themeFileInput")) {
+        $("themeFileInput").value = "";
+        $("themeFileInput").click();
+      }
+    });
+    $("themeFileInput")?.addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        await handleCustomThemeFileUpload(f);
+      } catch (err) {
+        toast(`导入主题失败: ${err.message}`);
+      } finally {
+        e.target.value = "";
+      }
+    });
+    $("btnDeleteCustomTheme")?.addEventListener("click", deleteSelectedCustomTheme);
+    $("btnImportSources")?.addEventListener("click", () => {
+      const inp = $("sourceFilesInput");
+      if (inp) { inp.value = ""; inp.click(); }
+    });
+    $("sourceFilesInput")?.addEventListener("change", async (e) => {
+      const files = e.target.files;
+      try { await importSourceFilesWeb(files); } finally { e.target.value = ""; }
+    });
+    $("btnClearLocalAssets")?.addEventListener("click", () => {
+      state.localAssets = {};
+      saveLocalAssets();
+      applyCatalog(state.baseCatalogData, true);
+      toast("已清空浏览器中导入/新建/修改的本地图表");
+    });
+    $("webEngineSelect")?.addEventListener("change", (e) => {
+      state.webEngineMode = e.target.value;
+      try { localStorage.setItem(WEB_ENGINE_PREF_KEY, JSON.stringify({ mode: state.webEngineMode, url: state.webEngineCustomUrl })); } catch (_) {}
+      syncWebEngineUI();
+      if (state.webEngineMode === "custom") $("webEngineUrlInput")?.focus();
+    });
+    $("webEngineUrlInput")?.addEventListener("input", (e) => {
+      state.webEngineCustomUrl = e.target.value;
+      try { localStorage.setItem(WEB_ENGINE_PREF_KEY, JSON.stringify({ mode: state.webEngineMode, url: state.webEngineCustomUrl })); } catch (_) {}
     });
 
     $("btnRunBatch").addEventListener("click", () => {
@@ -3523,11 +5160,12 @@
       }
       const kind = state.editTarget === "yaml" ? "yaml" : "puml";
       const preset = $("studioLayoutSelect")?.value || "auto";
+      const category = getItem(state.activeUid)?.category || null;
       try {
         const res = await fetch("/api/optimize-layout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: ta.value, kind, preset }),
+          body: JSON.stringify({ content: ta.value, kind, preset, category }),
         });
         const data = await res.json();
         if (data.ok && data.changed) {
@@ -3629,8 +5267,9 @@
     $("stExportPng")?.addEventListener("click", () => {
       const it = getItem(state.activeUid);
       if (!it) return;
-      const vis = getPreviewVisual(it, true);
-      const themeSuffix = it.has_dual_themes ? (vis.isDark ? ".tech_slate" : ".nord_light") : "";
+      const vis = getPreviewVisual(it, true, true);
+      const canFlipSingle = Boolean(it.has_dual_themes || it.dark_svg_url);
+      const themeSuffix = canFlipSingle && vis.themeKey ? `.${vis.themeKey}` : "";
       exportSvgToPng(
         vis.url || it.svg_url,
         `${it.id}${themeSuffix}`,
@@ -3640,26 +5279,66 @@
     });
     $("stSingleFlipTheme")?.addEventListener("click", () => {
       const it = getItem(state.activeUid);
-      if (!it || !it.has_dual_themes) return;
-      const curVis = getPreviewVisual(it, true);
+      if (!it || !(it.has_dual_themes || it.dark_svg_url)) return;
+      const curVis = getPreviewVisual(it, true, true);
       state.plateThemeOverrides[it.uid] = curVis.isDark ? "light" : "dark";
       renderStudioBoards();
     });
 
     // Mobile Studio Switch
+    $("mobTabCanvas").setAttribute("tabindex", "0");
+    $("mobTabCode").setAttribute("tabindex", "-1");
     $("mobTabCanvas").addEventListener("click", () => {
       $("paneStudio").setAttribute("data-mob-tab", "canvas");
       $("mobTabCanvas").classList.add("active");
       $("mobTabCanvas").setAttribute("aria-selected", "true");
+      $("mobTabCanvas").setAttribute("tabindex", "0");
       $("mobTabCode").classList.remove("active");
       $("mobTabCode").setAttribute("aria-selected", "false");
+      $("mobTabCode").setAttribute("tabindex", "-1");
     });
     $("mobTabCode").addEventListener("click", () => {
       $("paneStudio").setAttribute("data-mob-tab", "code");
       $("mobTabCode").classList.add("active");
       $("mobTabCode").setAttribute("aria-selected", "true");
+      $("mobTabCode").setAttribute("tabindex", "0");
       $("mobTabCanvas").classList.remove("active");
       $("mobTabCanvas").setAttribute("aria-selected", "false");
+      $("mobTabCanvas").setAttribute("tabindex", "-1");
+    });
+
+    // WAI-ARIA Tablist Keyboard Navigation (ArrowLeft / ArrowRight / Home / End)
+    document.addEventListener("keydown", (e) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      const tabEl = document.activeElement?.closest?.('[role="tab"]');
+      if (!tabEl) return;
+      const tablist = tabEl.closest('[role="tablist"]');
+      if (!tablist) return;
+      const tabs = Array.from(tablist.querySelectorAll('[role="tab"]')).filter(
+        (el) => !el.classList.contains("hidden") && !el.disabled && el.offsetParent !== null
+      );
+      if (tabs.length < 2) return;
+      const curIdx = tabs.indexOf(tabEl);
+      if (curIdx < 0) return;
+      e.preventDefault();
+      let nextIdx = curIdx;
+      if (e.key === "ArrowRight") nextIdx = (curIdx + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (curIdx - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = tabs.length - 1;
+      const nextTab = tabs[nextIdx];
+      if (nextTab) {
+        nextTab.click();
+        const refreshedTabs = Array.from(tablist.querySelectorAll('[role="tab"]')).filter(
+          (el) => !el.classList.contains("hidden") && !el.disabled && el.offsetParent !== null
+        );
+        const focusTarget = refreshedTabs[nextIdx] || nextTab;
+        try {
+          focusTarget.focus({ preventScroll: true });
+        } catch (_) {
+          focusTarget.focus();
+        }
+      }
     });
 
     // Quick Look Lightbox
@@ -3668,11 +5347,13 @@
     $("qlPrev")?.addEventListener("click", () => stepQuickLook(-1));
     $("qlNext")?.addEventListener("click", () => stepQuickLook(1));
     $("qlZoomIn").addEventListener("click", () => {
+      $("qlPanHint")?.classList.add("faded");
       setPanZoomSmooth(true, true);
       state.qlZoom = Math.min(6, +(state.qlZoom + 0.25).toFixed(2));
       applyQlTransform();
     });
     $("qlZoomOut").addEventListener("click", () => {
+      $("qlPanHint")?.classList.add("faded");
       setPanZoomSmooth(true, true);
       state.qlZoom = Math.max(0.4, +(state.qlZoom - 0.25).toFixed(2));
       applyQlTransform();
@@ -3719,31 +5400,42 @@
       closeDialog("qlModal");
       openCompare(uid);
     });
+    $("qlMoreCompare")?.addEventListener("click", () => {
+      setQlMoreOpen(false);
+      const uid = state.qlUid;
+      closeDialog("qlModal");
+      openCompare(uid);
+    });
     $("qlDownloadPng")?.addEventListener("click", () => {
       setQlMoreOpen(false);
       const it = getItem(state.qlUid);
       if (!it) return;
-      const svgUrl = $("qlImg")?.getAttribute("src") || it.svg_url;
-      const suffix = it.has_dual_themes ? (state.qlDark ? ".tech_slate" : ".nord_light") : "";
+      const qVis = resolveQuickLookVisual(it, state.qlDark);
+      const svgUrl = $("qlImg")?.getAttribute("src") || qVis.url || it.svg_url;
+      const suffix = qVis.canFlip && qVis.themeKey ? `.${qVis.themeKey}` : "";
       exportSvgToPng(
         svgUrl,
         `${it.id}${suffix}`,
-        state.qlDark ? "dark" : it.theme === "classic_ivory" ? "ivory" : "light",
+        qVis.isDark ? "dark" : qVis.isIvory ? "ivory" : "light",
         false
       );
     });
-    $("qlCopyPng")?.addEventListener("click", () => {
+    const handleQlCopyPng = () => {
+      setQlMoreOpen(false);
       const it = getItem(state.qlUid);
       if (!it) return;
-      const svgUrl = $("qlImg")?.getAttribute("src") || it.svg_url;
-      const suffix = it.has_dual_themes ? (state.qlDark ? ".tech_slate" : ".nord_light") : "";
+      const qVis = resolveQuickLookVisual(it, state.qlDark);
+      const svgUrl = $("qlImg")?.getAttribute("src") || qVis.url || it.svg_url;
+      const suffix = qVis.canFlip && qVis.themeKey ? `.${qVis.themeKey}` : "";
       exportSvgToPng(
         svgUrl,
         `${it.id}${suffix}`,
-        state.qlDark ? "dark" : it.theme === "classic_ivory" ? "ivory" : "light",
+        qVis.isDark ? "dark" : qVis.isIvory ? "ivory" : "light",
         true
       );
-    });
+    };
+    $("qlCopyPng")?.addEventListener("click", handleQlCopyPng);
+    $("qlMoreCopyPng")?.addEventListener("click", handleQlCopyPng);
     $("qlCopySvg")?.addEventListener("click", () => {
       setQlMoreOpen(false);
       const it = getItem(state.qlUid);
@@ -3799,7 +5491,7 @@
     $("newTitle").addEventListener("input", patchNewYamlHeaderFields);
     $("newYaml").addEventListener("input", () => {
       const meta = extractYamlHeaderMeta($("newYaml").value);
-      if (meta.theme && ["nord_light", "tech_slate", "classic_ivory"].includes(meta.theme)) {
+      if (meta.theme && Object.prototype.hasOwnProperty.call(THEME_SHORT_NAMES, meta.theme)) {
         $("newTheme").value = meta.theme;
       }
       setCreateError("");
@@ -3932,7 +5624,9 @@
       if (e.code === "Space") {
         e.preventDefault();
         const uid = state.mode === "studio" ? state.activeUid : state.selectedLibUid || state.pinnedUid;
-        openQuickLook(uid);
+        const targetIt = getItem(uid);
+        const curDark = targetIt ? getPreviewVisual(targetIt, true, state.mode === "studio").isDark : null;
+        openQuickLook(uid, curDark);
       }
     });
 
