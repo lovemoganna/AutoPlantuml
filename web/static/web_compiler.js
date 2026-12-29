@@ -200,17 +200,18 @@
         `title { FontColor ${pal.title_fg || pal.fg || "#0F172A"}; FontSize 17; FontStyle bold }`, "</style>"];
       return framed("ebnf", arr(model.rules).map(S), style);
     }
-    if (dtype === "nwdiag") return framed("uml", nwdiag(model, pal.highlight_bg || "#EFF6FF"));
+    if (dtype === "nwdiag") return framed("nwdiag", nwdiag(model, pal.highlight_bg || "#EFF6FF"));
+    if (dtype === "chart") return framed("salt", chart(model, id, version, source, unit));
 
     L.push("@startuml", themeInc, macroInc);
     if (["component", "class", "state"].includes(dtype)) L.push("skinparam linetype ortho", "skinparam nodesep 42", "skinparam ranksep 56");
     L.push(`title ${title}`);
-    if (!["chart", "timing"].includes(dtype)) {
+    if (dtype !== "timing") {
       L.push(`$model_meta("${id}", "${version}", "${updated}")`);
       if (source && source !== "未知源") L.push(`$citation("${source}", "${unit}")`);
     }
     L.push("");
-    const fn = { activity, sequence, chart: (m) => chart(m, id, version, source, unit), state, component, timing: (m) => timing(m, isDark), class: classModel }[dtype];
+    const fn = { activity, sequence, state, component, timing: (m) => timing(m, isDark), class: classModel }[dtype];
     if (!fn) throw new Error(`暂不支持的模型类型: ${dtype}`);
     L.push(...fn(model));
     L.push("@enduml");
@@ -263,7 +264,7 @@
   function chart(m, id, version, source, unit) {
     const mt = m.metrics_table || {};
     const headers = arr(mt.headers).length ? mt.headers : ["指标维度", "旧方案", "DiagramLoop", "复利提升"];
-    const o = ["salt", "{", `  "知识资产 ID: ${id}  ·  版本: v${version}  ·  计量单位: ${unit}"`, "  .", "  {#",
+    const o = ["{", `  "知识资产 ID: ${id}  ·  版本: v${version}  ·  计量单位: ${unit}"`, "  .", "  {#",
       "    " + headers.map((h) => `<b>${S(h)}</b>`).join(" | ")];
     arr(mt.rows).forEach((r) => o.push("    " + arr(r).map(S).join(" | ")));
     o.push("  }", "  .");
@@ -442,11 +443,31 @@
     return "uml";
   }
 
+  const DEPRECATED_PAD_RE = /^[ \t]*skinparam[ \t]+(?:ParticipantPadding|BoxPadding|Padding)\b[^\r\n]*$/gim;
+
+  function sanitizeDeprecatedSkinparams(src) {
+    if (!src) return "";
+    const pm = src.match(/^[ \t]*skinparam[ \t]+ParticipantPadding[ \t]+(\d+)/im);
+    const bm = src.match(/^[ \t]*skinparam[ \t]+BoxPadding[ \t]+(\d+)/im);
+    let cleaned = src.replace(DEPRECATED_PAD_RE, "");
+    if ((pm || bm) && !/sequenceDiagram\s*\{/i.test(cleaned)) {
+      const seqRule = `sequenceDiagram { participant { Padding ${pm ? pm[1] : 20} } box { Padding ${bm ? bm[1] : 18} } }`;
+      if (/<\s*style\s*>/i.test(cleaned)) {
+        cleaned = cleaned.replace(/<\s*style\s*>/i, (m0) => `${m0}\n${seqRule}`);
+      } else {
+        cleaned += `\n<style>\n${seqRule}\n</style>`;
+      }
+    }
+    return cleaned;
+  }
+
   function synthesizeStyleBlock(themeSrc, meta) {
-    if (/<\s*style\s*>/i.test(themeSrc) || !meta || !meta.palette) return themeSrc;
+    const cleaned = sanitizeDeprecatedSkinparams(themeSrc);
+    if (/<\s*style\s*>/i.test(cleaned) || !meta || !meta.palette) return cleaned;
     const p = meta.palette;
     const rootFg = meta.is_dark ? "#FFFFFF" : "#0F172A";
-    return `${themeSrc}\n<style>\ndocument { BackGroundColor ${p.canvas_bg}; Margin 12 }\n` +
+    return `${cleaned}\n<style>\ndocument { BackGroundColor ${p.canvas_bg}; Margin 12 }\n` +
+      `sequenceDiagram { participant { Padding 20 } box { Padding 18 } }\n` +
       `mindmapDiagram { node { BackgroundColor ${p.card_bg}; LineColor ${p.border}; FontColor ${p.fg}; RoundCorner 12; Padding 10 }\n` +
       `  :depth(0) { BackgroundColor ${p.accent}; LineColor ${p.accent}; FontColor ${rootFg}; FontStyle bold } }\n` +
       `wbsDiagram { node { BackgroundColor ${p.card_bg}; LineColor ${p.border}; FontColor ${p.fg}; RoundCorner 8 }\n` +
@@ -462,10 +483,24 @@
     if (/!include(?:url|sub|_many|_once)?\s+["']?(?:https?|ftp|file):\/\//i.test(body) || /%(?:getenv|load_json|file_exists|dirpath)\b/i.test(body)) {
       throw new Error("安全拦截：源码包含禁止的外部包含或系统函数");
     }
+    body = sanitizeDeprecatedSkinparams(body);
     let m = body.match(START_RE);
     let tag;
     if (!m) { tag = inferStartTag(body, opts.category); body = `@start${tag}\n${body}\n@end${tag}`; }
     else tag = m[1].toLowerCase();
+
+    if (tag === "uml") {
+      if (/^[ \t]*nwdiag[ \t]*\{/im.test(body)) {
+        tag = "nwdiag";
+        body = body.replace(/^\s*@startuml\b/im, "@startnwdiag").replace(/^\s*@enduml\b/im, "@endnwdiag");
+      } else if (/^[ \t]*salt[ \t]*\n[ \t]*\{/im.test(body)) {
+        tag = "salt";
+        body = body
+          .replace(/^\s*@startuml\b/im, "@startsalt")
+          .replace(/^[ \t]*salt[ \t]*\n([ \t]*\{)/im, "$1")
+          .replace(/^\s*@enduml\b/im, "@endsalt");
+      }
+    }
 
     const hadTheme = (body.match(new RegExp(THEME_INC_RE.source, "im")) || [])[0];
     const hadThemeId = hadTheme ? ((hadTheme.match(/themes\/([\w./-]+?)\.puml/i) || [])[1] || "nord_light").split("/").pop() : null;

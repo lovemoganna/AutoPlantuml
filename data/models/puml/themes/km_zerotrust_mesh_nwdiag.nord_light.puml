@@ -1,4 +1,4 @@
-@startuml
+@startnwdiag
 !include templates/themes/nord_light.puml
 title DiagramLoop｜零信任微隔离与多网格物理网络拓扑 (nwdiag)
 nwdiag {
@@ -24,4 +24,4 @@ nwdiag {
     ZeroTrust_HSM_KMS [address = "172.20.1.99", shape = "node", description = "硬件级密钥管理安全隔离区"]
   }
 }
-@enduml
+@endnwdiag

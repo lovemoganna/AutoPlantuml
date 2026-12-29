@@ -130,11 +130,18 @@ class DiagramLoopEngine:
             lines.append("@endebnf")
             return "\n".join(lines)
         elif dtype == "nwdiag":
-            lines.append("@startuml")
+            lines.append("@startnwdiag")
             lines.append(f'!include {theme_abs_path}')
             lines.append(f'title {title}')
             lines.extend(self._render_nwdiag_model(model))
-            lines.append("@enduml")
+            lines.append("@endnwdiag")
+            return "\n".join(lines)
+        elif dtype == "chart":
+            lines.append("@startsalt")
+            lines.append(f'!include {theme_abs_path}')
+            lines.append(f'title {title}')
+            lines.extend(self._render_chart_model(model))
+            lines.append("@endsalt")
             return "\n".join(lines)
 
         # 标准 UML/扩展图表处理
@@ -161,8 +168,6 @@ class DiagramLoopEngine:
             lines.extend(self._render_activity_model(model))
         elif dtype == "sequence":
             lines.extend(self._render_sequence_model(model))
-        elif dtype == "chart":
-            lines.extend(self._render_chart_model(model))
         elif dtype == "state":
             lines.extend(self._render_state_model(model, layout_plan))
         elif dtype == "component":
@@ -267,7 +272,6 @@ class DiagramLoopEngine:
         rows = metrics_table.get("rows", [])
         chart_note = model.get("chart_note", "")
 
-        lines.append('salt')
         lines.append('{')
         lines.append(f'  "知识资产 ID: {m_id}  ·  版本: v{version}  ·  计量单位: {unit}"')
         lines.append('  .')

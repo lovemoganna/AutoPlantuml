@@ -1811,6 +1811,28 @@ def test_29_static_site_web_batch_import_compile_edit_create_and_zip(
         )
         assert any("#16161E" in p or "16161E" in p.upper() for p in seen_payloads), "tokyo_night theme not inlined"
         assert all("!include" not in p for p in seen_payloads)
+        assert all("ParticipantPadding" not in p and "BoxPadding" not in p for p in seen_payloads), (
+            "Deprecated Padding skinparams must never leak into compiled payloads"
+        )
+
+        # Verify legacy @startuml nwdiag/salt & deprecated ParticipantPadding auto-upgrade in web_compiler.js
+        upgraded_checks = pg.evaluate(
+            """() => {
+              const W = window.AutoPlantWeb;
+              const nw = W.buildSelfContainedPuml(
+                '@startuml\\nskinparam ParticipantPadding 24\\nnwdiag {\\n  network dmz { web01 }\\n}\\n@enduml',
+                { category: 'models' }
+              );
+              const salt = W.buildSelfContainedPuml(
+                '@startuml\\nsalt\\n{\\n  A | B\\n}\\n@enduml',
+                { category: 'models' }
+              );
+              return { nwPuml: nw.puml, nwTag: nw.tag, saltPuml: salt.puml, saltTag: salt.tag };
+            }"""
+        )
+        assert upgraded_checks["nwTag"] == "nwdiag" and upgraded_checks["nwPuml"].startswith("@startnwdiag")
+        assert "ParticipantPadding" not in upgraded_checks["nwPuml"] and "Padding 24" in upgraded_checks["nwPuml"]
+        assert upgraded_checks["saltTag"] == "salt" and upgraded_checks["saltPuml"].startswith("@startsalt")
 
         # 7. ZIP export contains imported + built-in SVGs
         pg.click("#btnOpenBuild")

@@ -8,8 +8,8 @@
     "source_model": "data/models/flow_knowledge_compounding.yaml",
     "puml_file": "data/models/puml/km_flow_compounding.puml",
     "svg_file": "output/models/km_flow_compounding.svg",
-    "size": "25.5 KB",
-    "content_hash": "b320af8a461cc12be1a8d4c1",
+    "size": "25.3 KB",
+    "content_hash": "f4a1305a58fce122b13935ab",
     "metadata": {
       "source": "DiagramLoop Architecture Whitepaper 2026",
       "unit": "阶段流转",
@@ -18,7 +18,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:18:28.966906",
+    "updated_at": "2026-12-29T04:41:54.276256",
     "dual_themes": {
       "nord_light": "output/models/themes/km_flow_compounding.nord_light.svg",
       "tech_slate": "output/models/themes/km_flow_compounding.tech_slate.svg"
@@ -33,8 +33,8 @@
     "source_model": "data/models/metrics_compounding_roi.yaml",
     "puml_file": "data/models/puml/km_metrics_compounding_roi.puml",
     "svg_file": "output/models/km_metrics_compounding_roi.svg",
-    "size": "21.2 KB",
-    "content_hash": "32bb491da306bc6c0ed10e61",
+    "size": "23.5 KB",
+    "content_hash": "4c28159734ce04657cff6ba1",
     "metadata": {
       "source": "Enterprise Architecture Benchmark 2026Q1 (N=120 Diagrams)",
       "unit": "多维基准指标 (人时/错误率/复用率/维护成本)",
@@ -43,7 +43,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:18:30.599638",
+    "updated_at": "2026-12-29T04:41:58.315560",
     "dual_themes": {
       "nord_light": "output/models/themes/km_metrics_compounding_roi.nord_light.svg",
       "tech_slate": "output/models/themes/km_metrics_compounding_roi.tech_slate.svg"
@@ -59,7 +59,7 @@
     "puml_file": "data/models/puml/km_sequence_propagation.puml",
     "svg_file": "output/models/km_sequence_propagation.svg",
     "size": "21.8 KB",
-    "content_hash": "40d6c9e1f054b85dcda26ff5",
+    "content_hash": "8ef7b87adc7c0e33ff2b68d1",
     "metadata": {
       "source": "Continuous Knowledge Integration (CKI) Specification",
       "unit": "交互调用",
@@ -68,7 +68,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:18:32.462572",
+    "updated_at": "2026-12-29T04:42:03.014083",
     "dual_themes": {
       "nord_light": "output/models/themes/km_sequence_propagation.nord_light.svg",
       "tech_slate": "output/models/themes/km_sequence_propagation.tech_slate.svg"
@@ -83,8 +83,8 @@
     "source_model": "data/models/component_zerotrust_rag.yaml",
     "puml_file": "data/models/puml/km_zerotrust_rag.puml",
     "svg_file": "output/models/km_zerotrust_rag.svg",
-    "size": "48.5 KB",
-    "content_hash": "0ca988ca9a6aa245db1fa3a2",
+    "size": "48.4 KB",
+    "content_hash": "bf7e9cf20555768e46ebf094",
     "metadata": {
       "source": "Enterprise Zero-Trust AI Reference Architecture 2026",
       "unit": "网络与数据拓扑",
@@ -93,7 +93,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-28T04:29:19.174365",
+    "updated_at": "2026-12-29T04:41:49.972953",
     "dual_themes": {
       "nord_light": "output/models/themes/km_zerotrust_rag.nord_light.svg",
       "tech_slate": "output/models/themes/km_zerotrust_rag.tech_slate.svg"
@@ -109,7 +109,7 @@
     "puml_file": "data/models/puml/km_kg_evolution_roadmap.puml",
     "svg_file": "output/models/km_kg_evolution_roadmap.svg",
     "size": "82.4 KB",
-    "content_hash": "87a9e4dca38ac10073136d67",
+    "content_hash": "4eb705dc170316a07b57d9b8",
     "metadata": {
       "source": "Cognitive Knowledge Engineering PMO 2026 Roadmap",
       "unit": "工程日 (Days) / 交付进度",
@@ -118,7 +118,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:27:46.865223",
+    "updated_at": "2026-12-29T04:41:57.264355",
     "dual_themes": {
       "nord_light": "output/models/themes/km_kg_evolution_roadmap.nord_light.svg",
       "tech_slate": "output/models/themes/km_kg_evolution_roadmap.tech_slate.svg"
@@ -134,7 +134,7 @@
     "puml_file": "data/models/puml/km_raft_consensus_timing.puml",
     "svg_file": "output/models/km_raft_consensus_timing.svg",
     "size": "25.6 KB",
-    "content_hash": "80bac1b09c10453c5a83f56d",
+    "content_hash": "a4347f80ab44ecad66be0755",
     "metadata": {
       "source": "Distributed Consensus Benchmark & TLA+ Specification",
       "unit": "微秒刻度 (Microseconds us)",
@@ -143,7 +143,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:18:34.931557",
+    "updated_at": "2026-12-29T04:42:12.469210",
     "dual_themes": {
       "nord_light": "output/models/themes/km_raft_consensus_timing.nord_light.svg",
       "tech_slate": "output/models/themes/km_raft_consensus_timing.tech_slate.svg"
@@ -158,8 +158,8 @@
     "source_model": "data/models/state_agent_cognitive_loop.yaml",
     "puml_file": "data/models/puml/km_agent_cognitive_loop.puml",
     "svg_file": "output/models/km_agent_cognitive_loop.svg",
-    "size": "37.1 KB",
-    "content_hash": "5c9e9c715eae51912b76910f",
+    "size": "37.0 KB",
+    "content_hash": "7d87fd9ea3f4921421359e39",
     "metadata": {
       "source": "Cognitive Architecture & Safety Alignment Spec 2026",
       "unit": "状态迁移",
@@ -168,7 +168,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:27:49.051963",
+    "updated_at": "2026-12-29T04:42:06.828178",
     "dual_themes": {
       "nord_light": "output/models/themes/km_agent_cognitive_loop.nord_light.svg",
       "tech_slate": "output/models/themes/km_agent_cognitive_loop.tech_slate.svg"
@@ -183,8 +183,8 @@
     "source_model": "data/models/class_ddd_knowledge_mesh.yaml",
     "puml_file": "data/models/puml/km_ddd_knowledge_mesh.puml",
     "svg_file": "output/models/km_ddd_knowledge_mesh.svg",
-    "size": "61.1 KB",
-    "content_hash": "fa0bf1c236446b86e866ae47",
+    "size": "60.8 KB",
+    "content_hash": "ed33da7900be0a626878bdae",
     "metadata": {
       "source": "Domain-Driven Tactical Architecture Specification 2026",
       "unit": "类/接口结构与不变量约束",
@@ -193,7 +193,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:18:27.405056",
+    "updated_at": "2026-12-29T04:41:47.291675",
     "dual_themes": {
       "nord_light": "output/models/themes/km_ddd_knowledge_mesh.nord_light.svg",
       "tech_slate": "output/models/themes/km_ddd_knowledge_mesh.tech_slate.svg"
@@ -209,7 +209,7 @@
     "puml_file": "data/models/puml/km_agent_dsl_grammar.puml",
     "svg_file": "output/models/km_agent_dsl_grammar.svg",
     "size": "44.5 KB",
-    "content_hash": "cae977f65ab8a8cdf4e50c64",
+    "content_hash": "e4b8d7a5dee761c641ea14e0",
     "metadata": {
       "source": "Neuro-Symbolic Cognitive DSL Working Group RFC-2026",
       "unit": "EBNF 语法产生式规则",
@@ -218,7 +218,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:18:28.175555",
+    "updated_at": "2026-12-29T04:41:50.632826",
     "dual_themes": {
       "nord_light": "output/models/themes/km_agent_dsl_grammar.nord_light.svg",
       "tech_slate": "output/models/themes/km_agent_dsl_grammar.tech_slate.svg"
@@ -234,7 +234,7 @@
     "puml_file": "data/models/puml/km_cognitive_architecture_mindmap.puml",
     "svg_file": "output/models/km_cognitive_architecture_mindmap.svg",
     "size": "19.0 KB",
-    "content_hash": "8dc044d41695dfa2bd252b75",
+    "content_hash": "89028c204d369c90887abfeb",
     "metadata": {
       "source": "Cognitive Agent Systems Handbook 2026",
       "unit": "分类学层级与架构模块",
@@ -243,7 +243,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:18:30.877996",
+    "updated_at": "2026-12-29T04:41:59.684792",
     "dual_themes": {
       "nord_light": "output/models/themes/km_cognitive_architecture_mindmap.nord_light.svg",
       "tech_slate": "output/models/themes/km_cognitive_architecture_mindmap.tech_slate.svg"
@@ -258,8 +258,8 @@
     "source_model": "data/models/nwdiag_zerotrust_mesh.yaml",
     "puml_file": "data/models/puml/km_zerotrust_mesh_nwdiag.puml",
     "svg_file": "output/models/km_zerotrust_mesh_nwdiag.svg",
-    "size": "12.4 KB",
-    "content_hash": "3774641601d872d80a4213e0",
+    "size": "14.6 KB",
+    "content_hash": "215e517e2c2a391570f3452c",
     "metadata": {
       "source": "Cloud-Native Zero-Trust Security Specification 2026",
       "unit": "CIDR 网段与网络隔离域",
@@ -268,7 +268,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:27:47.964972",
+    "updated_at": "2026-12-29T04:42:01.232599",
     "dual_themes": {
       "nord_light": "output/models/themes/km_zerotrust_mesh_nwdiag.nord_light.svg",
       "tech_slate": "output/models/themes/km_zerotrust_mesh_nwdiag.tech_slate.svg"
@@ -284,7 +284,7 @@
     "puml_file": "data/models/puml/km_knowledge_governance_wbs.puml",
     "svg_file": "output/models/km_knowledge_governance_wbs.svg",
     "size": "19.8 KB",
-    "content_hash": "f7979ce21e23934e6785fbf0",
+    "content_hash": "38582e4fecdbd8ad77c4fefb",
     "metadata": {
       "source": "Software Architecture Economics & Asset Valuation 2026",
       "unit": "预算比重与工程拆解节点",
@@ -293,7 +293,7 @@
     },
     "syntax_valid": true,
     "render_valid": true,
-    "updated_at": "2026-12-27T05:18:36.121252",
+    "updated_at": "2026-12-29T04:42:13.483293",
     "dual_themes": {
       "nord_light": "output/models/themes/km_knowledge_governance_wbs.nord_light.svg",
       "tech_slate": "output/models/themes/km_knowledge_governance_wbs.tech_slate.svg"

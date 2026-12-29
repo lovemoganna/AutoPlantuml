@@ -90,18 +90,39 @@ def process_puml_files(settings: Settings, diagram_type: Optional[str] = None, v
 
 def collect_diagrams(settings: Settings, source_dir: Optional[Path] = None):
     """将生成的矢量图表 (.svg) 汇总到 output/all 目录（严格仅同步图片，绝不混入源码）"""
+    import os
     import shutil
+    import threading
+    import time
+
     all_dir = settings.OUTPUT_DIR / "all"
     all_dir.mkdir(parents=True, exist_ok=True)
-    
+
     dirs_to_scan = [source_dir] if source_dir else [
         d for d in settings.OUTPUT_DIR.iterdir() if d.is_dir() and d != all_dir
     ]
-    
+
     for d in dirs_to_scan:
         if d and d.exists() and d.is_dir():
             for file_path in d.glob("*.svg"):
-                shutil.copy2(file_path, all_dir / file_path.name)
+                dst = all_dir / file_path.name
+                tmp = dst.with_name(f".{dst.name}.tmp.{os.getpid()}.{threading.get_ident()}")
+                try:
+                    shutil.copy2(file_path, tmp)
+                    for attempt in range(4):
+                        try:
+                            os.replace(str(tmp), str(dst))
+                            break
+                        except OSError:
+                            if attempt == 3:
+                                raise
+                            time.sleep(0.05 * (attempt + 1))
+                finally:
+                    if tmp.exists():
+                        try:
+                            tmp.unlink()
+                        except OSError:
+                            pass
 
 
 async def process_diagram_loop_models(settings: Settings, artifacts_list: List[Dict[str, Any]]):

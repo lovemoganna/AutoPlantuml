@@ -27,10 +27,7 @@ skinparam packageStyle rectangle
 skinparam actorStyle awesome
 skinparam nodesep 40
 skinparam ranksep 52
-skinparam Padding 7
 skinparam wrapWidth 260
-skinparam ParticipantPadding 20
-skinparam BoxPadding 18
 skinparam responseMessageBelowArrow true
 skinparam maxMessageSize 220
 
@@ -244,6 +241,14 @@ skinparam salt {
 }
 
 <style>
+sequenceDiagram {
+  participant {
+    Padding 20
+  }
+  box {
+    Padding 18
+  }
+}
 document {
   BackGroundColor #0F0E17
   Margin 12

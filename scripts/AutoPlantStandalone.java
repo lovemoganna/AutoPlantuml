@@ -226,9 +226,13 @@ public class AutoPlantStandalone {
         String hlBg = mixHex(canvasBg, accent, dark ? 0.24 : 0.14);
 
         String augmentedInline = inlineContent;
-        if (augmentedInline != null && !Pattern.compile("<\\s*style\\s*>", Pattern.CASE_INSENSITIVE).matcher(augmentedInline).find()) {
-            augmentedInline = augmentedInline.stripTrailing() + "\n"
-                    + synthesizeStyleBlock(canvasBg, cardBg, zoneBg, border, accent, fg, hlBg);
+        if (augmentedInline != null) {
+            augmentedInline = augmentedInline.replaceAll(
+                    "(?mi)^[ \\t]*skinparam[ \\t]+(?:ParticipantPadding|BoxPadding|Padding)\\b[^\\r\\n]*\\r?\\n?", "");
+            if (!Pattern.compile("<\\s*style\\s*>", Pattern.CASE_INSENSITIVE).matcher(augmentedInline).find()) {
+                augmentedInline = augmentedInline.stripTrailing() + "\n"
+                        + synthesizeStyleBlock(canvasBg, cardBg, zoneBg, border, accent, fg, hlBg);
+            }
         }
         return new ThemeSpec(id, label, relPath, augmentedInline, false, dark,
                 canvasBg, cardBg, zoneBg, border, accent, fg, titleFg, hlBg);
@@ -241,6 +245,7 @@ public class AutoPlantStandalone {
         String sep = mixHex(border, bg, 0.35);
         return "<style>\n"
                 + "document { BackGroundColor " + bg + "; Margin 12 }\n"
+                + "sequenceDiagram { participant { Padding 20 } box { Padding 18 } }\n"
                 + "mindmapDiagram {\n"
                 + "  node { BackgroundColor " + card + "; LineColor " + border + "; LineThickness 1.25; FontColor " + fg + "; FontSize 13; RoundCorner 12; Padding 10; Margin 6; MaximumWidth 220; Shadowing 0.0 }\n"
                 + "  :depth(0) { BackgroundColor " + accent + "; LineColor " + accent + "; LineThickness 1.6; FontColor " + rootFg + "; FontSize 15; FontStyle bold; RoundCorner 14; Padding 13 }\n"

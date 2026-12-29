@@ -1,9 +1,6 @@
-@startuml
+@startsalt
 !include templates/themes/nord_light.puml
-!include templates/components/common_macros.puml
 title DiagramLoop｜知识资产复利与长期维护成本评估矩阵
-
-salt
 {
   "知识资产 ID: km_metrics_compounding_roi  ·  版本: v1.0.0  ·  计量单位: 多维基准指标 (人时/错误率/复用率/维护成本)"
   .
@@ -19,4 +16,4 @@ salt
   "数据基准来源: Enterprise Architecture Benchmark 2026Q1 (N=120 Diagrams)"
   "评估备注: 数据采集口径: 2026Q1 跨系统架构演进跟踪，样本文档覆盖 120 幅端到端企业架构与知识模型。"
 }
-@enduml
+@endsalt

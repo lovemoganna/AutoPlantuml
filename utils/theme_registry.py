@@ -322,11 +322,31 @@ def extract_palette_from_puml(puml_text: str) -> Dict[str, Any]:
 
 
 def synthesize_missing_style_block(clean_puml: str, palette: Dict[str, str], is_dark: bool) -> str:
-    """If a user-uploaded .puml theme only defines `skinparam` rules without PlantUML `<style>` blocks,
-    append a harmonized `<style>` block so MindMap, WBS, JSON, Gantt, NWDiag, and Timing diagrams also
-    render uniformly instead of falling back to raw default white/yellow boxes.
+    """Strip deprecated Padding skinparams (which trigger yellow warning banners in PlantUML 1.2025+)
+    and ensure a harmonized `<style>` block covers Sequence padding, MindMap, WBS, JSON, Gantt, NWDiag, and Timing.
     """
+    part_m = re.search(r"(?mi)^\s*skinparam\s+ParticipantPadding\s+(\d+)", clean_puml)
+    box_m = re.search(r"(?mi)^\s*skinparam\s+BoxPadding\s+(\d+)", clean_puml)
+    part_pad = part_m.group(1) if part_m else "20"
+    box_pad = box_m.group(1) if box_m else "18"
+    clean_puml = re.sub(
+        r"(?mi)^[ \t]*skinparam[ \t]+(?:ParticipantPadding|BoxPadding|Padding)\b[^\r\n]*\r?\n?",
+        "",
+        clean_puml,
+    )
+    seq_pad_block = (
+        f"sequenceDiagram {{\n  participant {{\n    Padding {part_pad}\n  }}\n"
+        f"  box {{\n    Padding {box_pad}\n  }}\n}}"
+    )
     if re.search(r"<\s*style\s*>", clean_puml, re.IGNORECASE):
+        if "sequenceDiagram" not in clean_puml:
+            clean_puml = re.sub(
+                r"(<\s*style\s*>)",
+                rf"\1\n{seq_pad_block}",
+                clean_puml,
+                count=1,
+                flags=re.IGNORECASE,
+            )
         return clean_puml
     bg = palette["canvas_bg"]
     card = palette["card_bg"]
@@ -345,6 +365,7 @@ document {{
   BackGroundColor {bg}
   Margin 12
 }}
+{seq_pad_block}
 mindmapDiagram {{
   node {{
     BackgroundColor {card}
