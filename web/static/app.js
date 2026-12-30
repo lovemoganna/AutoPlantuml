@@ -1391,7 +1391,7 @@
     }, 0);
   }
 
-  function applyCatalog(data, keepSelection = true) {
+  function applyCatalog(data, keepSelection = true, skipSourceReload = false) {
     if (data && !data.__mergedLocal) {
       state.baseCatalogData = JSON.parse(JSON.stringify(data));
     }
@@ -1480,7 +1480,9 @@
     syncLibraryLayoutUI();
     if (state.activeUid) {
       renderStudioBoards();
-      loadSource(state.activeUid);
+      if (!skipSourceReload) {
+        loadSource(state.activeUid);
+      }
     }
     updateBreadcrumbs();
   }
@@ -2725,7 +2727,8 @@
         void sb.offsetWidth;
         sb.classList.add("just-rendered");
       }
-      if (res.catalog) applyCatalog(res.catalog, true);
+      state.loadedSourceUid = it.uid;
+      if (res.catalog) applyCatalog(res.catalog, true, true);
       else await loadCatalog(true);
     } finally {
       setCanvasBusy(false);
@@ -3479,7 +3482,7 @@
       if (!resp.ok || !res.ok) throw new Error(res.detail || "克隆失败");
       const newUid = `models:${res.id}`;
       state.activeUid = newUid;
-      applyCatalog(res.catalog, true);
+      applyCatalog(res.catalog, true, true);
       switchMode("studio", newUid);
       if (state.activeSourcePromise) {
         await state.activeSourcePromise;
@@ -4846,7 +4849,8 @@
       setDiag("ok", "✓ 已编译并更新 SVG", `${ms}ms`);
       logLine(`PASS  [${it.id}] 网页端编译渲染 ${ms}ms`);
       toast(`已更新 ${it.id}.svg`);
-      applyCatalog(state.baseCatalogData, true);
+      state.loadedSourceUid = it.uid;
+      applyCatalog(state.baseCatalogData, true, true);
     } catch (e) {
       const mm = String(e.message).match(/line\s+(\d+)/i);
       setDiag("error", `✗ ${e.message}`, e.network ? "网络" : "", e.line || mm ? { line: e.line || parseInt(mm[1], 10), col: 1, target: state.editTarget } : null);

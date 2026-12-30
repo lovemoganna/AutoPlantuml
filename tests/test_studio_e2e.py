@@ -798,7 +798,10 @@ def test_17_svg_beautifier_boutique_themes_and_studio_switcher(page: Page) -> No
     page.click("#btnStudioClone")
     try:
         page.wait_for_function(
-            "document.getElementById('sbCountAll').textContent.trim() === '24' && !document.getElementById('btnStudioClone').disabled",
+            "document.getElementById('sbCountAll').textContent.trim() === '24' && "
+            "!document.getElementById('btnStudioClone').disabled && "
+            "document.getElementById('edPathText').textContent.includes('_copy') && "
+            "document.getElementById('codeRawTextarea').value.includes('_copy')",
             timeout=60000,
         )
 
@@ -1987,7 +1990,10 @@ def test_30_pure_plantuml_model_creation_studio_puml_authority_and_style_default
     clone_id = ""
     try:
         page.wait_for_function(
-            "document.getElementById('sbCountAll').textContent.trim() === '24' && !document.getElementById('btnStudioClone').disabled",
+            "document.getElementById('sbCountAll').textContent.trim() === '24' && "
+            "!document.getElementById('btnStudioClone').disabled && "
+            "document.getElementById('edPathText').textContent.includes('_copy') && "
+            "document.getElementById('codeRawTextarea').value.includes('_copy')",
             timeout=60000,
         )
         page.click("#tabPuml")
