@@ -41,19 +41,19 @@
   const DEFAULT_KROKI_URL = "https://kroki.io/plantuml/svg";
   const COMMON_MACROS_FALLBACK = [
     '!if %not(%variable_exists("$META_INK"))',
-    '  !$META_INK = "#64748B"',
+    '  !$META_INK = "#526071"',
     '!endif',
     '!if %not(%variable_exists("$BADGE_OK"))',
-    '  !$BADGE_OK = "#059669"',
+    '  !$BADGE_OK = "#047857"',
     '!endif',
     '!if %not(%variable_exists("$BADGE_WARN"))',
-    '  !$BADGE_WARN = "#D97706"',
+    '  !$BADGE_WARN = "#B45309"',
     '!endif',
     '!if %not(%variable_exists("$BADGE_ERR"))',
-    '  !$BADGE_ERR = "#E11D48"',
+    '  !$BADGE_ERR = "#BE123C"',
     '!endif',
     '!if %not(%variable_exists("$BADGE_MUTED"))',
-    '  !$BADGE_MUTED = "#64748B"',
+    '  !$BADGE_MUTED = "#526071"',
     '!endif',
     '!procedure $model_meta($model_id, $version, $updated_at)',
     '  header',
@@ -79,9 +79,20 @@
   ].join("\n");
   const FALLBACK_BUILTIN_THEMES = [
     {
+      id: "classic_ivory",
+      name: "暖纸象牙",
+      label: "默认样式 · 暖纸象牙 (style.puml)",
+      rel_path: "templates/style.puml",
+      builtin: true,
+      is_dark: false,
+      is_ivory: true,
+      palette: { canvas_bg: "#FAF8F3", card_bg: "#FFFFFF", zone_bg: "#F4F1E9", border: "#CFC9B8", accent: "#211551", fg: "#1B1836", title_fg: "#1B1836", highlight_bg: "#F1EEE6" },
+    },
+    {
       id: "nord_light",
       name: "极地白",
       label: "极地白 (Nord Light)",
+      rel_path: "templates/themes/nord_light.puml",
       builtin: true,
       is_dark: false,
       is_ivory: false,
@@ -91,6 +102,7 @@
       id: "tech_slate",
       name: "岩板黑",
       label: "岩板黑 (Tech Slate)",
+      rel_path: "templates/themes/tech_slate.puml",
       builtin: true,
       is_dark: true,
       is_ivory: false,
@@ -100,6 +112,7 @@
       id: "vermilion_paper",
       name: "朱砂图志",
       label: "朱砂图志 (Vermilion Paper)",
+      rel_path: "templates/themes/vermilion_paper.puml",
       builtin: true,
       is_dark: false,
       is_ivory: true,
@@ -109,6 +122,7 @@
       id: "linear_indigo",
       name: "星云靛蓝",
       label: "星云靛蓝 (Linear Indigo)",
+      rel_path: "templates/themes/linear_indigo.puml",
       builtin: true,
       is_dark: false,
       is_ivory: false,
@@ -118,6 +132,7 @@
       id: "emerald_mint",
       name: "翡翠森林",
       label: "翡翠森林 (Emerald Mint)",
+      rel_path: "templates/themes/emerald_mint.puml",
       builtin: true,
       is_dark: false,
       is_ivory: false,
@@ -127,6 +142,7 @@
       id: "amethyst_dark",
       name: "暗夜紫晶",
       label: "暗夜紫晶 (Amethyst Dark)",
+      rel_path: "templates/themes/amethyst_dark.puml",
       builtin: true,
       is_dark: true,
       is_ivory: false,
@@ -136,19 +152,11 @@
       id: "tokyo_night",
       name: "东京夜幕",
       label: "东京夜幕 (Tokyo Night)",
+      rel_path: "templates/themes/tokyo_night.puml",
       builtin: true,
       is_dark: true,
       is_ivory: false,
       palette: { canvas_bg: "#16161E", card_bg: "#1F2335", zone_bg: "#1A1B26", border: "#414868", accent: "#7AA2F7", fg: "#EAEFFF", title_fg: "#EAEFFF", highlight_bg: "#2D3F76" },
-    },
-    {
-      id: "classic_ivory",
-      name: "暖纸象牙",
-      label: "暖纸象牙 (Warm Ivory)",
-      builtin: true,
-      is_dark: false,
-      is_ivory: true,
-      palette: { canvas_bg: "#FAF8F5", card_bg: "#FFFFFF", zone_bg: "#F3EFE8", border: "#D6D0C4", accent: "#B45309", fg: "#1C1917", title_fg: "#1C1917", highlight_bg: "#FEF3C7" },
     },
   ];
 
@@ -209,6 +217,7 @@
       puml_path: "",
     },
     drafts: {},
+    createFormat: "puml",
     editTarget: "yaml",
     editorViewState: {
       yaml: { selStart: 0, selEnd: 0, scrollTop: 0, scrollLeft: 0 },
@@ -393,6 +402,78 @@
     }
   }
 
+  const predecodedSvgCache = new Map();
+
+  function warmPredecodeSvg(url) {
+    if (!url || typeof url !== "string" || predecodedSvgCache.has(url)) return;
+    if (predecodedSvgCache.size > 220) {
+      const oldest = predecodedSvgCache.keys().next().value;
+      if (oldest) predecodedSvgCache.delete(oldest);
+    }
+    const im = new Image();
+    im.decoding = "async";
+    im.src = url;
+    if (typeof im.decode === "function") {
+      im.decode().catch(() => {});
+    }
+    predecodedSvgCache.set(url, im);
+  }
+
+  function preloadCatalogThemeVariants() {
+    const run = () => {
+      (state.items || []).forEach((it) => {
+        if (!it) return;
+        warmPredecodeSvg(it.svg_url);
+        warmPredecodeSvg(it.dark_svg_url);
+        if (it.dual_svg_urls) {
+          warmPredecodeSvg(it.dual_svg_urls.nord_light);
+          warmPredecodeSvg(it.dual_svg_urls.tech_slate);
+        }
+      });
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(run, { timeout: 300 });
+    } else {
+      setTimeout(run, 60);
+    }
+  }
+
+  function syncOverviewCardThemesInPlace() {
+    const grid = $("assetGrid");
+    if (!grid || grid.classList.contains("hidden")) {
+      renderOverviewList();
+      return;
+    }
+    const cards = grid.querySelectorAll(".asset-card[data-uid]");
+    if (!cards.length) {
+      renderOverviewList();
+      return;
+    }
+    cards.forEach((card) => {
+      const uid = card.getAttribute("data-uid");
+      const it = getItem(uid);
+      if (!it) return;
+      const vis = getPreviewVisual(it, true);
+      const canvas = card.querySelector(".ac-canvas");
+      const img = canvas?.querySelector("img");
+      const flipBtn = card.querySelector("[data-flip-plate]");
+      if (canvas) {
+        canvas.classList.toggle("dark", Boolean(vis.isDark));
+        canvas.classList.toggle("ivory", Boolean(!vis.isDark && vis.isIvory));
+      }
+      if (flipBtn) {
+        flipBtn.textContent = vis.isDark ? "浅色" : "深色";
+      }
+      if (img && vis.url && img.getAttribute("src") !== vis.url) {
+        img.loading = "eager";
+        img.decoding = "sync";
+        img.src = vis.url;
+        img.classList.remove("hidden");
+        img.nextElementSibling?.classList.add("hidden");
+      }
+    });
+  }
+
   /* ==================== Instant Deterministic Theme Toggle ==================== */
   function setAppearance(mode) {
     state.appearance = mode;
@@ -413,7 +494,7 @@
           : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
     }
     if (state.items && state.items.length > 0) {
-      renderOverviewList();
+      syncOverviewCardThemesInPlace();
       renderStudioFilmstrip();
       if (state.mode === "studio") renderStudioBoards();
     }
@@ -487,7 +568,7 @@
       buildSel.innerHTML = "";
       const autoOpt = document.createElement("option");
       autoOpt.value = "auto";
-      autoOpt.textContent = "保持各图默认主题 (Auto)";
+      autoOpt.textContent = "默认主题 (templates/style.puml)";
       buildSel.appendChild(autoOpt);
       state.themes.forEach((t) => {
         const opt = document.createElement("option");
@@ -509,21 +590,21 @@
         studioSel.appendChild(opt);
       });
       const activeIt = getItem(state.activeUid);
-      const targetVal = (activeIt && activeIt.theme) || prevSt || "nord_light";
+      const targetVal = (activeIt && activeIt.theme) || prevSt || "classic_ivory";
       if (getThemeMeta(targetVal)) studioSel.value = targetVal;
     }
 
     const newSel = $("newTheme");
     if (newSel) {
-      const prevNew = newSel.value || "nord_light";
+      const prevNew = newSel.value || "classic_ivory";
       newSel.innerHTML = "";
       state.themes.forEach((t) => {
         const opt = document.createElement("option");
         opt.value = t.id;
-        opt.textContent = `${t.name || t.id} (${t.id})`;
+        opt.textContent = t.id === "classic_ivory" ? "默认样式 · 暖纸象牙 (style.puml)" : `${t.name || t.id} (${t.id})`;
         newSel.appendChild(opt);
       });
-      newSel.value = getThemeMeta(prevNew) ? prevNew : "nord_light";
+      newSel.value = getThemeMeta(prevNew) ? prevNew : "classic_ivory";
     }
 
     updateBuildThemeSwatches();
@@ -534,7 +615,7 @@
     const delBtn = $("btnDeleteCustomTheme");
     const selVal = $("buildThemeSelect")?.value || state.batchTheme || "auto";
     const meta = selVal === "auto"
-      ? getThemeMeta(state.appearance === "dark" ? "tech_slate" : "nord_light")
+      ? getThemeMeta(state.appearance === "dark" ? "tech_slate" : "classic_ivory")
       : getThemeMeta(selVal);
     if (sw && meta && meta.palette) {
       const dots = sw.querySelectorAll(".th-dot");
@@ -1389,6 +1470,7 @@
     renderOverviewList();
     renderStudioFilmstrip();
     populateStarterTemplates();
+    preloadCatalogThemeVariants();
 
     if (initialRoute && initialRoute.mode === "studio" && getItem(initialRoute.uid)) {
       switchMode("studio", initialRoute.uid, false);
@@ -1744,10 +1826,26 @@
     if ($("cwPath")) $("cwPath").textContent = `${item.id}.svg · ${item.size}${prov}`;
     $("btnCwDualRender")?.classList.toggle("hidden", Boolean(item.has_dual_themes));
 
-    const nord = (item.dual_svg_urls && item.dual_svg_urls.nord_light) || item.svg_url || "";
-    const slate = (item.dual_svg_urls && item.dual_svg_urls.tech_slate) || item.svg_url || "";
+    const nativeIsDark = DARK_THEME_KEYS.has(item.theme);
+    const lightUrl =
+      (!nativeIsDark && item.svg_url) ||
+      (item.dual_svg_urls && item.dual_svg_urls.nord_light) ||
+      item.svg_url ||
+      "";
+    const lightKey = !nativeIsDark && item.svg_url ? item.theme || "classic_ivory" : "nord_light";
+    const slate =
+      (item.dual_svg_urls && item.dual_svg_urls.tech_slate) ||
+      (nativeIsDark ? item.svg_url : "") ||
+      item.svg_url ||
+      "";
 
-    $("cwImgLight").src = nord;
+    const lightLabel = THEME_SHORT_NAMES[lightKey] || "暖纸象牙";
+    if ($("cwLabelLight")) {
+      $("cwLabelLight").textContent = lightLabel;
+    }
+    $("cwLightLayer")?.classList.toggle("ivory", IVORY_THEME_KEYS.has(lightKey));
+    $("cwImgLight").alt = `${lightLabel}浅色版`;
+    $("cwImgLight").src = lightUrl;
     $("cwImgDark").src = slate;
     setCurtain(state.curtainPct);
   }
@@ -1926,7 +2024,7 @@
       const canFlipCardTheme = Boolean(it.has_dual_themes || it.dark_svg_url);
       card.innerHTML = `
         <div class="ac-canvas ${isDark ? "dark" : isIvory ? "ivory" : ""}" title="点击全屏放大阅读图表细节">
-          ${vis.url ? `<img src="${vis.url}" alt="${escapeHtml(it.title)}" loading="lazy" onerror="this.classList.add('hidden');this.nextElementSibling?.classList.remove('hidden');" /><span class="mono ac-img-fallback hidden">SVG 预览暂不可用</span>` : `<span class="mono ac-img-fallback">未渲染</span>`}
+          ${vis.url ? `<img src="${vis.url}" alt="${escapeHtml(it.title)}" ${idx < 12 ? 'loading="eager" decoding="sync"' : 'loading="lazy" decoding="async"'} onerror="this.classList.add('hidden');this.nextElementSibling?.classList.remove('hidden');" /><span class="mono ac-img-fallback hidden">SVG 预览暂不可用</span>` : `<span class="mono ac-img-fallback">未渲染</span>`}
           <div class="ac-quick-bar">
             ${canFlipCardTheme ? `<button type="button" class="card-act-btn" data-flip-plate="${it.uid}" title="切换浅色 / 深色预览">${isDark ? "浅色" : "深色"}</button>` : ""}
             ${it.supports_dual_theme ? `<button type="button" class="card-act-btn" data-pin="${it.uid}" title="打开双色分屏对比">对比</button>` : ""}
@@ -1973,7 +2071,7 @@
         e.stopPropagation();
         const curVis = getPreviewVisual(it, true);
         state.plateThemeOverrides[it.uid] = curVis.isDark ? "light" : "dark";
-        renderOverviewList();
+        syncOverviewCardThemesInPlace();
       });
       card.querySelector("[data-pin]")?.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -2009,7 +2107,13 @@
       const no = String(idx + 1).padStart(2, "0");
       const modName = modalityLabel(it.modality);
       const sourceKindLabel =
-        it.category === "models" ? "YAML 模型" : it.category === "json" ? "YAML 树" : "原生 PUML";
+        it.category === "models"
+          ? it.source_rel_path && it.source_rel_path.endsWith(".puml")
+            ? "原生 PUML"
+            : "YAML 模型"
+          : it.category === "json"
+          ? "YAML 树"
+          : "原生 PUML";
       tr.innerHTML = `
         <td class="col-no tabular">${no}</td>
         <td class="col-asset">
@@ -2143,6 +2247,14 @@
     if (it && $("edPathText")) {
       $("edPathText").textContent = it.source_rel_path;
     }
+    if (it && it.category === "models" && it.source_rel_path && it.source_rel_path.endsWith(".puml")) {
+      state.activeSource.has_yaml_tab = false;
+      state.activeSource.primary_kind = "puml";
+      state.editTarget = "puml";
+      $("tabYaml")?.classList.add("hidden");
+      $("tabPuml")?.classList.add("active");
+      $("tabYaml")?.classList.remove("active");
+    }
     resetZoom();
     renderStudioFilmstrip();
     renderStudioBoards();
@@ -2264,42 +2376,49 @@
     if (isDualLayout) {
       singleFlipBtn?.classList.add("hidden");
       if (primarySwatch) primarySwatch.className = "board-swatch light";
-      const nord =
+      const nativeIsDark = DARK_THEME_KEYS.has(it.theme);
+      const lightUrl =
+        (!nativeIsDark && it.svg_url) ||
         (it.dual_svg_urls && it.dual_svg_urls.nord_light) ||
-        (it.theme !== "tech_slate" ? it.svg_url : null);
+        null;
+      const lightKey = !nativeIsDark && it.svg_url ? it.theme || "classic_ivory" : "nord_light";
+      const lightLabel = THEME_SHORT_NAMES[lightKey] || "暖纸象牙";
+      const lightIsIvory = IVORY_THEME_KEYS.has(lightKey);
       const slate =
         (it.dual_svg_urls && it.dual_svg_urls.tech_slate) ||
-        (it.theme === "tech_slate" ? it.svg_url : null);
+        (nativeIsDark ? it.svg_url : null);
 
       const imgP = $("imgBoardPrimary");
       const imgS = $("imgBoardSecondary");
       const prompt = $("emptyDualPrompt");
-      $("paneBoardPrimary").classList.remove("ivory");
 
-      if (nord && slate) {
+      if (lightUrl && slate) {
         $("paneBoardPrimary").classList.remove("dark");
-        $("lblBoardPrimary").textContent = "极地白";
+        $("paneBoardPrimary").classList.toggle("ivory", lightIsIvory);
+        $("lblBoardPrimary").textContent = lightLabel;
         $("paneBoardSecondary").classList.add("dark");
         $("lblBoardSecondary").textContent = "岩板黑";
-        setVectorImgSrc(imgP, nord);
+        setVectorImgSrc(imgP, lightUrl);
         imgP.classList.remove("hidden");
         setVectorImgSrc(imgS, slate);
         imgS.classList.remove("hidden");
         prompt.classList.add("hidden");
-      } else if (nord) {
+      } else if (lightUrl) {
         $("paneBoardPrimary").classList.remove("dark");
-        $("lblBoardPrimary").textContent = "极地白";
+        $("paneBoardPrimary").classList.toggle("ivory", lightIsIvory);
+        $("lblBoardPrimary").textContent = lightLabel;
         $("paneBoardSecondary").classList.add("dark");
         $("lblBoardSecondary").textContent = "岩板黑";
-        setVectorImgSrc(imgP, nord);
+        setVectorImgSrc(imgP, lightUrl);
         imgP.classList.remove("hidden");
         imgS.classList.add("hidden");
         prompt.classList.remove("hidden");
       } else if (slate) {
+        $("paneBoardPrimary").classList.remove("ivory");
         $("paneBoardPrimary").classList.add("dark");
         $("lblBoardPrimary").textContent = "岩板黑";
         $("paneBoardSecondary").classList.remove("dark");
-        $("lblBoardSecondary").textContent = "极地白";
+        $("lblBoardSecondary").textContent = lightLabel;
         setVectorImgSrc(imgP, slate);
         imgP.classList.remove("hidden");
         imgS.classList.add("hidden");
@@ -2372,7 +2491,13 @@
         setDiag("checking", "● 已恢复本地未保存草稿", "");
       } else {
         state.activeSource = JSON.parse(JSON.stringify(data));
-        state.editTarget = data.primary_kind === "yaml" || data.primary_kind === "json_yaml" ? "yaml" : "puml";
+        if (data.has_yaml_tab === false) {
+          state.editTarget = "puml";
+        } else if (state.isStaticHost && data.primary_kind === "json_yaml") {
+          state.editTarget = "puml";
+        } else {
+          state.editTarget = data.primary_kind === "yaml" || data.primary_kind === "json_yaml" ? "yaml" : "puml";
+        }
         state.isDirty = false;
         state.editorViewState = {
           yaml: { selStart: 0, selEnd: 0, scrollTop: 0, scrollLeft: 0 },
@@ -2406,8 +2531,7 @@
     tabP.setAttribute("aria-selected", String(!isYaml));
     tabP.setAttribute("tabindex", !isYaml ? "0" : "-1");
 
-    const isDerivedModelPuml = state.activeSource.primary_kind === "yaml" && !isYaml;
-    $("derivedPumlNotice")?.classList.toggle("hidden", !isDerivedModelPuml);
+    $("derivedPumlNotice")?.classList.add("hidden");
 
     const ta = $("codeRawTextarea");
     ta.value = isYaml ? state.activeSource.yaml_content : state.activeSource.puml_content;
@@ -2574,8 +2698,17 @@
         state.activeSource.puml_content = res.validation.compiled_puml;
         state.diskSource.yaml_content = ta.value;
         state.diskSource.puml_content = res.validation.compiled_puml;
+        if (it.category === "models") {
+          state.activeSource.primary_kind = "yaml";
+          state.diskSource.primary_kind = "yaml";
+        }
       } else if (state.editTarget === "puml") {
+        state.activeSource.puml_content = ta.value;
         state.diskSource.puml_content = ta.value;
+        if (it.category === "models") {
+          state.activeSource.primary_kind = "puml";
+          state.diskSource.primary_kind = "puml";
+        }
       }
       delete state.drafts[it.uid];
       touchedDraftUids.add(it.uid);
@@ -2783,12 +2916,15 @@
     // 3. Token-aware color table remapping across light source SVGs
     const colorMap = new Map([
       ["#FFFFFF", p.card_bg],
+      ["#FAF8F3", p.card_bg],
       ["#FAF8F5", p.card_bg],
       ["#FCFBF8", p.card_bg],
       ["#F8FAFC", p.zone_bg],
       ["#F8FAFF", p.card_bg],
       ["#F7FCFA", p.card_bg],
       ["#F5F2EC", p.zone_bg],
+      ["#F4F1E9", p.zone_bg],
+      ["#F1EEE6", p.highlight_bg],
       ["#F1F5F9", p.zone_bg],
       ["#EFF6FF", p.highlight_bg],
       ["#DBEAFE", p.highlight_bg],
@@ -2796,9 +2932,11 @@
       ["#E0E7FF", p.highlight_bg],
       ["#D1FAE5", p.highlight_bg],
       ["#FEF3C7", p.highlight_bg],
+      ["#FFF6D0", p.highlight_bg],
       ["#FFFBEB", p.highlight_bg],
       ["#F5F3FF", p.highlight_bg],
       ["#FBECE8", p.highlight_bg],
+      ["#211551", p.accent],
       ["#1E40AF", p.accent],
       ["#1E3A8A", p.accent],
       ["#2563EB", p.accent],
@@ -2808,6 +2946,8 @@
       ["#059669", p.accent],
       ["#B45309", p.accent],
       ["#A9331A", p.accent],
+      ["#CFC9B8", p.border],
+      ["#E3B800", p.border],
       ["#CBD5E1", p.border],
       ["#94A3B8", p.border],
       ["#93C5FD", p.border],
@@ -2816,10 +2956,13 @@
       ["#D6D3D1", p.border],
       ["#D6D0C4", p.border],
       ["#A8A29E", p.border],
+      ["#4B4570", arrowCol],
       ["#64748B", arrowCol],
       ["#475569", arrowCol],
       ["#57534E", arrowCol],
+      ["#6B667E", mutedFg],
       ["#78716C", mutedFg],
+      ["#1B1836", p.fg],
       ["#0F172A", p.fg],
       ["#1E293B", p.fg],
       ["#334155", p.fg],
@@ -3456,7 +3599,7 @@
         : bgMode === "dark"
         ? "#0D1117"
         : bgMode === "ivory"
-        ? "#FAF8F5"
+        ? "#FAF8F3"
         : "#FFFFFF";
       ctx.fillRect(0, 0, outW, outH);
       ctx.drawImage(img, 0, 0, outW, outH);
@@ -3516,11 +3659,51 @@
     }
   }
 
+  const svgIntrinsicDims = new Map();
+  const svgIntrinsicPending = new Set();
+
+  function probeSvgIntrinsicDims(url) {
+    if (!url || svgIntrinsicDims.has(url) || svgIntrinsicPending.has(url)) return;
+    svgIntrinsicPending.add(url);
+    fetch(url)
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((txt) => {
+        const head = String(txt || "").slice(0, 900);
+        const vb = head.match(/viewBox="(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)"/i);
+        const wm = head.match(/\bwidth="(\d+(?:\.\d+)?)px"/i);
+        const hm = head.match(/\bheight="(\d+(?:\.\d+)?)px"/i);
+        const w = vb ? parseFloat(vb[3]) : wm ? parseFloat(wm[1]) : 0;
+        const h = vb ? parseFloat(vb[4]) : hm ? parseFloat(hm[1]) : 0;
+        if (w > 0 && h > 0) {
+          if (svgIntrinsicDims.size > 240) {
+            const oldest = svgIntrinsicDims.keys().next().value;
+            if (oldest) svgIntrinsicDims.delete(oldest);
+          }
+          svgIntrinsicDims.set(url, { w, h });
+          if (
+            $("imgBoardPrimary")?.getAttribute("src") === url ||
+            $("imgBoardSecondary")?.getAttribute("src") === url
+          ) {
+            applyZoomTransform();
+          }
+          if ($("qlImg")?.getAttribute("src") === url && $("qlModal")?.classList.contains("open")) {
+            applyQlTransform();
+          }
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        svgIntrinsicPending.delete(url);
+      });
+  }
+
   function setVectorImgSrc(img, url) {
     if (!img) return;
     const nextUrl = url || "";
     if (img.getAttribute("src") === nextUrl) return;
     img.dataset.loadedSrc = "";
+    img.dataset.baseW = "";
+    img.dataset.baseH = "";
     img.classList.remove("vector-sized");
     img.style.width = "";
     img.style.height = "";
@@ -3528,6 +3711,7 @@
     img.style.top = "";
     img.style.transform = "";
     img.src = nextUrl;
+    if (nextUrl) probeSvgIntrinsicDims(nextUrl);
     if (img.complete && img.naturalWidth > 0) {
       img.dataset.loadedSrc = nextUrl;
     }
@@ -3548,8 +3732,14 @@
       img.style.transform = "";
       return;
     }
-    const nw = img.naturalWidth;
-    const nh = img.naturalHeight;
+    const intrinsic = curSrc ? svgIntrinsicDims.get(curSrc) : null;
+    if (!intrinsic && !img.classList.contains("vector-sized") && (!img.dataset.baseW || !img.dataset.baseH)) {
+      img.dataset.baseW = String(img.naturalWidth);
+      img.dataset.baseH = String(img.naturalHeight);
+    }
+    // WebKit mutates img.naturalWidth when img.style.width changes on SVG <img>; use true viewBox or pre-resize snapshot
+    const nw = (intrinsic && intrinsic.w) || parseFloat(img.dataset.baseW || "0") || img.naturalWidth;
+    const nh = (intrinsic && intrinsic.h) || parseFloat(img.dataset.baseH || "0") || img.naturalHeight;
     const fitScale = Math.min(1, (sw * 0.94) / nw, (sh * 0.94) / nh);
     const w = Math.max(1, Math.round(nw * fitScale * zoom));
     const h = Math.max(1, Math.round(nh * fitScale * zoom));
@@ -3860,7 +4050,7 @@
         jvmOnly: true,
         fn: () => triggerDualRender(state.activeUid || state.pinnedUid),
       },
-      { title: "新建结构化知识模型", sub: "YAML 模板", jvmOnly: true, fn: openCreateModal },
+      { title: "新建结构化知识模型", sub: "PlantUML / YAML", jvmOnly: true, fn: openCreateModal },
       { title: "克隆当前知识模型为独立副本", sub: "复制模型", jvmOnly: true, fn: cloneActiveModel },
       {
         title: "导出当前图表高清 PNG 图片",
@@ -3976,10 +4166,71 @@
     box.textContent = msg;
   }
 
+  function getStarterTemplateCode(typeKey, fmt) {
+    const tpl = state.starterTemplates[typeKey || "component"];
+    if (!tpl) return "";
+    if (fmt === "yaml") return tpl.yaml || "";
+    if (tpl.puml) return tpl.puml;
+    try {
+      return compileModelYaml(tpl.yaml || "", "classic_ivory").puml;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function syncCreateFormatUI() {
+    const isPuml = state.createFormat !== "yaml";
+    const btnP = $("newFmtPuml");
+    const btnY = $("newFmtYaml");
+    if (btnP) {
+      btnP.classList.toggle("active", isPuml);
+      btnP.setAttribute("aria-pressed", String(isPuml));
+    }
+    if (btnY) {
+      btnY.classList.toggle("active", !isPuml);
+      btnY.setAttribute("aria-pressed", String(!isPuml));
+    }
+    const lbl = $("newCodeLabel");
+    if (lbl) {
+      lbl.textContent = isPuml
+        ? "PlantUML 源码 (可直接粘贴或编写 @startuml / @startwbs / @startmindmap 等原生语法)"
+        : "结构化 YAML 模型 (保存时自动编译生成 PlantUML 与 SVG)";
+    }
+    const ta = $("newYaml");
+    if (ta) {
+      ta.setAttribute("aria-label", isPuml ? "PlantUML 语法源码" : "结构化 YAML 源码");
+    }
+  }
+
+  function setCreateFormat(fmt, switchEditorCode = true) {
+    const nextFmt = fmt === "yaml" ? "yaml" : "puml";
+    const prevFmt = state.createFormat;
+    state.createFormat = nextFmt;
+    syncCreateFormatUI();
+    if (!switchEditorCode || prevFmt === nextFmt) return;
+
+    if (nextFmt === "puml") {
+      let converted = "";
+      try {
+        converted = compileModelYaml($("newYaml").value, $("newTheme").value || "classic_ivory").puml;
+      } catch (_) {
+        converted = getStarterTemplateCode($("newType").value, "puml");
+      }
+      $("newYaml").value = converted;
+      patchNewCodeHeaderFields();
+    } else {
+      $("newYaml").value = getStarterTemplateCode($("newType").value, "yaml");
+      patchNewCodeHeaderFields();
+    }
+  }
+
   function openCreateModal() {
     populateStarterTemplates();
     $("newSlug").value = "";
     $("newTitle").value = "";
+    delete $("newTitle").dataset.hadInput;
+    state.createFormat = "puml";
+    syncCreateFormatUI();
     applyNewTypeTemplate();
     setCreateError("");
     openDialog("createModal", $("newSlug"));
@@ -4014,11 +4265,12 @@
   }
 
   function applyNewTypeTemplate() {
-    const tpl = state.starterTemplates[$("newType").value || "component"];
+    const typeKey = $("newType").value || "component";
+    const tpl = state.starterTemplates[typeKey];
     if (!tpl) return;
     const tplMeta = extractYamlHeaderMeta(tpl.yaml);
     if (tplMeta.theme && !$("newSlug").value.trim() && !$("newTitle").value.trim()) {
-      $("newTheme").value = tplMeta.theme;
+      $("newTheme").value = getThemeMeta(tplMeta.theme) ? tplMeta.theme : "classic_ivory";
     }
     if (tplMeta.id) {
       $("newSlug").placeholder = tplMeta.id.replace(/^km_/, "");
@@ -4026,8 +4278,37 @@
     if (tplMeta.title) {
       $("newTitle").placeholder = shortTitle(tplMeta.title);
     }
-    $("newYaml").value = tpl.yaml;
-    patchNewYamlHeaderFields();
+    $("newYaml").value = getStarterTemplateCode(typeKey, state.createFormat);
+    patchNewCodeHeaderFields();
+  }
+
+  function patchNewPumlHeaderFields() {
+    const typeKey = $("newType").value || "component";
+    const tpl = state.starterTemplates[typeKey];
+    const tplMeta = tpl ? extractYamlHeaderMeta(tpl.yaml) : { id: "km_custom_model", title: "新建模型" };
+    let puml = $("newYaml").value || getStarterTemplateCode(typeKey, "puml");
+    const slug = $("newSlug").value.trim();
+    const title = $("newTitle").value.trim();
+    const th = $("newTheme").value || "classic_ivory";
+
+    const targetId = slug ? (slug.startsWith("km_") ? slug : `km_${slug}`) : tplMeta.id || "km_custom_model";
+    if (/\$model_meta\(\s*"[^"]*"/.test(puml)) {
+      puml = puml.replace(/(\$model_meta\(\s*)"[^"]*"/, (_, pre) => `${pre}"${targetId}"`);
+    }
+    if (title) {
+      if (/^(\s*title\s+).+$/m.test(puml)) {
+        puml = puml.replace(/^(\s*title\s+).+$/m, (_, pre) => `${pre}${title}`);
+      }
+      $("newTitle").dataset.hadInput = "1";
+    } else if (tplMeta.title && /^(\s*title\s+).+$/m.test(puml) && $("newTitle").dataset.hadInput === "1") {
+      puml = puml.replace(/^(\s*title\s+).+$/m, (_, pre) => `${pre}${tplMeta.title}`);
+      delete $("newTitle").dataset.hadInput;
+    }
+    if (th && WC() && typeof WC().applyThemeDirectiveToPuml === "function") {
+      puml = WC().applyThemeDirectiveToPuml(puml, th, getThemeMeta(th));
+    }
+    $("newYaml").value = puml;
+    setCreateError("");
   }
 
   function patchNewYamlHeaderFields() {
@@ -4036,7 +4317,7 @@
     let y = $("newYaml").value || (tpl ? tpl.yaml : "");
     const slug = $("newSlug").value.trim();
     const title = $("newTitle").value.trim();
-    const th = $("newTheme").value;
+    const th = $("newTheme").value || "classic_ivory";
 
     const targetId = slug ? (slug.startsWith("km_") ? slug : `km_${slug}`) : tplMeta.id || "km_custom_model";
     if (/^id:\s*.+$/m.test(y)) {
@@ -4058,13 +4339,31 @@
     setCreateError("");
   }
 
+  function patchNewCodeHeaderFields() {
+    if (state.createFormat === "puml") patchNewPumlHeaderFields();
+    else patchNewYamlHeaderFields();
+  }
+
   let createValidateAbortCtrl = null;
 
   async function validateCreateYaml() {
+    const isPuml = state.createFormat === "puml";
+    const rawCode = $("newYaml").value;
     if (state.isStaticHost) {
       try {
-        compileModelYaml($("newYaml").value);
-        setCreateError("✓ 本地预检通过（YAML 结构；完整语法由编译引擎在渲染时校验）", true);
+        if (isPuml) {
+          const trimmed = String(rawCode || "").trim();
+          if (!trimmed) throw new Error("PlantUML 内容不能为空");
+          const wrapped = /^\s*@start/im.test(trimmed) ? trimmed : `@startuml\n${trimmed}\n@enduml`;
+          WC().buildSelfContainedPuml(wrapped, {
+            category: "models",
+            fallbackThemeId: $("newTheme").value || "classic_ivory",
+          });
+          setCreateError("✓ 本地预检通过（PlantUML 结构与安全规则；完整语法由编译引擎在渲染时校验）", true);
+        } else {
+          compileModelYaml(rawCode);
+          setCreateError("✓ 本地预检通过（YAML 结构；完整语法由编译引擎在渲染时校验）", true);
+        }
         return { valid: true };
       } catch (e) {
         setCreateError(`✗ ${e.message}`, false);
@@ -4074,13 +4373,17 @@
     if (createValidateAbortCtrl) createValidateAbortCtrl.abort();
     const ctrl = new AbortController();
     createValidateAbortCtrl = ctrl;
-    setCreateError("正在预检 YAML 与 PlantUML 语法...", true);
+    setCreateError(isPuml ? "正在预检 PlantUML 语法..." : "正在预检 YAML 与 PlantUML 语法...", true);
     let resp;
     try {
+      const contentToValidate =
+        isPuml && rawCode.trim() && !/^\s*@start/im.test(rawCode)
+          ? `@startuml\n${rawCode.trim()}\n@enduml`
+          : rawCode;
       resp = await fetch("/api/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: $("newYaml").value, kind: "yaml" }),
+        body: JSON.stringify({ content: contentToValidate, kind: isPuml ? "puml" : "yaml", category: "models" }),
         signal: ctrl.signal,
       });
     } catch (err) {
@@ -4105,14 +4408,26 @@
       await createModelWeb();
       return;
     }
-    const yamlMeta = extractYamlHeaderMeta($("newYaml").value);
+    const isPuml = state.createFormat === "puml";
+    const rawCode = $("newYaml").value;
     const rawSlugInput = $("newSlug").value.trim();
+    let inferredId = "";
+    let inferredTitle = "";
+    if (isPuml) {
+      const pMeta = WC() && typeof WC().extractPumlMeta === "function" ? WC().extractPumlMeta(rawCode, "") : {};
+      inferredId = pMeta.id || "";
+      inferredTitle = pMeta.title || "";
+    } else {
+      const yamlMeta = extractYamlHeaderMeta(rawCode);
+      inferredId = yamlMeta.id || "";
+      inferredTitle = yamlMeta.title || "";
+    }
     const slug =
       rawSlugInput ||
-      (yamlMeta.id && !yamlMeta.id.startsWith("km_custom_")
-        ? yamlMeta.id
+      (inferredId && !inferredId.startsWith("km_custom_") && !inferredId.startsWith("km_starter_")
+        ? inferredId
         : `custom_${Date.now().toString().slice(-4)}`);
-    const title = $("newTitle").value.trim();
+    const title = $("newTitle").value.trim() || inferredTitle;
     const btn = $("btnSubmitCreate");
     btn.disabled = true;
     btn.textContent = "创建中...";
@@ -4125,8 +4440,10 @@
           slug,
           title,
           diagram_type: $("newType").value,
-          theme: $("newTheme").value,
-          yaml_content: $("newYaml").value,
+          theme: $("newTheme").value || "classic_ivory",
+          source_format: isPuml ? "puml" : "yaml",
+          yaml_content: isPuml ? "" : rawCode,
+          puml_content: isPuml ? rawCode : null,
           dual_theme: $("newDualChk").checked,
         }),
       });
@@ -4335,7 +4652,7 @@
 
   function compileModelYaml(yamlText, themeOverride) {
     const model = WC().parseYamlLite(yamlText);
-    const themeKey = (themeOverride || model.theme || "nord_light").toString().trim().toLowerCase();
+    const themeKey = (themeOverride || model.theme || "classic_ivory").toString().trim().toLowerCase();
     return { model, puml: WC().compileYamlModelToPuml(model, { theme: themeOverride || undefined, themeMeta: getThemeMeta(themeKey) }) };
   }
 
@@ -4390,7 +4707,7 @@
     return {
       item: {
         uid: `${cat}:${id}`, id, category: cat, category_label: DIR_LABELS[cat] || cat, title,
-        modality, theme: theme || "nord_light", supports_dual_theme: supportsDual, has_dual_themes: false,
+        modality, theme: theme || "classic_ivory", supports_dual_theme: supportsDual, has_dual_themes: false,
         source_rel_path: source.source_path, svg_rel_path: `output/${cat}/${id}.svg`, metadata: {}, size: "-", size_bytes: 0,
       },
       source,
@@ -4437,7 +4754,7 @@
           const { model, puml } = compileModelYaml(text);
           const id = sanitizeId(model.id, `km_${stem}`);
           const type = String(model.diagram_type || model.type || "activity").toUpperCase();
-          la = newLocalAssetShell("models", id, String(model.title || id), type, String(model.theme || "nord_light"), true, {
+          la = newLocalAssetShell("models", id, String(model.title || id), type, String(model.theme || "classic_ivory"), true, {
             primary_kind: "yaml", yaml_label: "YAML 模型", yaml_readonly: false, has_yaml_tab: true,
             yaml_content: text, puml_content: puml, source_path: `data/models/${id}.yaml`, puml_path: `data/models/puml/${id}.puml`,
           });
@@ -4489,12 +4806,18 @@
         const c = compileModelYaml(ta.value);
         puml = c.puml;
         src.puml_content = puml;
-        theme = String(c.model.theme || theme || "nord_light");
+        theme = String(c.model.theme || theme || "classic_ivory");
         src.__editedTarget = "yaml";
+        src.primary_kind = "yaml";
       } else {
         if (it.category === "json" && state.editTarget === "yaml") throw new Error("JSON 树数据 (YAML) 在网页端不可编译，请在 PlantUML 标签页编辑");
         puml = ta.value;
-        if (it.category === "models") src.__editedTarget = "puml";
+        if (it.category === "models") {
+          src.__editedTarget = "puml";
+          src.primary_kind = "puml";
+          const pMeta = WC().extractPumlMeta(puml, it.id);
+          theme = String(pMeta.theme || theme || "classic_ivory");
+        }
       }
       const rec = { category: it.category, puml, defaultTheme: theme, supportsDual: it.supports_dual_theme, dual: state.dualSync };
       const r = await renderSourceRecord(rec);
@@ -4504,6 +4827,10 @@
       base.theme = theme;
       if (it.category === "models" && state.editTarget === "yaml") {
         try { base.title = String(WC().parseYamlLite(ta.value).title || base.title); } catch (_) {}
+      } else if (it.category === "models" && state.editTarget === "puml") {
+        const pMeta = WC().extractPumlMeta(puml, it.id);
+        if (pMeta.title && pMeta.title !== it.id) base.title = pMeta.title;
+        if (pMeta.modality) base.modality = pMeta.modality;
       }
       state.localAssets[it.uid] = { item: base, source: src, svg: r.svg, lightSvg: r.lightSvg || null, darkSvg: r.darkSvg || null };
       saveLocalAssets();
@@ -4553,20 +4880,71 @@
   }
 
   async function createModelWeb() {
-    const yamlText = $("newYaml").value;
+    const rawText = $("newYaml").value;
+    const isPuml = state.createFormat === "puml";
     const btn = $("btnSubmitCreate");
     btn.disabled = true;
     btn.textContent = "创建中...";
     setCreateError("");
     try {
-      const { model, puml } = compileModelYaml(yamlText);
       const rawSlug = $("newSlug").value.trim();
+      const rawTitle = $("newTitle").value.trim();
+      if (isPuml) {
+        const trimmed = String(rawText || "").trim();
+        if (!trimmed) throw new Error("PlantUML 源码不能为空");
+        let puml = /^\s*@start/im.test(trimmed) ? trimmed : `@startuml\n${trimmed}\n@enduml`;
+        const pMeta = WC().extractPumlMeta(puml, "");
+        const fallbackId = `km_custom_${Date.now().toString().slice(-4)}`;
+        const candidateId = rawSlug
+          ? rawSlug.startsWith("km_")
+            ? rawSlug
+            : `km_${rawSlug}`
+          : pMeta.id && !pMeta.id.startsWith("km_custom_") && !pMeta.id.startsWith("km_starter_")
+          ? pMeta.id
+          : fallbackId;
+        const id = sanitizeId(candidateId, fallbackId);
+        if (state.items.some((x) => x.uid === `models:${id}`)) throw new Error(`模型标识 ${id} 已存在`);
+        const hasExplicitTheme = /!include\s+templates\/(?:themes\/[\w./-]+\.puml|style\.puml)/i.test(puml);
+        const theme = String((hasExplicitTheme ? pMeta.theme : $("newTheme").value) || "classic_ivory");
+        puml = WC().applyThemeDirectiveToPuml(puml, theme, getThemeMeta(theme));
+        const modality = String(pMeta.modality || $("newType").value || "COMPONENT").toUpperCase();
+        const title = String(rawTitle || (pMeta.title && pMeta.title !== id ? pMeta.title : id));
+        const la = newLocalAssetShell("models", id, title, modality, theme, true, {
+          primary_kind: "puml",
+          yaml_label: "YAML 模型",
+          yaml_readonly: false,
+          has_yaml_tab: false,
+          yaml_content: "",
+          puml_content: puml,
+          source_path: `data/models/${id}.puml`,
+          puml_path: `data/models/${id}.puml`,
+          __editedTarget: "puml",
+        });
+        const r = await renderSourceRecord({
+          category: "models",
+          puml,
+          defaultTheme: theme,
+          supportsDual: true,
+          dual: $("newDualChk").checked,
+        });
+        Object.assign(la, { svg: r.svg, lightSvg: r.lightSvg || null, darkSvg: r.darkSvg || null });
+        state.localAssets[la.item.uid] = la;
+        saveLocalAssets();
+        closeDialog("createModal");
+        state.activeUid = la.item.uid;
+        applyCatalog(state.baseCatalogData, true);
+        switchMode("studio", la.item.uid);
+        toast(`已创建 ${id}.svg（保存在本浏览器）`);
+        return;
+      }
+
+      const { model, puml } = compileModelYaml(rawText);
       const id = sanitizeId(rawSlug ? (rawSlug.startsWith("km_") ? rawSlug : `km_${rawSlug}`) : model.id, `km_custom_${Date.now().toString().slice(-4)}`);
       if (state.items.some((x) => x.uid === `models:${id}`)) throw new Error(`模型标识 ${id} 已存在`);
-      const theme = String(model.theme || $("newTheme").value || "nord_light");
-      const la = newLocalAssetShell("models", id, String(model.title || id), String(model.diagram_type || "activity").toUpperCase(), theme, true, {
+      const theme = String(model.theme || $("newTheme").value || "classic_ivory");
+      const la = newLocalAssetShell("models", id, String(rawTitle || model.title || id), String(model.diagram_type || "activity").toUpperCase(), theme, true, {
         primary_kind: "yaml", yaml_label: "YAML 模型", yaml_readonly: false, has_yaml_tab: true,
-        yaml_content: yamlText, puml_content: puml, source_path: `data/models/${id}.yaml`, puml_path: `data/models/puml/${id}.puml`,
+        yaml_content: rawText, puml_content: puml, source_path: `data/models/${id}.yaml`, puml_path: `data/models/puml/${id}.puml`,
       });
       const r = await renderSourceRecord({ category: "models", puml, defaultTheme: theme, supportsDual: true, dual: $("newDualChk").checked });
       Object.assign(la, { svg: r.svg, lightSvg: r.lightSvg || null, darkSvg: r.darkSvg || null });
@@ -4628,9 +5006,33 @@
     let n = 2;
     while (state.items.some((x) => x.uid === `models:${it.id}_copy${n}`)) n++;
     const newId = `${it.id}_copy${n}`;
-    const yamlText = String(src.yaml_content || "").replace(/^id:\s*.+$/m, () => `id: ${newId}`);
-    const { puml } = compileModelYaml(yamlText);
-    const ns = { ...src, yaml_content: yamlText, puml_content: puml, source_path: `data/models/${newId}.yaml`, puml_path: `data/models/puml/${newId}.puml`, __editedTarget: "yaml" };
+    const isPureOrAuthPuml = src.has_yaml_tab === false || src.primary_kind === "puml" || src.__editedTarget === "puml";
+    let ns;
+    let puml;
+    if (isPureOrAuthPuml) {
+      puml = String(src.puml_content || "").replace(/(\$model_meta\(\s*)"[^"]*"/, (_, pre) => `${pre}"${newId}"`);
+      ns = {
+        ...src,
+        primary_kind: "puml",
+        has_yaml_tab: false,
+        yaml_content: "",
+        puml_content: puml,
+        source_path: `data/models/${newId}.puml`,
+        puml_path: `data/models/${newId}.puml`,
+        __editedTarget: "puml",
+      };
+    } else {
+      const yamlText = String(src.yaml_content || "").replace(/^id:\s*.+$/m, () => `id: ${newId}`);
+      puml = compileModelYaml(yamlText).puml;
+      ns = {
+        ...src,
+        yaml_content: yamlText,
+        puml_content: puml,
+        source_path: `data/models/${newId}.yaml`,
+        puml_path: `data/models/puml/${newId}.puml`,
+        __editedTarget: "yaml",
+      };
+    }
     const shell = newLocalAssetShell("models", newId, `${it.title}（副本）`, it.modality, it.theme, true, ns);
     const r = await renderSourceRecord({ category: "models", puml, defaultTheme: it.theme, supportsDual: true, dual: state.dualSync });
     Object.assign(shell, { svg: r.svg, lightSvg: r.lightSvg || null, darkSvg: r.darkSvg || null });
@@ -4842,13 +5244,17 @@
       }
       const it = getItem(state.activeUid);
       if (!it || it.category !== "models" || !nextTheme) return;
-      if (state.editTarget !== "yaml") {
-        snapshotCurrentDraft();
-        if (state.diffOpen) setDiffOpen(false);
-        state.editTarget = "yaml";
-        syncEditorTabState();
-      }
       const taEl = $("codeRawTextarea");
+      if (state.editTarget === "puml" || state.activeSource.has_yaml_tab === false) {
+        const curPuml = taEl.value || state.activeSource.puml_content || "";
+        const nextPuml = WC().applyThemeDirectiveToPuml(curPuml, nextTheme, getThemeMeta(nextTheme));
+        taEl.value = nextPuml;
+        state.activeSource.puml_content = nextPuml;
+        delete state.plateThemeOverrides[it.uid];
+        syncEditorOverlay();
+        await saveAndRender();
+        return;
+      }
       let yamlText = taEl.value || state.activeSource.yaml_content || "";
       if (/^theme:\s*.+$/m.test(yamlText)) {
         yamlText = yamlText.replace(/^theme:\s*.+$/m, `theme: ${nextTheme}`);
@@ -4872,24 +5278,26 @@
       const nextPreset = e.target.value || "auto";
       const it = getItem(state.activeUid);
       if (!it || it.category !== "models") return;
-      if (state.editTarget !== "yaml") {
-        snapshotCurrentDraft();
-        if (state.diffOpen) setDiffOpen(false);
-        state.editTarget = "yaml";
-        syncEditorTabState();
-      }
+      const usePuml = state.editTarget === "puml" || state.activeSource.has_yaml_tab === false;
       const taEl = $("codeRawTextarea");
-      const curYaml = taEl.value || state.activeSource.yaml_content || "";
+      const curCode =
+        taEl.value || (usePuml ? state.activeSource.puml_content : state.activeSource.yaml_content) || "";
       try {
         const res = await fetch("/api/optimize-layout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: curYaml, kind: "yaml", preset: nextPreset }),
+          body: JSON.stringify({
+            content: curCode,
+            kind: usePuml ? "puml" : "yaml",
+            preset: nextPreset,
+            category: "models",
+          }),
         });
         const data = await res.json();
         if (data.ok && data.optimized) {
           taEl.value = data.optimized;
-          state.activeSource.yaml_content = data.optimized;
+          if (usePuml) state.activeSource.puml_content = data.optimized;
+          else state.activeSource.yaml_content = data.optimized;
           it.layout_preset = nextPreset;
           syncEditorOverlay();
           await saveAndRender();
@@ -5485,14 +5893,28 @@
       closeDialog("createModal");
     });
     $("createModal").addEventListener("click", (e) => e.target === $("createModal") && closeDialog("createModal"));
+    $("newFmtPuml")?.addEventListener("click", () => setCreateFormat("puml", true));
+    $("newFmtYaml")?.addEventListener("click", () => setCreateFormat("yaml", true));
     $("newType").addEventListener("change", applyNewTypeTemplate);
-    $("newTheme").addEventListener("change", patchNewYamlHeaderFields);
-    $("newSlug").addEventListener("input", patchNewYamlHeaderFields);
-    $("newTitle").addEventListener("input", patchNewYamlHeaderFields);
+    $("newTheme").addEventListener("change", patchNewCodeHeaderFields);
+    $("newSlug").addEventListener("input", patchNewCodeHeaderFields);
+    $("newTitle").addEventListener("input", patchNewCodeHeaderFields);
     $("newYaml").addEventListener("input", () => {
-      const meta = extractYamlHeaderMeta($("newYaml").value);
-      if (meta.theme && Object.prototype.hasOwnProperty.call(THEME_SHORT_NAMES, meta.theme)) {
-        $("newTheme").value = meta.theme;
+      if (state.createFormat === "puml") {
+        const val = $("newYaml").value;
+        if (/!include\s+templates\/style\.puml/i.test(val)) {
+          $("newTheme").value = "classic_ivory";
+        } else {
+          const incM = val.match(/!include\s+templates\/themes\/(?:custom\/)?([\w-]+)\.puml/i);
+          if (incM && getThemeMeta(incM[1].toLowerCase())) {
+            $("newTheme").value = incM[1].toLowerCase();
+          }
+        }
+      } else {
+        const meta = extractYamlHeaderMeta($("newYaml").value);
+        if (meta.theme && getThemeMeta(meta.theme)) {
+          $("newTheme").value = meta.theme;
+        }
       }
       setCreateError("");
     });

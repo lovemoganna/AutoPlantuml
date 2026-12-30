@@ -1,490 +1,738 @@
-' ====================================================================
-' AutoPlant Unified Modern Editorial Theme (Warm Ivory / Modern Clean)
-' Powers classic_ivory models AND native WBS / Sequence / Activity / Mindmap
-' ====================================================================
+' ═══════════════════════════════════════════════════════════════
+' PlantUML Style · Ink & Signal  (v17)
+' 设计语言：暖纸底 + 靛蓝墨色 + 信号黄；无阴影、1px 发丝线、宽松留白、语义色只用于风险
+' 用法：引入本样式文件（支持 12 种图）
+'   深色主题     引入之前写  !$THEME = "dark"
+'   连线路由     引入之前写  !$LINETYPE = "polyline"   （默认 ortho）
+'   状态图紧凑   引入之前写  !$STATE_COMPACT = %true()  （会写入 hide empty description，
+'                                                             该指令在甘特图等类型下非法，故默认关闭）
+'   语义色       元素后加 <<low>> <<mid>> <<high>> <<ok>>；活动图可用 COLOR_RISK_HIGH_BG 等常量
+'   Salt 线框   Salt 的文字/边框是硬编码黑色，样式无法改。深色主题下请在该图内加一行
+'                skinparam backgroundColor #FAF8F3   （让它落在浅色底上）
+'   SVG 嵌入     输出 SVG 已去掉固定宽高，页面里请用 CSS：width:100%; height:auto
+'                （PlantUML 固定输出 preserveAspectRatio="none"，容器若同时限定宽高会被拉伸）
+' ═══════════════════════════════════════════════════════════════
 
-!$IVORY_BG       = "#FAF8F5"
-!$IVORY_CARD     = "#FFFFFF"
-!$IVORY_TINT     = "#F3EFEA"
-!$IVORY_ACCENT_L = "#FEF3C7"
-!$IVORY_INK      = "#1C1917"
-!$IVORY_SUB      = "#44403C"
-!$IVORY_MUTED    = "#78716C"
-!$IVORY_BORDER   = "#D6D3D1"
-!$IVORY_PRIMARY  = "#B45309"
-!$IVORY_BLUE     = "#2563EB"
-!$IVORY_TEAL     = "#0F766E"
-!$IVORY_ROSE     = "#BE123C"
-!$META_INK       = "#78716C"
-!$BADGE_OK       = "#0F766E"
-!$BADGE_WARN     = "#B45309"
-!$BADGE_ERR      = "#BE123C"
-!$BADGE_MUTED    = "#78716C"
+' ───────────────────────────────────────────────────────────────
+' 〇、可注入参数（?= 表示：外部未定义时才使用默认值）
+' ───────────────────────────────────────────────────────────────
+!$THEME      ?= "light"
+!$FONT_BODY  ?= "Noto Sans SC"
+!$FONT_TITLE ?= "Noto Sans SC"
+!$FONT_NOTE  ?= "Noto Sans SC"
+!$LINETYPE   ?= "ortho"
+!$STATE_COMPACT ?= %false()
 
-skinparam componentStyle rectangle
-skinparam packageStyle rectangle
-skinparam actorStyle awesome
+' ───────────────────────────────────────────────────────────────
+' 一、设计令牌（Design Tokens）
+' ───────────────────────────────────────────────────────────────
+!if ($THEME == "dark")
+  !$BG        = "#13111F"
+  !$SURFACE   = "#1D1A33"
+  !$SURFACE2  = "#26224A"
+  !$GROUP     = "#171429"
+  !$BORDER    = "#3E3868"
+  !$INK       = "#EEEAFB"
+  !$MUTED     = "#9C97B8"
+  !$ARROW     = "#A8A2DA"
+  !$ACCENT    = "#8E84F0"
+  !$SIGNAL    = "#FFCD00"
+  !$ON_ACCENT = "#13111F"
+  !$NOTE_BG   = "#2C2710"
+  !$NOTE_LINE = "#B8920A"
+  !$NOTE_INK  = "#FFE58A"
+  !$LOW_BG    = "#12302F"
+  !$LOW_LINE  = "#4FB5BB"
+  !$MID_BG    = "#3A2410"
+  !$MID_LINE  = "#F5871F"
+  !$HIGH_BG   = "#3C1618"
+  !$HIGH_LINE = "#EF5B5C"
+  !$OK_BG     = "#232C0B"
+  !$OK_LINE   = "#9DBB1A"
+  !$META_INK  = "#9C97B8"
+  !$BADGE_OK  = "#34D399"
+  !$BADGE_WARN = "#F59E0B"
+  !$BADGE_ERR = "#FB7185"
+  !$BADGE_MUTED = "#9C97B8"
+!else
+  !$BG        = "#FAF8F3"
+  !$SURFACE   = "#FFFFFF"
+  !$SURFACE2  = "#F1EEE6"
+  !$GROUP     = "#F4F1E9"
+  !$BORDER    = "#CFC9B8"
+  !$INK       = "#1B1836"
+  !$MUTED     = "#5C5670"
+  !$ARROW     = "#4B4570"
+  !$ACCENT    = "#211551"
+  !$SIGNAL    = "#FFCD00"
+  !$ON_ACCENT = "#FFFFFF"
+  !$NOTE_BG   = "#FFF6D0"
+  !$NOTE_LINE = "#E3B800"
+  !$NOTE_INK  = "#5A4A00"
+  !$LOW_BG    = "#E3F2F3"
+  !$LOW_LINE  = "#2E7F85"
+  !$MID_BG    = "#FDEEDC"
+  !$MID_LINE  = "#C25E00"
+  !$HIGH_BG   = "#F9E1E1"
+  !$HIGH_LINE = "#C82829"
+  !$OK_BG     = "#EBF0D6"
+  !$OK_LINE   = "#5F7600"
+  !$META_INK  = "#5C5670"
+  !$BADGE_OK  = "#047857"
+  !$BADGE_WARN = "#B45309"
+  !$BADGE_ERR = "#BE123C"
+  !$BADGE_MUTED = "#5C5670"
+!endif
+
+' ───────────────────────────────────────────────────────────────
+' 二、兼容常量（沿用原有命名，旧图无需改动）
+' ───────────────────────────────────────────────────────────────
+!define COLOR_DEFAULT_BACKGROUND $SURFACE
+!define COLOR_ITP_DARK_BLUE    #211551
+!define COLOR_ITP_YELLOW       #FFCD00
+!define COLOR_ITP_Red          #c82829
+!define COLOR_ITP_Orange       #f5871f
+!define COLOR_ITP_Green        #718c00
+!define COLOR_ITP_Aqua         #3e999f
+!define COLOR_ITP_Purple       #8959a8
+!define COLOR_ITP_BLACK #000000
+!define COLOR_ITP_WHITE #ffffff
+!define CurrentLine  #efefef
+!define Selection    #d6d6d6
+!define Foregound    #4d4d4c
+!define Comment      #8e908c
+!define COLOR_DEFAULT_TEXT $INK
+!define FONT_FIRA_MONO $FONT_BODY
+!define FONT_FIRA_SANS $FONT_BODY
+!define TITLE_FONT $FONT_TITLE
+!define NOTE_COMMENT_FONT $FONT_NOTE
+
+' ───────────────────────────────────────────────────────────────
+' 三、全局基础
+' ───────────────────────────────────────────────────────────────
+skinparam defaultFontName $FONT_BODY
+skinparam defaultFontSize 13
+skinparam defaultFontStyle plain
+skinparam defaultFontColor $INK
+skinparam backgroundColor $BG
+skinparam roundCorner 12
+skinparam shadowing false
 skinparam nodesep 40
 skinparam ranksep 52
+' v17.2: 96-DPI vector coordinate parity + pure static SVG (0 dead <script>, 100% node/link opacity in <img> & PNG)
+skinparam linetype $LINETYPE
+skinparam componentStyle rectangle
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
 skinparam wrapWidth 260
 skinparam responseMessageBelowArrow true
 skinparam maxMessageSize 220
 
-skinparam {
-  defaultFontName "Noto Sans SC"
-  defaultFontSize 13
-  defaultFontColor $IVORY_INK
-  backgroundColor $IVORY_BG
-  shadowing false
-  roundCorner 12
-}
-
-
+' 3.1 标题 / 表头 / 表尾 / 图例
 skinparam title {
-  FontName "Noto Sans SC"
+  FontName $FONT_TITLE
   FontSize 17
   FontStyle bold
-  FontColor #1C1917
+  FontColor $INK
   BorderColor transparent
+  BorderThickness 0
 }
-
 skinparam header {
-  HorizontalAlignment right
-  FontColor $META_INK
   FontSize 10
+  FontColor $MUTED
 }
-
 skinparam footer {
-  FontColor $META_INK
   FontSize 10
+  FontColor $MUTED
 }
-
-skinparam caption {
-  FontColor $IVORY_MUTED
-  FontSize 11
-}
-
 skinparam legend {
-  BackgroundColor #FFFFFF
-  BorderColor $IVORY_BORDER
-  BorderThickness 1.2
-  FontColor $IVORY_SUB
+  BackgroundColor $SURFACE
+  BorderColor $BORDER
   FontSize 11
-  RoundCorner 10
+  FontColor $INK
 }
 
+' 3.2 笔记（便签黄）
 skinparam note {
-  BackgroundColor #FFFBEB
-  BorderColor #FCD34D
-  BorderThickness 1.2
-  FontColor #78350F
+  BackgroundColor $NOTE_BG
+  BorderColor $NOTE_LINE
+  BorderThickness 1
+  FontName $FONT_NOTE
   FontSize 11
-  RoundCorner 10
+  FontColor $NOTE_INK
 }
 
+' 3.3 箭头
 skinparam arrow {
-  Color #57534E
-  FontColor #44403C
-  FontSize 11
-  Thickness 1.4
+  Color $ARROW
+  Thickness 1
+  FontColor $INK
+  FontSize 12
 }
 
+' 3.4 实体 / 通用容器
+skinparam entity {
+  BackgroundColor $SURFACE
+  BorderColor $ACCENT
+  BorderThickness 1
+}
 skinparam package {
-  BackgroundColor #F5F2EC
-  BorderColor #D6D3D1
-  BorderThickness 1.3
-  FontColor #1C1917
-  FontSize 13
+  BackgroundColor $GROUP
+  BorderColor $BORDER
+  BorderThickness 1
+  FontColor $INK
   FontStyle bold
-  StereotypeFontColor #78716C
-  StereotypeFontSize 11
-  RoundCorner 16
+  FontSize 12
 }
 
-skinparam class {
-  BackgroundColor #FFFFFF
-  HeaderBackgroundColor #FEF3C7
-  BorderColor #A8A29E
-  BorderThickness 1.3
-  FontColor #1C1917
-  FontStyle bold
-  AttributeFontColor #44403C
-  AttributeFontSize 12
-  StereotypeFontColor #B45309
-  StereotypeFontSize 11
-  ArrowColor #57534E
-  RoundCorner 12
-}
-
+' ───────────────────────────────────────────────────────────────
+' 四、各类图
+' ───────────────────────────────────────────────────────────────
+' 4.1 活动图
 skinparam activity {
-  BackgroundColor #FFFFFF
-  BorderColor #A8A29E
-  BorderThickness 1.25
-  FontColor #1C1917
-  FontSize 13
-  StartColor #0F766E
-  EndColor #BE123C
-  DiamondBackgroundColor #FFFBEB
-  DiamondBorderColor #D97706
-  DiamondFontColor #78350F
-  DiamondFontSize 12
-  BarColor #2563EB
-  RoundCorner 14
+  StartColor $SIGNAL
+  EndColor $INK
+  BarColor $ACCENT
+  BackgroundColor $SURFACE
+  BorderColor $ACCENT
+  BorderThickness 1
+  ArrowColor $ARROW
+  FontColor $INK
+}
+skinparam activityEnd {
+  BackgroundColor $OK_BG
+  BorderColor $OK_LINE
+}
+skinparam activityDecision {
+  BackgroundColor $SURFACE2
+  BorderColor $ACCENT
+}
+skinparam activityDiamond {
+  BackgroundColor $SURFACE2
+  BorderColor $ACCENT
+  FontSize 12
+  FontColor $INK
+}
+skinparam partition {
+  BackgroundColor $GROUP
+  BorderColor $BORDER
+  FontColor $INK
+}
+skinparam swimlane {
+  BorderColor $BORDER
+  BorderThickness 1
+  TitleBackgroundColor $SURFACE2
+  TitleFontColor $INK
 }
 
-skinparam sequence {
-  ArrowColor #475569
-  ArrowThickness 1.4
-  ArrowFontColor #1C1917
-  ArrowFontSize 12
-
-  ParticipantBackgroundColor #FFFFFF
-  ParticipantBorderColor #2563EB
-  ParticipantBorderThickness 1.4
-  ParticipantFontColor #1C1917
-  ParticipantFontSize 13
-  ParticipantFontStyle bold
-
-  ActorBackgroundColor #EFF6FF
-  ActorBorderColor #2563EB
-  ActorFontColor #1C1917
-  ActorFontSize 13
-  ActorFontStyle bold
-
-  DatabaseBackgroundColor #EFF6FF
-  DatabaseBorderColor #2563EB
-  DatabaseFontColor #1C1917
-
-  LifeLineBackgroundColor #EFF6FF
-  LifeLineBorderColor #94A3B8
-  LifeLineBorderThickness 1.2
-
-  BoxBackgroundColor #F5F2EC
-  BoxBorderColor #D6D3D1
-  BoxFontColor #44403C
-
-  GroupBackgroundColor #FFFFFF
-  GroupBodyBackgroundColor #FAF8F588
-  GroupBorderColor #A8A29E
-  GroupBorderThickness 1.2
-  GroupHeaderFontColor #1E40AF
-  GroupFontColor #44403C
-
-  DividerBackgroundColor #F3EFEA
-  DividerBorderColor #D6D3D1
-  DividerFontColor #44403C
-
-  SequenceMessageAlignment direction
+' 4.2 类图
+skinparam class {
+  BackgroundColor $SURFACE
+  BorderColor $ACCENT
+  BorderThickness 1
+  ArrowColor $ARROW
+  HeaderBackgroundColor $SURFACE2
+  AttributeFontColor $INK
+  AttributeIconSize 0
+  FontStyle bold
 }
+skinparam circledCharacterFontColor $INK
+skinparam circledCharacterFontSize 11
+skinparam circledCharacterRadius 9
+skinparam stereotypeCBackgroundColor $SURFACE2
+skinparam stereotypeCBorderColor $ACCENT
+skinparam stereotypeIBackgroundColor $LOW_BG
+skinparam stereotypeIBorderColor $LOW_LINE
+skinparam stereotypeEBackgroundColor $MID_BG
+skinparam stereotypeEBorderColor $MID_LINE
+skinparam stereotypeABackgroundColor $NOTE_BG
+skinparam stereotypeABorderColor $NOTE_LINE
 
-skinparam state {
-  BackgroundColor #FFFFFF
-  BorderColor #B45309
-  BorderThickness 1.4
-  FontColor #1C1917
-  StartColor #0F766E
-  EndColor #BE123C
-  RoundCorner 14
-}
-
-skinparam component {
-  BackgroundColor #FFFFFF
-  BorderColor #A8A29E
-  BorderThickness 1.3
-  FontColor #1C1917
-  FontSize 13
-  StereotypeFontColor #B45309
-  StereotypeFontSize 11
-  RoundCorner 12
-}
-
-skinparam database {
-  BackgroundColor #FEF3C7
-  BorderColor #D97706
-  BorderThickness 1.3
-  FontColor #1C1917
-}
-
-skinparam queue {
-  BackgroundColor #FFFFFF
-  BorderColor #0F766E
-  BorderThickness 1.3
-  FontColor #1C1917
-}
-
-skinparam cloud {
-  BackgroundColor #F5F2EC
-  BorderColor #A8A29E
-  BorderThickness 1.3
-  FontColor #1C1917
-}
-
-skinparam node {
-  BackgroundColor #FFFFFF
-  BorderColor #A8A29E
-  BorderThickness 1.3
-  FontColor #1C1917
-  RoundCorner 12
-}
-
-skinparam rectangle {
-  BackgroundColor #FFFFFF
-  BorderColor #A8A29E
-  BorderThickness 1.3
-  FontColor #1C1917
-  RoundCorner 12
-}
-
-skinparam interface {
-  BackgroundColor #FEF3C7
-  BorderColor #B45309
-  FontColor #1C1917
-}
-
+' 4.3 用例图
 skinparam usecase {
-  BackgroundColor #FFFFFF
-  BorderColor #2563EB
-  BorderThickness 1.3
-  FontColor #1C1917
+  BackgroundColor $SURFACE
+  BorderColor $ACCENT
+  BorderThickness 1
+  ArrowColor $ARROW
+}
+skinparam actor {
+  BackgroundColor $SURFACE
+  BorderColor $ACCENT
+  FontColor $INK
 }
 
-skinparam salt {
-  BackgroundColor #FFFFFF
-  BorderColor #D6D3D1
+' 4.4 状态图
+skinparam state {
+  BackgroundColor $SURFACE
+  BorderColor $ACCENT
+  BorderThickness 1
+  StartColor $SIGNAL
+  EndColor $INK
+  ArrowColor $ARROW
 }
 
-<style>
-sequenceDiagram {
-  participant {
-    Padding 20
+!if ($STATE_COMPACT == %true())
+  hide empty description
+!endif
+
+' 4.5 时序图
+skinparam sequence {
+  ArrowColor $ARROW
+  ArrowThickness 1
+  ArrowFontColor $INK
+  ActorBackgroundColor $SURFACE
+  ActorBorderColor $ACCENT
+  ParticipantBackgroundColor $SURFACE
+  ParticipantBorderColor $ACCENT
+  ParticipantBorderThickness 1
+  ParticipantFontColor $INK
+  LifeLineBorderColor $BORDER
+  LifeLineBackgroundColor $SURFACE2
+  GroupBorderColor $BORDER
+  GroupBackgroundColor $ACCENT
+  GroupBodyBackgroundColor transparent
+  GroupHeaderFontColor $ON_ACCENT
+  GroupFontColor $INK
+  DividerBorderColor $BORDER
+  DividerBackgroundColor $SURFACE2
+  ReferenceBackgroundColor $SURFACE2
+  ReferenceBorderColor $BORDER
+  BoxBorderColor $BORDER
+  BoxBackgroundColor $GROUP
+  MessageAlignment direction
+}
+
+' ───────────────────────────────────────────────────────────────
+' 五、组件图及其余元素：通用宏
+' ───────────────────────────────────────────────────────────────
+!procedure $common_style($name, $bg=$SURFACE, $fontsize=12, $fontcolor=$INK, $line=$ACCENT)
+  skinparam $name {
+    BackgroundColor $bg
+    BorderColor $line
+    BorderThickness 1
+    ArrowColor $ARROW
+    FontSize $fontsize
+    FontColor $fontcolor
   }
-  box {
-    Padding 18
+!endprocedure
+
+!$leaf = %splitstr("actor~agent~artifact~boundary~card~circle~collections~component~control~database~entity~file~hexagon~interface~label~queue~stack~storage~usecase~cloud~node", "~")
+!foreach $item in $leaf
+  %invoke_procedure("$common_style", $item)
+!endfor
+
+' 容器类元素：低对比分组面
+!$groups = %splitstr("folder~frame~package~rectangle", "~")
+!foreach $item in $groups
+  %invoke_procedure("$common_style", $item, $GROUP, 12, $INK, $BORDER)
+!endfor
+
+' ───────────────────────────────────────────────────────────────
+' 六、语义构造型：<<low>> <<mid>> <<high>> <<ok>>
+' ───────────────────────────────────────────────────────────────
+!define COLOR_RISK_LOW_BG    $LOW_BG
+!define COLOR_RISK_LOW_LINE  $LOW_LINE
+!define COLOR_RISK_MID_BG    $MID_BG
+!define COLOR_RISK_MID_LINE  $MID_LINE
+!define COLOR_RISK_HIGH_BG   $HIGH_BG
+!define COLOR_RISK_HIGH_LINE $HIGH_LINE
+!define COLOR_RISK_OK_BG     $OK_BG
+!define COLOR_RISK_OK_LINE   $OK_LINE
+
+!procedure $semantic($name)
+  skinparam $name<<low>> {
+    BackgroundColor $LOW_BG
+    BorderColor $LOW_LINE
+  }
+  skinparam $name<<mid>> {
+    BackgroundColor $MID_BG
+    BorderColor $MID_LINE
+  }
+  skinparam $name<<high>> {
+    BackgroundColor $HIGH_BG
+    BorderColor $HIGH_LINE
+  }
+  skinparam $name<<ok>> {
+    BackgroundColor $OK_BG
+    BorderColor $OK_LINE
+  }
+!endprocedure
+
+!$sem_targets = %splitstr("rectangle~class~component~card~usecase~state~node~cloud~database~queue~entity~interface~hexagon~agent~artifact~file~folder~frame~storage~stack~label~collections~boundary~control~package", "~")
+!foreach $item in $sem_targets
+  %invoke_procedure("$semantic", $item)
+!endfor
+skinparam stereotypeFontColor $MUTED
+skinparam archimateFontColor #1B1836
+skinparam archimateStereotypeFontColor #4B4570
+
+' ───────────────────────────────────────────────────────────────
+' 七、style 精修（skinparam 无法表达的部分）
+' ───────────────────────────────────────────────────────────────
+<style>
+' 全局兜底：只设文字色与链接色。
+' 注意：不要在 root 里设 LineColor / BackGroundColor —— 它们会压过起止节点、类表头、分组容器等
+' 更具体的 skinparam 配色（v9~v12 曾因此回退）。
+root {
+  FontColor $INK
+  HyperLinkColor $ACCENT
+}
+document {
+  Margin 12
+  title {
+    FontName $FONT_TITLE
+    FontSize 17
+    FontStyle bold
+    FontColor $INK
+    LineColor transparent
+    BackGroundColor transparent
+  }
+  header {
+    FontSize 10
+    FontColor $MUTED
+    LineColor transparent
+    BackGroundColor transparent
+  }
+  footer {
+    FontSize 10
+    FontColor $MUTED
+    LineColor transparent
+    BackGroundColor transparent
+  }
+  caption {
+    FontSize 11
+    FontColor $MUTED
+    LineColor transparent
+    BackGroundColor transparent
   }
 }
 document {
-  BackGroundColor #FAF8F5
-  Margin 12
+  BackgroundColor $BG
 }
+' 描述类图（组件 / 部署 ...）中各类元素的文字居中，按类型逐个列出。
+' 不能用 skinparam defaultTextAlignment center，也不能用 element { ... }，
+' 更不能在顶层写 node { ... }：WBS / 思维导图的节点也叫 node，会被一并居中而溢出（已三次复现）。
+rectangle {
+  HorizontalAlignment center
+}
+component {
+  HorizontalAlignment center
+}
+database {
+  HorizontalAlignment center
+}
+cloud {
+  HorizontalAlignment center
+}
+queue {
+  HorizontalAlignment center
+}
+card {
+  HorizontalAlignment center
+}
+storage {
+  HorizontalAlignment center
+}
+artifact {
+  HorizontalAlignment center
+}
+agent {
+  HorizontalAlignment center
+}
+hexagon {
+  HorizontalAlignment center
+}
+stack {
+  HorizontalAlignment center
+}
+file {
+  HorizontalAlignment center
+}
+label {
+  HorizontalAlignment center
+}
+collections {
+  HorizontalAlignment center
+}
+control {
+  HorizontalAlignment center
+}
+boundary {
+  HorizontalAlignment center
+}
+folder {
+  HorizontalAlignment center
+}
+frame {
+  HorizontalAlignment center
+}
+componentDiagram {
+  node {
+    HorizontalAlignment center
+  }
+}
+
+' 思维导图 / WBS：根节点实心，一级浅底，叶子白底
 mindmapDiagram {
   node {
-    BackgroundColor #FFFFFF
-    LineColor #D6D3D1
-    LineThickness 1.25
-    FontColor #1C1917
+    BackgroundColor $SURFACE
+    LineColor $ACCENT
+    LineThickness 1
+    FontColor $INK
     FontSize 13
     RoundCorner 12
     Padding 10
     Margin 6
     MaximumWidth 220
-    Shadowing 0.0
   }
-  :depth(0) {
-    BackgroundColor #1E3A8A
-    LineColor #1E3A8A
-    LineThickness 1.6
-    FontColor #FFFFFF
-    FontSize 15
+  rootNode {
+    BackgroundColor $ACCENT
+    LineColor $ACCENT
+    FontColor $ON_ACCENT
     FontStyle bold
+    FontSize 15
     RoundCorner 14
     Padding 13
   }
   :depth(1) {
-    BackgroundColor #EFF6FF
-    LineColor #93C5FD
-    LineThickness 1.4
-    FontColor #1E3A8A
-    FontSize 13
+    BackgroundColor $SURFACE2
     FontStyle bold
-    RoundCorner 12
     Padding 10
   }
-  :depth(2) {
-    BackgroundColor #FFFFFF
-    LineColor #CBD5E1
-    FontColor #1E293B
-    RoundCorner 10
-    Padding 8
-  }
-  boxless {
-    FontColor #44403C
-    FontSize 12
-    Padding 5
-    Margin 3
-  }
   arrow {
-    LineColor #A8A29E
-    LineThickness 1.4
+    LineColor $ARROW
+    LineThickness 1
   }
 }
 wbsDiagram {
   node {
-    BackgroundColor #FFFFFF
-    LineColor #D6D3D1
-    LineThickness 1.25
-    FontColor #1C1917
+    BackgroundColor $SURFACE
+    LineColor $ACCENT
+    LineThickness 1
+    FontColor $INK
     FontSize 13
     RoundCorner 10
     Padding 10
     Margin 6
     MaximumWidth 210
-    Shadowing 0.0
   }
-  :depth(0) {
-    BackgroundColor #1E3A8A
-    LineColor #1E3A8A
-    LineThickness 1.6
-    FontColor #FFFFFF
-    FontSize 15
+  rootNode {
+    BackgroundColor $ACCENT
+    LineColor $ACCENT
+    FontColor $ON_ACCENT
     FontStyle bold
+    FontSize 15
     RoundCorner 12
     Padding 12
   }
   :depth(1) {
-    BackgroundColor #EFF6FF
-    LineColor #93C5FD
-    LineThickness 1.4
-    FontColor #1E3A8A
+    BackgroundColor $SURFACE2
     FontStyle bold
-    RoundCorner 10
-  }
-  boxless {
-    FontColor #44403C
-    FontSize 12
-    Padding 4
   }
   arrow {
-    LineColor #A8A29E
-    LineThickness 1.4
+    LineColor $ARROW
+    LineThickness 1
   }
 }
-nwdiagDiagram {
-  network {
-    BackgroundColor #FEF3C7
-    LineColor #D97706
-    LineThickness 1.4
-    FontColor #78350F
-  }
-  server {
-    BackgroundColor #FFFFFF
-    LineColor #A8A29E
-    LineThickness 1.3
-    FontColor #1C1917
-    RoundCorner 10
-    Padding 10
-    Shadowing 0.0
-  }
-  group {
-    BackgroundColor #F3EFEA
-    FontColor #44403C
-  }
-  arrow {
-    LineColor #78716C
-    FontColor #44403C
-  }
-}
+
+' 甘特图
 ganttDiagram {
+  FontSize 12
+  FontColor $INK
   task {
-    BackGroundColor #FDE68A
-    LineColor #D97706
-    FontColor #1C1917
+    BackgroundColor $LOW_BG
+    LineColor $LOW_LINE
+    LineThickness 1
+    FontColor $INK
     RoundCorner 6
   }
   milestone {
-    BackGroundColor #BE123C
-    LineColor #9F1239
-    FontColor #1C1917
+    BackgroundColor $SIGNAL
+    LineColor $INK
+    LineThickness 1
   }
   timeline {
-    BackGroundColor #F5F2EB
-    LineColor #E7E5E4
-    FontColor #44403C
+    BackgroundColor $SURFACE2
+    FontSize 11
+    FontColor $MUTED
+    LineColor $BORDER
   }
-  closed {
-    BackGroundColor #F3EFEA
-    FontColor #A8A29E
-  }
-  undone {
-    BackGroundColor #FEF3C7
+  separator {
+    LineColor $BORDER
+    FontColor $MUTED
   }
   note {
-    BackGroundColor #FFFFFF
-    LineColor #D6D3D1
-    FontColor #1C1917
-    RoundCorner 8
+    BackgroundColor $NOTE_BG
+    LineColor $NOTE_LINE
+    FontColor $NOTE_INK
   }
   arrow {
-    LineColor #B45309
-    LineThickness 1.4
+    LineColor $ARROW
   }
 }
-timingDiagram {
-  FontColor #1C1917
-  LineColor #A8A29E
-  clock {
-    LineColor #0F766E
-    LineThickness 1.5
-  }
-  concise {
-    BackgroundColor #FFFFFF
-    LineColor #B45309
-    FontColor #1C1917
-  }
-  robust {
-    LineColor #B45309
-    FontColor #1C1917
-  }
-  highlight {
-    BackgroundColor #FEF3C7
-    FontColor #78350F
-  }
-}
+
+' JSON / YAML
 jsonDiagram {
   node {
-    BackgroundColor #FFFFFF
-    LineColor #D6D3D1
-    LineThickness 1.3
-    FontColor #1C1917
-    FontSize 13
-    RoundCorner 10
-    Padding 8
-    separator {
-      LineColor #E7E5E4
-      LineThickness 1
-    }
-  }
-  arrow {
-    LineColor #78716C
-    LineThickness 1.4
+    BackgroundColor $SURFACE
+    LineColor $ACCENT
+    LineThickness 1
+    FontColor $INK
+    RoundCorner 6
+    Padding 4
   }
   highlight {
-    BackgroundColor #FEF3C7
-    FontColor #92400E
+    BackgroundColor $NOTE_BG
+    FontColor $NOTE_INK
     FontStyle bold
+  }
+  arrow {
+    LineColor $ARROW
   }
 }
 yamlDiagram {
   node {
-    BackgroundColor #FFFFFF
-    LineColor #D6D3D1
-    LineThickness 1.3
-    FontColor #1C1917
-    FontSize 13
-    RoundCorner 10
-    Padding 8
-    separator {
-      LineColor #E7E5E4
-      LineThickness 1
-    }
-  }
-  arrow {
-    LineColor #78716C
-    LineThickness 1.4
+    BackgroundColor $SURFACE
+    LineColor $ACCENT
+    LineThickness 1
+    FontColor $INK
+    RoundCorner 6
   }
   highlight {
-    BackgroundColor #FEF3C7
-    FontColor #92400E
+    BackgroundColor $NOTE_BG
+    FontColor $NOTE_INK
     FontStyle bold
+  }
+  arrow {
+    LineColor $ARROW
+  }
+}
+
+' ArchiMate：元素填充色是引擎写死的浅色，文字必须是深色（深色主题下 root.FontColor 为浅色会不可读）
+archimate {
+  FontColor #1B1836
+}
+
+' 时序图分组 / 引用：新样式引擎默认黑线灰底；标题条用强调色底 + 反色文字，外框同色
+sequenceDiagram {
+  participant {
+    Padding 24
+  }
+  box {
+    Padding 18
+  }
+  group {
+    LineColor $ACCENT
+    LineThickness 1
+  }
+  groupHeader {
+    BackGroundColor $ACCENT
+    LineColor $ACCENT
+    LineThickness 1
+    FontColor $ON_ACCENT
+  }
+  reference {
+    LineColor $BORDER
+    LineThickness 1
+  }
+  referenceHeader {
+    BackGroundColor $SURFACE2
+    LineColor $BORDER
+    LineThickness 1
+    FontColor $INK
+  }
+}
+
+' 起止节点：引擎默认写死 #222（深色主题下终点几乎不可见），且不受 EndColor 控制
+activityDiagram {
+  circle {
+    start {
+      BackgroundColor $SIGNAL
+      LineColor $INK
+    }
+    stop {
+      BackgroundColor $INK
+      LineColor $INK
+    }
+    end {
+      BackgroundColor $INK
+      LineColor $INK
+    }
+  }
+}
+stateDiagram {
+  circle {
+    start {
+      BackgroundColor $SIGNAL
+      LineColor $INK
+    }
+    stop {
+      BackgroundColor $INK
+      LineColor $INK
+    }
+    end {
+      BackgroundColor $INK
+      LineColor $INK
+    }
+  }
+}
+
+' 时序（Timing）
+timingDiagram {
+  LineColor $ACCENT
+  FontColor $INK
+  timeline {
+    FontColor $MUTED
+    LineColor $BORDER
+  }
+  clock {
+    LineColor $ACCENT
+  }
+  concise {
+    LineColor $ACCENT
+    BackgroundColor $SURFACE2
+  }
+  robust {
+    LineColor $ACCENT
+    BackgroundColor $SURFACE2
+  }
+  binary {
+    LineColor $ACCENT
+  }
+  arrow {
+    FontName $FONT_BODY
+    FontColor $ARROW
+    LineColor $ARROW
+  }
+  constraintArrow {
+    FontName $FONT_BODY
+    FontColor $HIGH_LINE
+    LineColor $HIGH_LINE
+  }
+  highlight {
+    BackgroundColor $NOTE_BG
+    LineColor $NOTE_LINE
+  }
+}
+
+' 网络拓扑（nwdiag）
+nwdiagDiagram {
+  network {
+    BackgroundColor $SURFACE2
+    LineColor $BORDER
+    FontColor $INK
+  }
+  server {
+    BackgroundColor $SURFACE
+    LineColor $ACCENT
+    FontColor $INK
+  }
+  group {
+    BackgroundColor $GROUP
+    LineColor $BORDER
+  }
+  arrow {
+    LineColor $ARROW
   }
 }
 </style>

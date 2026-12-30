@@ -78,46 +78,13 @@ class JsonRenderer:
                     output_dir / "themes" / f"{json_file.stem}_simple.tech_slate.svg",
                 )
                 return out_svg
-            
-            puml_content = """@startjson
-<style>
-document {
-  BackGroundColor #FFFFFF
-  Margin 12
-}
-jsonDiagram {
-  node {
-    BackgroundColor #FFFFFF
-    LineColor #CBD5E1
-    FontName "Noto Sans SC"
-    FontColor #0F172A
-    FontSize 13
-    FontStyle normal
-    RoundCorner 10
-    Padding 8
-    LineThickness 1.3
-    LineStyle solid
-    separator {
-      LineThickness 1
-      LineColor #E2E8F0
-      LineStyle solid
-    }
-  }
-  arrow {
-    LineColor #3B82F6
-    LineThickness 1.4
-    LineStyle solid
-  }
-  highlight {
-    BackgroundColor #DBEAFE
-    FontColor #1E3A8A
-    FontStyle bold
-  }
-}
-</style>
-#highlight "1" / "hr"
-""" + json_content + "\n@endjson"
-            
+
+            puml_content = (
+                '@startjson\n!include templates/style.puml\n#highlight "1" / "hr"\n'
+                + json_content
+                + "\n@endjson"
+            )
+
             puml_file.write_text(puml_content, encoding='utf-8')
             logger.info(f"Created simple JSON PUML source: {puml_file}")
             
@@ -191,53 +158,14 @@ jsonDiagram {
                     output_dir / "themes" / f"{json_file.stem}_complex.tech_slate.svg",
                 )
                 return out_svg
-            
-            puml_content = """@startuml
-!pragma layout smetana
 
-skinparam {
-    backgroundColor #FFFFFF
-    defaultFontName "Noto Sans SC"
-    defaultFontSize 13
-    defaultFontColor #0F172A
-    roundCorner 10
-    shadowing false
-    ArrowColor #6366F1
-    ArrowThickness 1.4
-    nodesep 32
-    ranksep 42
-}
+            puml_content = (
+                "@startuml\n!pragma layout smetana\n!include templates/style.puml\n"
+                "json KW_ENUMERATE_TYPE {\n"
+                + json_content
+                + "\n}\n@enduml"
+            )
 
-<style>
-document {
-  BackGroundColor #FFFFFF
-  Margin 12
-}
-jsonDiagram {
-  node {
-    BackgroundColor #F8FAFF
-    LineColor #A5B4FC
-    LineThickness 1.3
-    FontColor #0F172A
-    RoundCorner 10
-    Padding 8
-    separator {
-      LineColor #E0E7FF
-      LineThickness 1
-    }
-  }
-  arrow {
-    LineColor #6366F1
-    LineThickness 1.4
-  }
-}
-</style>
-
-json KW_ENUMERATE_TYPE {
-""" + json_content + """
-}
-@enduml"""
-            
             puml_file.write_text(puml_content, encoding='utf-8')
             logger.info(f"Created complex JSON PUML source: {puml_file}")
             

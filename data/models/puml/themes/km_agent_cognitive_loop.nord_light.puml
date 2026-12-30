@@ -29,9 +29,9 @@ state "深思与多维求解 (DeliberationSearch)" as Deliberation {
 }
 
 state "可控工具执行环境 (ControlledToolExecution)" as ToolExecution {
-  [*] -right-> BuildSandbox
-  BuildSandbox -right-> ExecSysCall: 注入受限凭证
-  ExecSysCall -right-> VerifyResult: 捕获 stdout/stderr
+  [*] --> BuildSandbox
+  BuildSandbox --> ExecSysCall: 注入受限凭证
+  ExecSysCall --> VerifyResult: 捕获 stdout/stderr
 }
 
 PerceptionIdle --> Deliberation: [TokenBudget > 1000] 接收目标 Goal 任务输入

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AutoPlant — 架构图库与制图工作台</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Crect x='1.5' y='1.5' width='5' height='5' stroke='%23AD341B' stroke-width='1.5'/%3E%3Crect x='9.5' y='9.5' width='5' height='5' stroke='%23181613' stroke-width='1.5'/%3E%3Cpath d='M6.5 4H12V9.5' stroke='%23AD341B' stroke-width='1.5'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./static/styles.css?v=8.3.1" />
+  <link rel="stylesheet" href="./static/styles.css?v=8.4.0" />
 </head>
 <body data-appearance="light">
 
@@ -76,7 +76,8 @@
                   <span class="th-dot fg"></span>
                 </span>
                 <select class="ui-select theme-select-main" id="buildThemeSelect" aria-label="批量统一渲染主题">
-                  <option value="auto">保持各图默认主题 (Auto)</option>
+                  <option value="auto">默认主题 (templates/style.puml)</option>
+                  <option value="classic_ivory">默认样式 · 暖纸象牙 (style.puml)</option>
                   <option value="nord_light">极地白 (Nord Light)</option>
                   <option value="tech_slate">岩板黑 (Tech Slate)</option>
                   <option value="vermilion_paper">朱砂图志 (Vermilion Paper)</option>
@@ -84,7 +85,6 @@
                   <option value="emerald_mint">翡翠森林 (Emerald Mint)</option>
                   <option value="amethyst_dark">暗夜紫晶 (Amethyst Dark)</option>
                   <option value="tokyo_night">东京夜幕 (Tokyo Night)</option>
-                  <option value="classic_ivory">暖纸象牙 (Warm Ivory)</option>
                 </select>
                 <button type="button" class="icon-btn sm hidden" id="btnDeleteCustomTheme" aria-label="删除当前自定义主题" title="删除当前选中的自定义主题">×</button>
               </div>
@@ -287,7 +287,8 @@
             <div class="studio-model-ops hidden" id="studioModelOps">
               <span class="bar-sep hide-lg" aria-hidden="true"></span>
               <label class="sr-only" for="studioThemeSelect">模型主题风格</label>
-              <select class="quiet-select" id="studioThemeSelect" aria-label="切换模型主题风格" title="一键切换当前知识模型主题配色并实时重渲染">
+              <select class="quiet-select" id="studioThemeSelect" aria-label="切换模型主题风格" title="一键切换当前图表主题配色并实时重渲染">
+                <option value="classic_ivory">主题 · 暖纸象牙 (style.puml)</option>
                 <option value="nord_light">主题 · 极地白</option>
                 <option value="tech_slate">主题 · 岩板黑</option>
                 <option value="vermilion_paper">主题 · 朱砂图志</option>
@@ -295,7 +296,6 @@
                 <option value="emerald_mint">主题 · 翡翠森林</option>
                 <option value="amethyst_dark">主题 · 暗夜紫晶</option>
                 <option value="tokyo_night">主题 · 东京夜幕</option>
-                <option value="classic_ivory">主题 · 暖纸象牙</option>
               </select>
               <label class="sr-only" for="studioLayoutSelect">模型排版策略</label>
               <select class="quiet-select" id="studioLayoutSelect" aria-label="切换模型排版策略" title="切换大型架构图排版方向与正交布线策略并实时重渲染">
@@ -582,14 +582,14 @@
       </div>
 
       <div class="cw-stage" id="cwStage" role="slider" tabindex="0" aria-label="双主题分屏对比滑块" aria-valuemin="6" aria-valuemax="94" aria-valuenow="50">
-        <span class="cw-corner-label l"><span class="board-swatch light" aria-hidden="true"></span>极地白</span>
+        <span class="cw-corner-label l"><span class="board-swatch light" aria-hidden="true"></span><span id="cwLabelLight">暖纸象牙</span></span>
         <span class="cw-corner-label r"><span class="board-swatch dark" aria-hidden="true"></span>岩板黑</span>
 
         <div class="cw-layer dark-side">
           <img id="cwImgDark" alt="岩板黑深色版" />
         </div>
-        <div class="cw-layer light-side" id="cwLightLayer">
-          <img id="cwImgLight" alt="极地白浅色版" />
+        <div class="cw-layer light-side ivory" id="cwLightLayer">
+          <img id="cwImgLight" alt="暖纸象牙浅色版" />
         </div>
 
         <div class="cw-divider" id="cwDivider">
@@ -610,7 +610,7 @@
       <div class="create-head">
         <div>
           <h2 class="create-title" id="createModalTitle">新建知识模型</h2>
-          <div class="create-sub">基于结构化 YAML 模板创建可双色编译的架构图</div>
+          <div class="create-sub">支持直接编写 PlantUML 语法或结构化 YAML 建模（默认主题 templates/style.puml）</div>
         </div>
         <button type="button" class="icon-btn sm" id="btnCancelCreate" aria-label="关闭新建弹窗" title="取消">
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -626,6 +626,7 @@
           <div class="f-field">
             <label for="newTheme">默认主题</label>
             <select class="ui-select" id="newTheme">
+              <option value="classic_ivory">默认样式 · 暖纸象牙 (style.puml)</option>
               <option value="nord_light">极地白 (nord_light)</option>
               <option value="tech_slate">岩板黑 (tech_slate)</option>
               <option value="vermilion_paper">朱砂图志 (vermilion_paper)</option>
@@ -633,7 +634,6 @@
               <option value="emerald_mint">翡翠森林 (emerald_mint)</option>
               <option value="amethyst_dark">暗夜紫晶 (amethyst_dark)</option>
               <option value="tokyo_night">东京夜幕 (tokyo_night)</option>
-              <option value="classic_ivory">暖纸象牙 (classic_ivory)</option>
             </select>
           </div>
           <div class="f-field">
@@ -647,7 +647,13 @@
         </div>
 
         <div class="f-field">
-          <label for="newYaml">YAML 定义</label>
+          <div class="f-label-row">
+            <label id="newCodeLabel" for="newYaml">PlantUML 源码 (.puml)</label>
+            <div class="seg-group compact-seg" role="group" aria-label="新建模型源码格式">
+              <button type="button" class="seg-opt active" id="newFmtPuml" aria-pressed="true">PlantUML 语法</button>
+              <button type="button" class="seg-opt" id="newFmtYaml" aria-pressed="false">YAML 模型</button>
+            </div>
+          </div>
           <textarea class="ui-input mono new-yaml" id="newYaml" spellcheck="false"></textarea>
         </div>
 
@@ -669,7 +675,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./static/web_compiler.js?v=8.3.1"></script>
-  <script src="./static/app.js?v=8.3.1"></script>
+  <script src="./static/web_compiler.js?v=8.4.0"></script>
+  <script src="./static/app.js?v=8.4.0"></script>
 </body>
 </html>

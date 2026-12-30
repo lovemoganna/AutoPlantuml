@@ -1,10 +1,9 @@
 @startuml
 !include templates/themes/nord_light.puml
 !include templates/components/common_macros.puml
-left to right direction
 skinparam linetype polyline
-skinparam nodesep 46
-skinparam ranksep 88
+skinparam nodesep 44
+skinparam ranksep 56
 title DiagramLoop｜企业私有大模型 RAG 零信任数据流拓扑架构
 $model_meta("km_zerotrust_rag", "1.0.0", "2026-11-07")
 $citation("Enterprise Zero-Trust AI Reference Architecture 2026", "网络与数据拓扑")

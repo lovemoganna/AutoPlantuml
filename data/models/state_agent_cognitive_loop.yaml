@@ -2,7 +2,7 @@ id: km_agent_cognitive_loop
 title: "DiagramLoop｜自治 AI 智能体认知求解与对齐约束状态机"
 version: "1.0.0"
 diagram_type: "state"
-theme: "tech_slate"
+theme: classic_ivory
 
 metadata:
   source: "Cognitive Architecture & Safety Alignment Spec 2026"

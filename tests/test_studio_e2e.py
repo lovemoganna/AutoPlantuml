@@ -16,7 +16,7 @@ from typing import Generator
 
 import pytest
 import uvicorn
-from playwright.sync_api import Browser, Page, sync_playwright
+from playwright.sync_api import Browser, Page, Playwright, sync_playwright
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
@@ -65,18 +65,23 @@ def live_server_url() -> Generator[str, None, None]:
 
 
 @pytest.fixture(scope="module")
-def browser_instance() -> Generator[Browser, None, None]:
+def playwright_instance() -> Generator[Playwright, None, None]:
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(
-            headless=True,
-            args=[
-                "--disable-backgrounding-occluded-windows",
-                "--disable-renderer-backgrounding",
-                "--disable-background-timer-throttling",
-            ],
-        )
-        yield browser
-        browser.close()
+        yield pw
+
+
+@pytest.fixture(scope="module")
+def browser_instance(playwright_instance: Playwright) -> Generator[Browser, None, None]:
+    browser = playwright_instance.chromium.launch(
+        headless=True,
+        args=[
+            "--disable-backgrounding-occluded-windows",
+            "--disable-renderer-backgrounding",
+            "--disable-background-timer-throttling",
+        ],
+    )
+    yield browser
+    browser.close()
 
 
 @pytest.fixture()
@@ -270,6 +275,15 @@ def test_06_modal_validation_focus_trap_and_hidden_leak_guard(page: Page) -> Non
 
     page.click("#btnOpenCreate")
     page.wait_for_selector("#createModal.open")
+    assert page.get_attribute("#newFmtPuml", "aria-pressed") == "true"
+    page.fill("#newYaml", "@startuml\nINVALID_PUML_SYNTAX_TOKEN ???\n@enduml")
+    page.click("#btnValidateCreate")
+    page.wait_for_function(
+        "document.getElementById('createErrorBox').getAttribute('role') === 'alert'",
+        timeout=15000,
+    )
+    page.click("#newFmtYaml")
+    assert page.get_attribute("#newFmtYaml", "aria-pressed") == "true"
     page.fill("#newYaml", "id: km_broken\ntitle: Missing Type\n")
     page.click("#btnValidateCreate")
     page.wait_for_function(
@@ -497,10 +511,11 @@ def test_13_folio_v_exhibition_craft_and_svg_artwork_integrity(page: Page) -> No
     page.click("#btnQuickResetFacets")
     assert page.locator("#assetGrid .asset-card").count() == 23
 
-    # Card in-place theme flip syncs straight into Fullscreen Lightbox
+    # Card in-place theme flip syncs straight into Fullscreen Lightbox (default classic_ivory / templates/style.puml)
     card = page.locator("#assetGrid .asset-card").first
     src_before = card.locator("img").get_attribute("src") or ""
-    assert "nord_light.svg" in src_before
+    assert "km_ddd_knowledge_mesh.svg" in src_before and "tech_slate" not in src_before
+    assert card.locator(".ac-canvas.ivory").count() == 1
     card.hover()
     card.locator("[data-flip-plate]").click()
     card = page.locator("#assetGrid .asset-card").first
@@ -511,7 +526,8 @@ def test_13_folio_v_exhibition_craft_and_svg_artwork_integrity(page: Page) -> No
     page.wait_for_selector("#qlModal.open")
     assert "tech_slate.svg" in (page.locator("#qlImg").get_attribute("src") or "")
     page.click("#qlFlipBg")
-    assert "nord_light.svg" in (page.locator("#qlImg").get_attribute("src") or "")
+    ql_flipped_src = page.locator("#qlImg").get_attribute("src") or ""
+    assert "km_ddd_knowledge_mesh.svg" in ql_flipped_src and "tech_slate" not in ql_flipped_src
     idx_before = int(page.locator("#qlIndexText").inner_text().split("/")[0])
     assert page.locator("#qlIndexText").inner_text().endswith("/23")
     page.keyboard.press("ArrowRight")
@@ -559,14 +575,27 @@ def test_14_optimizations_templates_toolbar_wrap_table_and_a11y(page: Page) -> N
     page.click("#btnOpenCreate")
     page.wait_for_selector("#createModal.open")
     assert page.locator("#newType option").count() == 12
+    assert page.get_attribute("#newFmtPuml", "aria-pressed") == "true"
+    assert page.input_value("#newTheme") == "classic_ivory"
     page.select_option("#newType", "activity")
+    puml_before = page.input_value("#newYaml")
+    assert "!include templates/style.puml" in puml_before and "@startuml" in puml_before
+    page.fill("#newYaml", puml_before + "\n' USER_CUSTOM_PUML_KEEP")
+    page.fill("#newSlug", "audit_gate")
+    page.fill("#newTitle", "DiagramLoop｜质量门禁实测")
+    puml_patched = page.input_value("#newYaml")
+    assert '"km_audit_gate"' in puml_patched
+    assert "title DiagramLoop｜质量门禁实测" in puml_patched
+    assert "' USER_CUSTOM_PUML_KEEP" in puml_patched
+
+    page.click("#newFmtYaml")
+    assert page.get_attribute("#newFmtYaml", "aria-pressed") == "true"
     yaml_before = page.input_value("#newYaml")
     assert "type: decision" in yaml_before
     page.fill("#newYaml", yaml_before + "\n# USER_CUSTOM_BODY_KEEP")
-    page.fill("#newSlug", "audit_gate")
-    page.fill("#newTitle", "DiagramLoop｜质量门禁实测")
+    page.fill("#newSlug", "audit_gate_yaml")
     yaml_patched = page.input_value("#newYaml")
-    assert "id: km_audit_gate" in yaml_patched
+    assert "id: km_audit_gate_yaml" in yaml_patched
     assert "title: DiagramLoop｜质量门禁实测" in yaml_patched
     assert "# USER_CUSTOM_BODY_KEEP" in yaml_patched
     page.click("#btnCancelCreate")
@@ -630,8 +659,9 @@ def test_15_security_boundary_deeplink_clone_delete_and_warm_pipe(page: Page, li
 
     assert page.locator("#derivedPumlNotice").is_hidden()
     page.click("#tabPuml")
-    assert page.locator("#derivedPumlNotice").is_visible()
-    page.click("#btnSwitchToYaml")
+    assert page.locator("#derivedPumlNotice").is_hidden()
+    assert page.evaluate("document.getElementById('codeRawTextarea').readOnly") is False
+    page.click("#tabYaml")
     assert page.locator("#derivedPumlNotice").is_hidden()
 
     page.click("#btnStudioClone")
@@ -749,6 +779,7 @@ def test_17_svg_beautifier_boutique_themes_and_studio_switcher(page: Page) -> No
     page.wait_for_selector("#createModal.open")
     theme_opts = page.locator("#newTheme option").evaluate_all("els => els.map(e => e.value)")
     assert theme_opts == [
+        "classic_ivory",
         "nord_light",
         "tech_slate",
         "vermilion_paper",
@@ -756,7 +787,6 @@ def test_17_svg_beautifier_boutique_themes_and_studio_switcher(page: Page) -> No
         "emerald_mint",
         "amethyst_dark",
         "tokyo_night",
-        "classic_ivory",
     ]
     page.click("#btnCancelCreate")
 
@@ -938,13 +968,14 @@ def test_20_full_23_card_dark_mode_vector_parity_boutique_theme_and_json_guard(p
     assert dark_check["nonTechSlateUrls"] == [], f"Expected all 23 cards to use tech_slate.svg in Dark Mode, got: {dark_check['nonTechSlateUrls']}"
     page.click("#btnToggleTheme")
 
-    # Boutique theme (linear_indigo on km_sequence_propagation) is preserved in Lightbox (#qlModal)
+    # Default theme (classic_ivory / templates/style.puml) is preserved across all 23 cards and in Lightbox (#qlModal)
+    assert page.locator("#assetGrid .asset-card .ac-canvas.ivory").count() == 23
     prop_card = page.locator('#assetGrid .asset-card[data-uid="models:km_sequence_propagation"]')
     prop_card.locator(".ac-canvas").click()
     page.wait_for_selector("#qlModal.open")
     ql_src_initial = page.locator("#qlImg").get_attribute("src") or ""
     assert "km_sequence_propagation.svg" in ql_src_initial and "nord_light" not in ql_src_initial
-    assert "星云靛蓝" in page.locator("#qlFlipBg").inner_text()
+    assert "暖纸象牙" in page.locator("#qlFlipBg").inner_text()
     page.click("#qlFlipBg")
     assert "tech_slate.svg" in (page.locator("#qlImg").get_attribute("src") or "")
     page.click("#qlFlipBg")
@@ -952,12 +983,19 @@ def test_20_full_23_card_dark_mode_vector_parity_boutique_theme_and_json_guard(p
     page.keyboard.press("Escape")
     page.wait_for_function("!document.getElementById('qlModal').classList.contains('open')")
 
-    # Create Modal syncs all 6 themes when typed in YAML
+    # Create Modal syncs themes when typed in both PlantUML (!include) and YAML (theme:)
     page.click("#btnOpenCreate")
     page.wait_for_selector("#createModal.open")
-    cur_yaml = page.input_value("#newYaml")
-    page.fill("#newYaml", cur_yaml.replace("theme: nord_light", "theme: amethyst_dark"))
+    cur_puml = page.input_value("#newYaml")
+    page.fill(
+        "#newYaml",
+        cur_puml.replace("!include templates/style.puml", "!include templates/themes/amethyst_dark.puml"),
+    )
     assert page.input_value("#newTheme") == "amethyst_dark"
+    page.click("#newFmtYaml")
+    cur_yaml = page.input_value("#newYaml")
+    page.fill("#newYaml", cur_yaml.replace("theme: amethyst_dark", "theme: linear_indigo"))
+    assert page.input_value("#newTheme") == "linear_indigo"
     page.click("#btnCancelCreate")
 
     # json_complex YAML validation does NOT overwrite Smetana PUML tab or leak absolute paths
@@ -1341,12 +1379,12 @@ def test_25_full_control_boundary_contrast_token_hygiene_and_aria_contracts(page
     page.click("#btnOpenCreate")
     page.wait_for_selector("#createModal.open")
     page.click("#btnValidateCreate")
-    page.wait_for_function("!document.getElementById('createErrorBox').classList.contains('hidden')")
+    page.wait_for_function("!document.getElementById('createErrorBox').classList.contains('hidden')", timeout=15000)
     assert page.get_attribute("#createErrorBox", "role") == "status"
     assert page.get_attribute("#createErrorBox", "aria-live") == "polite"
-    page.fill("#newYaml", "broken: [")
+    page.fill("#newYaml", "@startuml\nBROKEN_PUML_SYNTAX_TOKEN ???\n@enduml")
     page.click("#btnValidateCreate")
-    page.wait_for_function("document.getElementById('createErrorBox').getAttribute('role') === 'alert'")
+    page.wait_for_function("document.getElementById('createErrorBox').getAttribute('role') === 'alert'", timeout=15000)
     assert page.get_attribute("#createErrorBox", "aria-live") == "assertive"
     page.click("#btnCancelCreate")
 
@@ -1787,14 +1825,36 @@ def test_29_static_site_web_batch_import_compile_edit_create_and_zip(
         pg.wait_for_selector("#diagBar.error", timeout=5000)
         pg.fill("#codeRawTextarea", edited)
 
-        # 5. Create a new model from the starter template
+        # 5. Create a new pure PlantUML model directly in PlantUML syntax (no YAML required) & switch theme in Studio without forcing YAML
         pg.click("#btnOpenCreate")
         pg.wait_for_selector("#createModal.open")
+        assert pg.get_attribute("#newFmtPuml", "aria-pressed") == "true"
+        assert "!include templates/style.puml" in pg.input_value("#newYaml")
         pg.fill("#newSlug", "web_created")
+        pg.fill(
+            "#newYaml",
+            "@startuml\n!include templates/style.puml\ntitle 网页端纯PlantUML模型\n[WebGateway] --> [PumlCore] : WEB_PURE_PUML_EDGE\n@enduml",
+        )
         pg.click("#btnSubmitCreate")
         pg.wait_for_function(
             "!!JSON.parse(localStorage.getItem('autoplant_local_assets_v1'))['models:km_web_created']", timeout=60000
         )
+        web_created_rec = pg.evaluate(
+            "() => JSON.parse(localStorage.getItem('autoplant_local_assets_v1'))['models:km_web_created']"
+        )
+        assert web_created_rec["source"]["has_yaml_tab"] is False
+        assert web_created_rec["source"]["primary_kind"] == "puml"
+        assert "#FAF8F3" in web_created_rec["svg"].upper() and "WEB_PURE_PUML_EDGE" in web_created_rec["svg"]
+        assert pg.locator("#tabYaml").is_hidden()
+        assert "active" in (pg.locator("#tabPuml").get_attribute("class") or "")
+
+        pg.select_option("#studioThemeSelect", "linear_indigo")
+        pg.wait_for_function(
+            "JSON.parse(localStorage.getItem('autoplant_local_assets_v1'))['models:km_web_created'].item.theme === 'linear_indigo'",
+            timeout=60000,
+        )
+        assert pg.locator("#tabYaml").is_hidden()
+        assert "!include templates/themes/linear_indigo.puml" in pg.input_value("#codeRawTextarea")
 
         # 6. Unified preset theme batch through the engine, scoped to wbs
         pg.click("#navModeLibrary")
@@ -1850,6 +1910,264 @@ def test_29_static_site_web_batch_import_compile_edit_create_and_zip(
         context.close()
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_30_pure_plantuml_model_creation_studio_puml_authority_and_style_default(page: Page) -> None:
+    """Verify (1) all 23 built-in items default to templates/style.puml (classic_ivory #FAF8F5),
+    (2) Create Model authors pure PlantUML models with zero .yaml file, and
+    (3) Studio edits & theme switches on PlantUML tab never force YAML and survive batch rebuilds."""
+    # 1. All 23 built-in items default to classic_ivory (AutoPlant/templates/style.puml -> #FAF8F5)
+    cat_data = page.evaluate("async () => (await fetch('/api/catalog')).json()")
+    assert len(cat_data["items"]) == 23
+    for item in cat_data["items"]:
+        assert item["theme"] == "classic_ivory", f"Expected classic_ivory on {item['uid']}, got {item['theme']}"
+    for svg_f in sorted((ROOT_DIR / "output" / "all").glob("*.svg")):
+        head = svg_f.read_text(encoding="utf-8")[:1500].upper()
+        assert "#FAF8F3" in head, f"Expected templates/style.puml #FAF8F3 canvas in {svg_f.name}"
+
+    # 2. Create a pure PlantUML model directly via #createModal (no .yaml file created)
+    puml_model_id = "km_e2e_pure_puml"
+    try:
+        page.click("#btnOpenCreate")
+        page.wait_for_selector("#createModal.open")
+        assert page.get_attribute("#newFmtPuml", "aria-pressed") == "true"
+        assert page.input_value("#newTheme") == "classic_ivory"
+        page.fill("#newSlug", "e2e_pure_puml")
+        page.fill("#newTitle", "纯PlantUML架构模型")
+        page.fill(
+            "#newYaml",
+            "@startuml\n!include templates/style.puml\ntitle 纯PlantUML架构模型\n"
+            "[接入网关] --> [规则引擎] : PURE_PUML_LINK_OK\n@enduml\n",
+        )
+        page.click("#btnValidateCreate")
+        page.wait_for_function(
+            "document.getElementById('createErrorBox').getAttribute('role') === 'status' && "
+            "document.getElementById('createErrorBox').textContent.includes('✓')",
+            timeout=15000,
+        )
+        page.click("#btnSubmitCreate")
+        page.wait_for_function(
+            "document.getElementById('sbCountAll').textContent.trim() === '24' && "
+            "document.getElementById('edPathText').textContent.includes('km_e2e_pure_puml.puml') && "
+            "document.getElementById('codeRawTextarea').value.includes('PURE_PUML_LINK_OK')",
+            timeout=45000,
+        )
+
+        assert (ROOT_DIR / "data" / "models" / f"{puml_model_id}.puml").is_file()
+        assert not (ROOT_DIR / "data" / "models" / f"{puml_model_id}.yaml").exists()
+        assert page.locator("#tabYaml").is_hidden()
+        assert "active" in (page.locator("#tabPuml").get_attribute("class") or "")
+        rendered_svg = (ROOT_DIR / "output" / "models" / f"{puml_model_id}.svg").read_text(encoding="utf-8")
+        assert "#FAF8F3" in rendered_svg.upper() and "PURE_PUML_LINK_OK" in rendered_svg
+
+        # Switch theme in Studio directly on pure PlantUML model without forcing YAML
+        page.select_option("#studioThemeSelect", "emerald_mint")
+        page.wait_for_function(
+            "document.getElementById('lblBoardPrimary').textContent.includes('翡翠森林')",
+            timeout=45000,
+        )
+        assert page.locator("#tabYaml").is_hidden()
+        assert "!include templates/themes/emerald_mint.puml" in page.input_value("#codeRawTextarea")
+    finally:
+        if (ROOT_DIR / "data" / "models" / f"{puml_model_id}.puml").exists():
+            if page.locator("#paneStudio").is_hidden():
+                page.click("#navViewStudio")
+            if puml_model_id not in page.locator("#edPathText").inner_text():
+                _select_studio_asset(page, f"({puml_model_id})")
+            page.click("#btnStudioDelete")
+            page.click("#btnStudioDelete")
+            page.wait_for_function("document.getElementById('sbCountAll').textContent.trim() === '23'", timeout=30000)
+        assert not (ROOT_DIR / "data" / "models" / f"{puml_model_id}.puml").exists()
+        assert not (ROOT_DIR / "output" / "models" / f"{puml_model_id}.svg").exists()
+
+    # 3. Studio PlantUML tab on YAML-backed model is authoritative: never forces YAML on theme switch or batch build
+    _select_studio_asset(page, "(km_zerotrust_rag)")
+    page.wait_for_function("document.getElementById('edPathText').textContent.includes('component_zerotrust_rag.yaml')")
+    page.click("#btnStudioClone")
+    clone_id = ""
+    try:
+        page.wait_for_function(
+            "document.getElementById('sbCountAll').textContent.trim() === '24' && !document.getElementById('btnStudioClone').disabled",
+            timeout=60000,
+        )
+        page.click("#tabPuml")
+        clone_path_txt = page.locator("#edPathText").inner_text().strip()
+        clone_id = Path(clone_path_txt).stem
+        assert page.locator("#derivedPumlNotice").is_hidden()
+        puml_code = page.input_value("#codeRawTextarea").replace(
+            "@enduml", 'note "AUTHORITATIVE_PUML_NOTE" as AuthNote\n@enduml'
+        )
+        page.fill("#codeRawTextarea", puml_code)
+        page.click("#btnSaveRender")
+        page.wait_for_function(
+            "document.getElementById('diagText').textContent.includes('已保存并完成 SVG 渲染')",
+            timeout=45000,
+        )
+        assert "active" in (page.locator("#tabPuml").get_attribute("class") or "")
+
+        # Theme switch while on PlantUML tab stays on PlantUML tab and preserves custom PlantUML note
+        page.select_option("#studioThemeSelect", "vermilion_paper")
+        page.wait_for_function(
+            "document.getElementById('lblBoardPrimary').textContent.includes('朱砂图志')",
+            timeout=45000,
+        )
+        assert "active" in (page.locator("#tabPuml").get_attribute("class") or "")
+        assert "AUTHORITATIVE_PUML_NOTE" in page.input_value("#codeRawTextarea")
+        assert "!include templates/themes/vermilion_paper.puml" in page.input_value("#codeRawTextarea")
+        clone_svg = (ROOT_DIR / "output" / "models" / f"{clone_id}.svg").read_text(encoding="utf-8")
+        assert "AUTHORITATIVE_PUML_NOTE" in clone_svg
+    finally:
+        if page.locator("#sbCountAll").inner_text().strip() == "24":
+            page.click("#btnStudioDelete")
+            page.click("#btnStudioDelete")
+            page.wait_for_function("document.getElementById('sbCountAll').textContent.trim() === '23'", timeout=30000)
+
+
+def test_31_svg_purity_zero_ghost_opacity_zero_external_scripts_and_compare_alignment(page: Page) -> None:
+    """Verify all 81+ SVG artifacts contain zero 0.3 interactive ghost opacity, zero embedded/CDN <script> tags,
+    and that #compareModal light (classic_ivory) and dark (tech_slate) plates align at 96-DPI vector scale."""
+    all_svgs = sorted((ROOT_DIR / "output").rglob("*.svg"))
+    assert len(all_svgs) >= 81, f"Expected >= 81 SVG plates in output/, found {len(all_svgs)}"
+    for sf in all_svgs:
+        raw = sf.read_text(encoding="utf-8")
+        low = raw.lower()
+        assert "<script" not in low, f"Embedded or external <script> forbidden in offline SVG: {sf}"
+        assert "cdn.jsdelivr.net" not in low and "unpkg.com" not in low, f"External CDN reference forbidden in {sf}"
+        assert "opacity: 0.3" not in low and "opacity:0.3" not in low, f"0.3 ghost opacity found in {sf}"
+        assert 'data-mouse-over-selected="false"' not in low, f"Interactive dim attribute found in {sf}"
+        assert ">syntax error" not in low and "cannot include " not in low, f"PlantUML error banner in {sf}"
+
+    # Open Split-Curtain Compare on km_zerotrust_rag and verify 96-DPI coordinate parity (< 8% delta)
+    card_sel = '#assetGrid .asset-card[data-uid="models:km_zerotrust_rag"]'
+    page.hover(card_sel)
+    page.click(f"{card_sel} [data-pin]")
+    page.wait_for_selector("#compareModal.open")
+    cmp_metrics = page.evaluate(
+        """async () => {
+          const waitImg = (el) => el.complete && el.naturalWidth > 0
+            ? Promise.resolve()
+            : new Promise((res) => { el.onload = res; el.onerror = res; });
+          const l = document.getElementById('cwImgLight');
+          const d = document.getElementById('cwImgDark');
+          await Promise.all([waitImg(l), waitImg(d)]);
+          const lr = l.getBoundingClientRect();
+          const dr = d.getBoundingClientRect();
+          return {
+            labelLight: document.getElementById('cwLabelLight')?.textContent.trim(),
+            lw: l.naturalWidth,
+            lh: l.naturalHeight,
+            dw: d.naturalWidth,
+            dh: d.naturalHeight,
+            renderedWDelta: Math.abs(lr.width - dr.width),
+            renderedHDelta: Math.abs(lr.height - dr.height),
+          };
+        }"""
+    )
+    assert cmp_metrics["labelLight"] == "暖纸象牙"
+    assert cmp_metrics["lw"] > 800 and cmp_metrics["dw"] > 800
+    w_ratio_diff = abs(cmp_metrics["lw"] - cmp_metrics["dw"]) / max(cmp_metrics["lw"], cmp_metrics["dw"])
+    h_ratio_diff = abs(cmp_metrics["lh"] - cmp_metrics["dh"]) / max(cmp_metrics["lh"], cmp_metrics["dh"])
+    assert w_ratio_diff < 0.08, f"Light/dark naturalWidth DPI mismatch in #compareModal: {cmp_metrics}"
+    assert h_ratio_diff < 0.08, f"Light/dark naturalHeight DPI mismatch in #compareModal: {cmp_metrics}"
+    assert cmp_metrics["renderedWDelta"] <= 2.0 and cmp_metrics["renderedHDelta"] <= 2.0
+    page.keyboard.press("Escape")
+    page.wait_for_function("!document.getElementById('compareModal').classList.contains('open')")
+
+    # Verify zero-DOM-teardown in-place theme swap on Gallery cards (zero blank flash)
+    swap_metrics = page.evaluate(
+        """() => {
+          const imgBefore = document.querySelector('#assetGrid .asset-card[data-uid="models:km_zerotrust_rag"] img');
+          document.getElementById('btnToggleTheme').click();
+          const imgAfterDark = document.querySelector('#assetGrid .asset-card[data-uid="models:km_zerotrust_rag"] img');
+          const darkSrc = imgAfterDark ? imgAfterDark.getAttribute('src') : '';
+          document.getElementById('btnToggleTheme').click();
+          const imgAfterLight = document.querySelector('#assetGrid .asset-card[data-uid="models:km_zerotrust_rag"] img');
+          return {
+            sameDomNodeDark: imgBefore === imgAfterDark,
+            sameDomNodeLight: imgBefore === imgAfterLight,
+            darkSrc,
+          };
+        }"""
+    )
+    assert swap_metrics["sameDomNodeDark"] and swap_metrics["sameDomNodeLight"]
+    assert "tech_slate.svg" in swap_metrics["darkSrc"]
+
+
+def test_32_cross_engine_firefox_and_webkit_rendering_and_editor_alignment(
+    playwright_instance: Playwright, live_server_url: str
+) -> None:
+    """Verify AutoPlant Studio across any installed non-Chromium Playwright engines (Firefox Gecko & WebKit)
+    for zero JS errors, crisp SVG naturalWidth loading, atomic dark-mode toggle, and editor metric parity."""
+    tested_engines: list[str] = []
+    for engine_name in ("firefox", "webkit"):
+        browser_type = getattr(playwright_instance, engine_name)
+        if not Path(browser_type.executable_path).is_file():
+            continue
+        tested_engines.append(engine_name)
+        browser = browser_type.launch(headless=True, timeout=45000)
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+        pg = ctx.new_page()
+        errors: list[str] = []
+        pg.on("pageerror", lambda exc, en=engine_name: errors.append(f"{en}: {exc}"))
+        try:
+            pg.goto(live_server_url, wait_until="networkidle", timeout=15000)
+            pg.wait_for_selector("#assetGrid .asset-card", timeout=15000)
+            assert pg.locator("#assetGrid .asset-card").count() == 23
+
+            pg.click("#btnToggleTheme")
+            assert pg.get_attribute("html", "data-appearance") == "dark"
+            loaded_ok = pg.evaluate(
+                """async () => {
+                  const img = document.querySelector('#assetGrid .asset-card[data-uid="models:km_zerotrust_rag"] img');
+                  if (!img) return false;
+                  if (!img.complete) await new Promise((r) => { img.onload = r; img.onerror = r; });
+                  const rect = img.getBoundingClientRect();
+                  return img.naturalWidth > 180 && rect.width > 180 && img.getAttribute('src').includes('tech_slate.svg');
+                }"""
+            )
+            assert loaded_ok, f"{engine_name}: dark SVG card failed to load"
+
+            pg.click('#assetGrid .asset-card[data-uid="models:km_zerotrust_rag"] [data-edit]')
+            pg.wait_for_selector("#paneStudio:not(.hidden)")
+            pg.wait_for_function("document.getElementById('codeRawTextarea').value.length > 50")
+            pg.wait_for_function(
+                "document.getElementById('imgBoardPrimary').classList.contains('vector-sized')",
+                timeout=10000,
+            )
+
+            # Verify zoom-out -> reset invariance (guards against WebKit mutating SVG img.naturalWidth)
+            w_100_before = pg.evaluate("parseFloat(document.getElementById('imgBoardPrimary').style.width)")
+            pg.click("#stZoomOut")
+            pg.click("#stZoomOut")
+            pg.wait_for_function("!document.getElementById('pzPrimary').classList.contains('pz-animating')")
+            w_zoomed_out = pg.evaluate("document.getElementById('imgBoardPrimary').getBoundingClientRect().width")
+            assert w_zoomed_out < w_100_before * 0.85, f"{engine_name}: zoom-out did not shrink board ({w_zoomed_out} vs {w_100_before})"
+            pg.click("#stZoomFit")
+            pg.wait_for_function("!document.getElementById('pzPrimary').classList.contains('pz-animating')")
+            w_100_after = pg.evaluate("document.getElementById('imgBoardPrimary').getBoundingClientRect().width")
+            assert abs(w_100_after - w_100_before) <= 2.0, f"{engine_name}: WebKit/Gecko zoom reset drift ({w_100_after} vs {w_100_before})"
+            metrics = pg.evaluate(
+                """() => {
+                  const ta = getComputedStyle(document.getElementById('codeRawTextarea'));
+                  const pre = getComputedStyle(document.getElementById('codeHighlightPre'));
+                  return {
+                    taFs: ta.fontSize,
+                    preFs: pre.fontSize,
+                    taLh: ta.lineHeight,
+                    preLh: pre.lineHeight,
+                    taPadT: ta.paddingTop,
+                    prePadT: pre.paddingTop,
+                  };
+                }"""
+            )
+            assert metrics["taFs"] == metrics["preFs"], f"{engine_name} font-size mismatch: {metrics}"
+            assert metrics["taLh"] == metrics["preLh"], f"{engine_name} line-height mismatch: {metrics}"
+            assert metrics["taPadT"] == metrics["prePadT"], f"{engine_name} padding-top mismatch: {metrics}"
+            assert errors == [], f"{engine_name} runtime errors: {errors}"
+        finally:
+            ctx.close()
+            browser.close()
+    assert tested_engines == ["firefox", "webkit"], f"Expected both Firefox & WebKit engines tested, got {tested_engines}"
 
 
 if __name__ == "__main__":

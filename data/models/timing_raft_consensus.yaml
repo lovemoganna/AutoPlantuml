@@ -2,7 +2,7 @@ id: km_raft_consensus_timing
 title: "DiagramLoop｜Raft 分布式共识选举与故障转移微秒状态时序图"
 version: "1.0.0"
 diagram_type: "timing"
-theme: "tech_slate"
+theme: classic_ivory
 
 metadata:
   source: "Distributed Consensus Benchmark & TLA+ Specification"

@@ -3,19 +3,19 @@
 ' ====================================================================
 
 !if %not(%variable_exists("$META_INK"))
-  !$META_INK = "#64748B"
+  !$META_INK = "#526071"
 !endif
 !if %not(%variable_exists("$BADGE_OK"))
-  !$BADGE_OK = "#059669"
+  !$BADGE_OK = "#047857"
 !endif
 !if %not(%variable_exists("$BADGE_WARN"))
-  !$BADGE_WARN = "#D97706"
+  !$BADGE_WARN = "#B45309"
 !endif
 !if %not(%variable_exists("$BADGE_ERR"))
-  !$BADGE_ERR = "#E11D48"
+  !$BADGE_ERR = "#BE123C"
 !endif
 !if %not(%variable_exists("$BADGE_MUTED"))
-  !$BADGE_MUTED = "#64748B"
+  !$BADGE_MUTED = "#526071"
 !endif
 
 !procedure $model_meta($model_id, $version, $updated_at)

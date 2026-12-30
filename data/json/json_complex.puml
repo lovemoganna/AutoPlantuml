@@ -1,44 +1,6 @@
 @startuml
 !pragma layout smetana
-
-skinparam {
-    backgroundColor #FFFFFF
-    defaultFontName "Noto Sans SC"
-    defaultFontSize 13
-    defaultFontColor #0F172A
-    roundCorner 10
-    shadowing false
-    ArrowColor #6366F1
-    ArrowThickness 1.4
-    nodesep 32
-    ranksep 42
-}
-
-<style>
-document {
-  BackGroundColor #FFFFFF
-  Margin 12
-}
-jsonDiagram {
-  node {
-    BackgroundColor #F8FAFF
-    LineColor #A5B4FC
-    LineThickness 1.3
-    FontColor #0F172A
-    RoundCorner 10
-    Padding 8
-    separator {
-      LineColor #E0E7FF
-      LineThickness 1
-    }
-  }
-  arrow {
-    LineColor #6366F1
-    LineThickness 1.4
-  }
-}
-</style>
-
+!include templates/style.puml
 json KW_ENUMERATE_TYPE {
 "用户意图": {
         "恶意意图": {

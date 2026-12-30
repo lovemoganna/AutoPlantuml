@@ -1,5 +1,5 @@
 @startuml
-!include templates/themes/tech_slate.puml
+!include templates/style.puml
 !include templates/components/common_macros.puml
 title DiagramLoop｜Raft 分布式共识选举与故障转移微秒状态时序图
 
@@ -26,8 +26,8 @@ QS is Term_2_Won
 NET is Healthy
 N1 is Follower
 QS is Term_2_Synced
-highlight 200 to 350 #3B2F13 : 心跳丢失探测窗口
-highlight 350 to 550 #3B2F13 : 选举投票与仲裁
-highlight 550 to 700 #3B2F13 : 新任期日志提交
+highlight 200 to 350 #FEF3C7 : 心跳丢失探测窗口
+highlight 350 to 550 #FEF3C7 : 选举投票与仲裁
+highlight 550 to 700 #FEF3C7 : 新任期日志提交
 caption 图表说明: 展示跨机房网络分区导致 Node1 失联、Node2 超时触发选举并在 550us 成功达成 Quorum 共识的微秒级时序波形。
 @enduml

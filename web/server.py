@@ -99,8 +99,7 @@ STARTER_TEMPLATES: Dict[str, Dict[str, str]] = {
 title: DiagramLoop｜云原生微服务安全网关拓扑
 version: 1.0.0
 diagram_type: component
-theme: nord_light
-
+theme: classic_ivory
 metadata:
   source: Enterprise Architecture Spec 2026
   unit: 服务节点与数据链路
@@ -143,8 +142,7 @@ uncertainties:
 title: DiagramLoop｜跨服务异步事务确认时序
 version: 1.0.0
 diagram_type: sequence
-theme: nord_light
-
+theme: classic_ivory
 metadata:
   source: Distributed Saga Protocol Spec
   unit: RPC 消息交互
@@ -184,8 +182,7 @@ messages:
 title: DiagramLoop｜自动化质量门禁流水线
 version: 1.0.0
 diagram_type: activity
-theme: tech_slate
-
+theme: classic_ivory
 metadata:
   source: DevSecOps Pipeline Standard
   unit: 流水线阶段
@@ -212,8 +209,7 @@ uncertainties:
 title: DiagramLoop｜领域聚合根与值对象契约模型
 version: 1.0.0
 diagram_type: class
-theme: nord_light
-
+theme: classic_ivory
 metadata:
   source: Domain-Driven Tactical Design Spec
   unit: 类/接口与不变量约束
@@ -268,8 +264,7 @@ invariants:
 title: DiagramLoop｜分布式任务调度生命周期状态机
 version: 1.0.0
 diagram_type: state
-theme: nord_light
-
+theme: classic_ivory
 metadata:
   source: Distributed Scheduler State Spec
   unit: 状态迁移与守卫条件
@@ -319,8 +314,7 @@ transitions:
 title: DiagramLoop｜平台架构升级工程分解树 (WBS)
 version: 1.0.0
 diagram_type: wbs
-theme: nord_light
-
+theme: classic_ivory
 metadata:
   source: Engineering Delivery Breakdown 2026
   unit: 交付模块与工时占比
@@ -352,8 +346,7 @@ nodes:
 title: DiagramLoop｜产品知识体系全景脑图
 version: 1.0.0
 diagram_type: mindmap
-theme: nord_light
-
+theme: classic_ivory
 metadata:
   source: Product Architecture Taxonomy
   unit: 知识分支节点
@@ -387,8 +380,7 @@ nodes:
 title: DiagramLoop｜查询过滤指令 DSL 语法规约
 version: 1.0.0
 diagram_type: ebnf
-theme: nord_light
-
+theme: classic_ivory
 metadata:
   source: Query DSL Specification v1
   unit: EBNF 语法规则
@@ -407,8 +399,7 @@ rules:
 title: DiagramLoop｜季度研发里程碑演进计划
 version: 1.0.0
 diagram_type: gantt
-theme: tech_slate
-
+theme: classic_ivory
 metadata:
   source: Engineering Roadmap Q1
   unit: 工程日与完成度
@@ -439,8 +430,7 @@ milestones:
 title: DiagramLoop｜零信任多网段微隔离物理拓扑
 version: 1.0.0
 diagram_type: nwdiag
-theme: nord_light
-
+theme: classic_ivory
 metadata:
   source: Zero-Trust Network Segmentation Spec
   unit: CIDR 网段与节点接口
@@ -477,8 +467,7 @@ networks:
 title: DiagramLoop｜主从心跳探测与快速故障切换时序波形
 version: 1.0.0
 diagram_type: timing
-theme: tech_slate
-
+theme: classic_ivory
 metadata:
   source: High-Availability Failover Telemetry
   unit: 毫秒时间刻度 (ms)
@@ -531,8 +520,7 @@ highlights:
 title: DiagramLoop｜架构演进前后核心效能对比矩阵
 version: 1.0.0
 diagram_type: chart
-theme: nord_light
-
+theme: classic_ivory
 metadata:
   source: Engineering Quarterly Benchmark
   unit: 延迟 / 吞吐 / 维护人时
@@ -556,6 +544,18 @@ chart_note: "统计口径：基于本地离线沙箱连续 50 轮回归构建实
 }
 
 
+def _populate_starter_puml_templates() -> None:
+    """Derive canonical PlantUML starter templates (defaulting to templates/style.puml) for all 12 archetypes."""
+    boot_engine = DiagramLoopEngine(Settings())
+    for _dtype, entry in STARTER_TEMPLATES.items():
+        if "puml" not in entry and entry.get("yaml"):
+            parsed_tpl = yaml.safe_load(entry["yaml"])
+            entry["puml"] = boot_engine.compile_model_to_puml(parsed_tpl, theme_override="classic_ivory")
+
+
+_populate_starter_puml_templates()
+
+
 class ValidateRequest(BaseModel):
     content: str
     kind: str = "yaml"
@@ -574,8 +574,10 @@ class CreateModelRequest(BaseModel):
     slug: str
     title: str
     diagram_type: str = "component"
-    theme: str = "nord_light"
+    theme: str = "classic_ivory"
+    source_format: str = "yaml"  # "puml" | "yaml"
     yaml_content: Optional[str] = None
+    puml_content: Optional[str] = None
     dual_theme: bool = True
 
 
@@ -680,21 +682,41 @@ def create_app() -> FastAPI:
         modalities_set = set()
         dual_ready_count = 0
 
-        # 1. Knowledge Models (data/models/*.yaml -> data/models/puml/*.puml -> output/models/*.svg)
+        # 1. Knowledge Models (data/models/*.yaml | data/models/*.puml -> output/models/*.svg)
         models_dir = settings.DATA_DIR / "models"
         models_out_dir = settings.OUTPUT_DIR / "models"
         models_themes_dir = models_out_dir / "themes"
+        seen_model_ids: set[str] = set()
         if models_dir.exists():
             for mf in sorted(list(models_dir.glob("*.yaml")) + list(models_dir.glob("*.yml")) + list(models_dir.glob("*.json"))):
                 raw = _load_parsed_model(mf)
 
                 m_id = raw.get("id", mf.stem)
+                seen_model_ids.add(str(m_id))
                 rec = manifest.get(m_id, {})
-                dtype = str(raw.get("diagram_type", rec.get("diagram_type", "model"))).upper()
-                modalities_set.add(dtype)
-                theme = raw.get("theme", rec.get("theme", "nord_light"))
-                title = raw.get("title", rec.get("title", m_id))
                 puml_file = models_dir / "puml" / f"{m_id}.puml"
+                puml_auth = bool(rec.get("puml_authoritative")) and puml_file.exists()
+                puml_meta = (
+                    DiagramLoopEngine.extract_puml_meta(puml_file.read_text(encoding="utf-8"), str(m_id))
+                    if puml_auth
+                    else {}
+                )
+                dtype = str(
+                    puml_meta.get("diagram_type")
+                    if puml_auth
+                    else raw.get("diagram_type", rec.get("diagram_type", "model"))
+                ).upper()
+                modalities_set.add(dtype)
+                theme = (
+                    puml_meta.get("theme", "classic_ivory")
+                    if puml_auth
+                    else raw.get("theme", rec.get("theme", "classic_ivory"))
+                )
+                title = (
+                    puml_meta.get("title") or raw.get("title", rec.get("title", m_id))
+                    if puml_auth
+                    else raw.get("title", rec.get("title", m_id))
+                )
                 svg_file = models_out_dir / f"{m_id}.svg"
 
                 mtime = int(svg_file.stat().st_mtime * 1000) if svg_file.exists() else int(time.time() * 1000)
@@ -740,6 +762,8 @@ def create_app() -> FastAPI:
                     "category_label": CATEGORY_LABELS["models"],
                     "modality": dtype,
                     "theme": theme,
+                    "primary_kind": "puml" if puml_auth else "yaml",
+                    "has_yaml": True,
                     "effective_theme": active_batch_theme if (active_batch_theme and "models" in batch_cats) else None,
                     "layout_preset": layout_preset,
                     "rendered": svg_file.exists(),
@@ -749,11 +773,72 @@ def create_app() -> FastAPI:
                     "supports_dual_theme": True,
                     "has_dual_themes": has_both_dual,
                     "dual_svg_urls": dual_urls,
-                    "source_rel_path": mf.resolve().relative_to(base).as_posix(),
+                    "source_rel_path": (puml_file if puml_auth else mf).resolve().relative_to(base).as_posix(),
                     "puml_rel_path": puml_file.resolve().relative_to(base).as_posix(),
                     "svg_rel_path": svg_file.resolve().relative_to(base).as_posix(),
                     "metadata": raw.get("metadata", rec.get("metadata", {})),
                     "uncertainties": raw.get("uncertainties", []),
+                })
+
+            for pf in sorted(models_dir.glob("*.puml")):
+                m_id = pf.stem
+                if m_id in seen_model_ids:
+                    continue
+                seen_model_ids.add(m_id)
+                rec = manifest.get(m_id, {})
+                try:
+                    raw_puml_txt = pf.read_text(encoding="utf-8")
+                except OSError:
+                    raw_puml_txt = ""
+                puml_meta = DiagramLoopEngine.extract_puml_meta(raw_puml_txt, m_id)
+                dtype = str(puml_meta.get("diagram_type") or rec.get("diagram_type", "component")).upper()
+                modalities_set.add(dtype)
+                theme = puml_meta.get("theme") or rec.get("theme", "classic_ivory")
+                title = puml_meta.get("title") or rec.get("title", m_id)
+                svg_file = models_out_dir / f"{m_id}.svg"
+                mtime = int(svg_file.stat().st_mtime * 1000) if svg_file.exists() else int(time.time() * 1000)
+                size_bytes = svg_file.stat().st_size if svg_file.exists() else 0
+                size_str = f"{size_bytes / 1024:.1f} KB" if size_bytes else "未渲染"
+
+                nord_svg = models_themes_dir / f"{m_id}.nord_light.svg"
+                slate_svg = models_themes_dir / f"{m_id}.tech_slate.svg"
+                dual_urls = {
+                    "nord_light": f"/diagrams/models/themes/{nord_svg.name}?t={int(nord_svg.stat().st_mtime * 1000)}" if nord_svg.exists() else (
+                        f"/diagrams/models/{svg_file.name}?t={mtime}" if theme == "nord_light" and svg_file.exists() else None
+                    ),
+                    "tech_slate": f"/diagrams/models/themes/{slate_svg.name}?t={int(slate_svg.stat().st_mtime * 1000)}" if slate_svg.exists() else (
+                        f"/diagrams/models/{svg_file.name}?t={mtime}" if theme == "tech_slate" and svg_file.exists() else None
+                    ),
+                }
+                has_both_dual = bool(dual_urls["nord_light"] and dual_urls["tech_slate"])
+                if has_both_dual:
+                    dual_ready_count += 1
+
+                items.append({
+                    "uid": f"models:{m_id}",
+                    "id": m_id,
+                    "file_stem": pf.stem,
+                    "title": title,
+                    "category": "models",
+                    "category_label": CATEGORY_LABELS["models"],
+                    "modality": dtype,
+                    "theme": theme,
+                    "primary_kind": "puml",
+                    "has_yaml": False,
+                    "effective_theme": active_batch_theme if (active_batch_theme and "models" in batch_cats) else None,
+                    "layout_preset": "auto",
+                    "rendered": svg_file.exists(),
+                    "size": size_str,
+                    "size_bytes": size_bytes,
+                    "svg_url": f"/diagrams/models/{svg_file.name}?t={mtime}" if svg_file.exists() else None,
+                    "supports_dual_theme": True,
+                    "has_dual_themes": has_both_dual,
+                    "dual_svg_urls": dual_urls,
+                    "source_rel_path": pf.resolve().relative_to(base).as_posix(),
+                    "puml_rel_path": pf.resolve().relative_to(base).as_posix(),
+                    "svg_rel_path": svg_file.resolve().relative_to(base).as_posix(),
+                    "metadata": rec.get("metadata", {"source": f"data/models/{pf.name}", "unit": "PlantUML 模型"}),
+                    "uncertainties": [],
                 })
 
         # 2. Native PUML Categories (wbs, sequences, activity, mindmap)
@@ -832,7 +917,7 @@ def create_app() -> FastAPI:
                         "category": "json",
                         "category_label": CATEGORY_LABELS["json"],
                         "modality": "JSON",
-                        "theme": "nord_light",
+                        "theme": "classic_ivory",
                         "effective_theme": active_batch_theme if (active_batch_theme and "json" in batch_cats) else None,
                         "rendered": svg_f.exists(),
                         "size": f"{size_bytes / 1024:.1f} KB" if size_bytes else "未渲染",
@@ -878,12 +963,18 @@ def create_app() -> FastAPI:
 
     def _find_model_file(item_id: str) -> Optional[Path]:
         models_dir = settings.DATA_DIR / "models"
+        direct_puml = models_dir / f"{item_id}.puml"
+        if direct_puml.is_file():
+            return direct_puml
         for mf in list(models_dir.glob("*.yaml")) + list(models_dir.glob("*.yml")) + list(models_dir.glob("*.json")):
             if mf.stem == item_id:
                 return mf
             data = _load_parsed_model(mf)
             if data.get("id") == item_id:
                 return mf
+        for pf in models_dir.glob("*.puml"):
+            if pf.stem == item_id:
+                return pf
         return None
 
     @app.get("/", response_class=HTMLResponse)
@@ -1138,8 +1229,9 @@ def create_app() -> FastAPI:
                     try:
                         mf_data = json.loads(manifest_path.read_text(encoding="utf-8"))
                         if isinstance(mf_data, dict) and mf_data.get("_batch_theme") == safe_id:
-                            mf_data.pop("_batch_theme", None)
-                            mf_data.pop("_batch_categories", None)
+                            # Mark deleted sentinel so next auto batch build knows to invalidate non-model themed SVGs,
+                            # while catalog loader ignores unknown/deleted _batch_theme IDs.
+                            mf_data["_batch_theme"] = "__deleted_custom_theme__"
                             _atomic_write_text(manifest_path, json.dumps(mf_data, ensure_ascii=False, indent=2))
                     except Exception:
                         pass
@@ -1167,6 +1259,22 @@ def create_app() -> FastAPI:
             if not mf or not mf.exists():
                 raise HTTPException(status_code=404, detail=f"未找到知识模型: {safe_id}")
             _assert_under(mf, data_root)
+            base_resolved = settings.BASE_DIR.resolve()
+            if mf.suffix.lower() == ".puml":
+                puml_text = mf.read_text(encoding="utf-8")
+                rel_p = mf.resolve().relative_to(base_resolved).as_posix()
+                return {
+                    "category": category,
+                    "id": safe_id,
+                    "primary_kind": "puml",
+                    "yaml_label": "YAML 模型",
+                    "yaml_readonly": True,
+                    "has_yaml_tab": False,
+                    "yaml_content": "",
+                    "puml_content": puml_text,
+                    "source_path": rel_p,
+                    "puml_path": rel_p,
+                }
             yaml_text = mf.read_text(encoding="utf-8")
             puml_path = _assert_under(settings.DATA_DIR / "models" / "puml" / f"{safe_id}.puml", data_root)
             if puml_path.exists():
@@ -1174,17 +1282,26 @@ def create_app() -> FastAPI:
             else:
                 parsed = yaml.safe_load(yaml_text)
                 puml_text = engine.compile_model_to_puml(parsed)
+            puml_auth = False
+            manifest_path = base_resolved / "assets" / "manifest.json"
+            if manifest_path.is_file():
+                try:
+                    puml_auth = bool(
+                        json.loads(manifest_path.read_text(encoding="utf-8")).get(safe_id, {}).get("puml_authoritative")
+                    )
+                except Exception:
+                    puml_auth = False
             return {
                 "category": category,
                 "id": safe_id,
-                "primary_kind": "yaml",
+                "primary_kind": "puml" if puml_auth else "yaml",
                 "yaml_label": "YAML 模型",
                 "yaml_readonly": False,
                 "has_yaml_tab": True,
                 "yaml_content": yaml_text,
                 "puml_content": puml_text,
-                "source_path": mf.resolve().relative_to(settings.BASE_DIR.resolve()).as_posix(),
-                "puml_path": puml_path.resolve().relative_to(settings.BASE_DIR.resolve()).as_posix(),
+                "source_path": mf.resolve().relative_to(base_resolved).as_posix(),
+                "puml_path": puml_path.resolve().relative_to(base_resolved).as_posix(),
             }
         elif category == "json":
             yaml_f = _assert_under(settings.DATA_DIR / "json" / "json.yaml", data_root)
@@ -1291,6 +1408,24 @@ def create_app() -> FastAPI:
                     raise ValueError(f"模型不存在: {safe_id}")
                 _assert_under(mf, data_root)
 
+                if mf.suffix.lower() == ".puml":
+                    val = engine.validate_raw_content(req.content, "puml")
+                    if not val["valid"]:
+                        return {"ok": False, "validation": val, "error": val["message"]}
+                    _atomic_write_text(mf, req.content)
+                    rec = engine.process_puml_model_file(
+                        mf,
+                        output_dir=settings.OUTPUT_DIR / "models",
+                        model_id=safe_id,
+                        include_dual=bool(req.dual_theme),
+                        puml_authoritative=True,
+                    )
+                    if not rec.get("render_valid", False):
+                        return {"ok": False, "validation": val, "error": rec.get("error", "SVG 渲染失败")}
+                    dual_info = rec.pop("_dual_info", None)
+                    collect_diagrams(settings, settings.OUTPUT_DIR / "models")
+                    return {"ok": True, "record": rec, "dual": dual_info, "validation": val}
+
                 if req.edit_target == "yaml":
                     val = engine.validate_raw_content(req.content, "yaml")
                     if not val["valid"]:
@@ -1302,6 +1437,7 @@ def create_app() -> FastAPI:
                         puml_dir=settings.DATA_DIR / "models" / "puml",
                         skip_syntax_check=True,
                         include_dual=bool(req.dual_theme),
+                        reset_puml_authoritative=True,
                     )
                     dual_info = rec.pop("_dual_info", None)
                     collect_diagrams(settings, settings.OUTPUT_DIR / "models")
@@ -1316,12 +1452,20 @@ def create_app() -> FastAPI:
                     out_dir.mkdir(parents=True, exist_ok=True)
                     puml_path = _assert_under(puml_dir / f"{safe_id}.puml", data_root)
                     _atomic_write_text(puml_path, req.content)
-                    renderer = JsonRenderer()
-                    svg_out = renderer._render_puml_to_svg(puml_path, output_dir=out_dir)
-                    if not svg_out or not svg_out.exists():
-                        return {"ok": False, "validation": val, "error": "SVG 渲染失败"}
+                    src_rel = mf.resolve().relative_to(settings.BASE_DIR.resolve()).as_posix()
+                    rec = engine.process_puml_model_file(
+                        puml_path,
+                        output_dir=out_dir,
+                        model_id=safe_id,
+                        include_dual=bool(req.dual_theme),
+                        puml_authoritative=True,
+                        source_model_rel=src_rel,
+                    )
+                    if not rec.get("render_valid", False):
+                        return {"ok": False, "validation": val, "error": rec.get("error", "SVG 渲染失败")}
+                    dual_info = rec.pop("_dual_info", None)
                     collect_diagrams(settings, out_dir)
-                    return {"ok": True, "validation": val, "derived_puml_only": True}
+                    return {"ok": True, "record": rec, "dual": dual_info, "validation": val}
 
             elif req.category in ("wbs", "sequences", "activity", "mindmap"):
                 val = engine.validate_raw_content(req.content, "puml", category_hint=req.category)
@@ -1370,9 +1514,15 @@ def create_app() -> FastAPI:
                         return {"ok": False, "validation": val, "error": "JSON PUML 矢量渲染失败"}
                     # 同步更新深色变体，避免编辑 PUML 后深色视图滞后
                     dark_src = re.sub(
-                        r"(?ms)<style>.*?</style>",
+                        r"(?mi)^\s*!include\s+templates/(?:themes/[\w./-]+\.puml|style\.puml)\s*$",
                         "!include templates/themes/tech_slate.puml",
                         req.content,
+                        count=1,
+                    )
+                    dark_src = re.sub(
+                        r"(?ms)<style>.*?</style>",
+                        "!include templates/themes/tech_slate.puml",
+                        dark_src,
                         count=1,
                     )
                     dark_src = re.sub(
@@ -1407,6 +1557,97 @@ def create_app() -> FastAPI:
         clean_slug = re.sub(r"[^a-zA-Z0-9_-]", "_", explicit_slug).strip("_") or f"model_{int(time.time())}"
         dtype = req.diagram_type.lower().strip()
         m_id = clean_slug if clean_slug.startswith("km_") else f"km_{clean_slug}"
+        use_puml_mode = (
+            req.source_format.strip().lower() == "puml"
+            or bool(req.puml_content and req.puml_content.strip() and not (req.yaml_content and req.yaml_content.strip()))
+        )
+
+        def _cleanup_partial_model(mid: str, src_path: Path) -> None:
+            _model_yaml_cache.pop(str(src_path.resolve()), None)
+            theme_files = [
+                p
+                for th in ThemeRegistry(settings.BASE_DIR).get_theme_map()
+                for p in (
+                    settings.DATA_DIR / "models" / "puml" / "themes" / f"{mid}.{th}.puml",
+                    settings.OUTPUT_DIR / "models" / "themes" / f"{mid}.{th}.svg",
+                )
+            ]
+            for p in [
+                src_path,
+                settings.DATA_DIR / "models" / "puml" / f"{mid}.puml",
+                settings.OUTPUT_DIR / "models" / f"{mid}.svg",
+                settings.OUTPUT_DIR / "all" / f"{mid}.svg",
+                *theme_files,
+            ]:
+                if p.exists() and p.is_file():
+                    try:
+                        p.unlink()
+                    except OSError:
+                        pass
+
+        if use_puml_mode:
+            from utils.plantuml_pipe import compile_native_puml_with_theme
+
+            raw_puml = (req.puml_content or "").strip()
+            if not raw_puml:
+                raw_puml = STARTER_TEMPLATES.get(dtype, STARTER_TEMPLATES["component"]).get("puml", "")
+            chosen_theme = (req.theme or "classic_ivory").strip().lower()
+            raw_puml = compile_native_puml_with_theme(raw_puml, "models", chosen_theme)
+            if explicit_title:
+                if re.search(r"(?mi)^\s*title\s+.+$", raw_puml):
+                    raw_puml = re.sub(
+                        r"(?mi)^\s*title\s+.+$",
+                        lambda _: f"title {explicit_title}",
+                        raw_puml,
+                        count=1,
+                    )
+                else:
+                    raw_puml = re.sub(
+                        r"(?m)^(\s*@start\w+\b[^\n]*)$",
+                        lambda m0: f"{m0.group(1)}\ntitle {explicit_title}",
+                        raw_puml,
+                        count=1,
+                    )
+            raw_puml = re.sub(
+                r'(\$model_meta\()"[^"]*"',
+                rf'\1"{m_id}"',
+                raw_puml,
+                count=1,
+            )
+            target_puml = settings.DATA_DIR / "models" / f"{m_id}.puml"
+            if target_puml.exists() or _find_model_file(m_id) is not None:
+                raise HTTPException(status_code=409, detail=f"模型已存在: {m_id}")
+
+            def _sync_create_puml() -> Dict[str, Any]:
+                engine = DiagramLoopEngine(settings)
+                val = engine.validate_raw_content(raw_puml, "puml")
+                if not val["valid"]:
+                    return {"ok": False, "error": val["message"], "validation": val}
+                target_puml.parent.mkdir(parents=True, exist_ok=True)
+                _atomic_write_text(target_puml, raw_puml + "\n")
+                try:
+                    rec = engine.process_puml_model_file(
+                        target_puml,
+                        output_dir=settings.OUTPUT_DIR / "models",
+                        model_id=m_id,
+                        include_dual=bool(req.dual_theme),
+                        puml_authoritative=True,
+                    )
+                    if not rec.get("render_valid", True):
+                        _cleanup_partial_model(m_id, target_puml)
+                        return {"ok": False, "error": rec.get("error", "SVG 渲染失败")}
+                    rec.pop("_dual_info", None)
+                    collect_diagrams(settings, settings.OUTPUT_DIR / "models")
+                    return {"ok": True, "id": rec["id"], "record": rec}
+                except Exception:
+                    _cleanup_partial_model(m_id, target_puml)
+                    raise
+
+            res = await asyncio.to_thread(_sync_create_puml)
+            if not res.get("ok"):
+                raise HTTPException(status_code=400, detail=res.get("error", "创建 PlantUML 模型失败"))
+            res["catalog"] = await asyncio.to_thread(_build_catalog)
+            return res
 
         if req.yaml_content and req.yaml_content.strip():
             raw_yaml = req.yaml_content
@@ -1441,31 +1682,8 @@ def create_app() -> FastAPI:
 
         file_name = f"{dtype}_{clean_slug.replace('km_', '')}.yaml"
         target_yaml = settings.DATA_DIR / "models" / file_name
-        if target_yaml.exists():
+        if target_yaml.exists() or _find_model_file(m_id) is not None:
             raise HTTPException(status_code=409, detail=f"模型文件已存在: {file_name}")
-
-        def _cleanup_partial_model(mid: str, yaml_path: Path) -> None:
-            _model_yaml_cache.pop(str(yaml_path.resolve()), None)
-            theme_files = [
-                p
-                for th in ThemeRegistry(settings.BASE_DIR).get_theme_map()
-                for p in (
-                    settings.DATA_DIR / "models" / "puml" / "themes" / f"{mid}.{th}.puml",
-                    settings.OUTPUT_DIR / "models" / "themes" / f"{mid}.{th}.svg",
-                )
-            ]
-            for p in [
-                yaml_path,
-                settings.DATA_DIR / "models" / "puml" / f"{mid}.puml",
-                settings.OUTPUT_DIR / "models" / f"{mid}.svg",
-                settings.OUTPUT_DIR / "all" / f"{mid}.svg",
-                *theme_files,
-            ]:
-                if p.exists() and p.is_file():
-                    try:
-                        p.unlink()
-                    except OSError:
-                        pass
 
         def _sync_create() -> Dict[str, Any]:
             engine = DiagramLoopEngine(settings)
@@ -1510,6 +1728,20 @@ def create_app() -> FastAPI:
 
         def _run_dual():
             engine = DiagramLoopEngine(settings)
+            puml_override = settings.DATA_DIR / "models" / "puml" / f"{safe_id}.puml"
+            manifest_path = settings.BASE_DIR / "assets" / "manifest.json"
+            puml_auth = False
+            if manifest_path.is_file():
+                try:
+                    puml_auth = bool(
+                        json.loads(manifest_path.read_text(encoding="utf-8")).get(safe_id, {}).get("puml_authoritative")
+                    )
+                except Exception:
+                    puml_auth = False
+            if mf.suffix.lower() == ".puml":
+                return engine.render_dual_theme_puml_variants(mf.read_text(encoding="utf-8"), safe_id, ["nord_light", "tech_slate"])
+            if puml_auth and puml_override.is_file():
+                return engine.render_dual_theme_puml_variants(puml_override.read_text(encoding="utf-8"), safe_id, ["nord_light", "tech_slate"])
             return engine.render_dual_theme_variants(mf, ["nord_light", "tech_slate"])
 
         try:
@@ -1535,6 +1767,60 @@ def create_app() -> FastAPI:
         _assert_under(mf, settings.DATA_DIR.resolve())
 
         raw_text = mf.read_text(encoding="utf-8")
+        is_pure_puml = mf.suffix.lower() == ".puml"
+        puml_override = settings.DATA_DIR / "models" / "puml" / f"{safe_id}.puml"
+        manifest_path = settings.BASE_DIR / "assets" / "manifest.json"
+        puml_auth = False
+        if not is_pure_puml and manifest_path.is_file():
+            try:
+                puml_auth = bool(
+                    json.loads(manifest_path.read_text(encoding="utf-8")).get(safe_id, {}).get("puml_authoritative")
+                )
+            except Exception:
+                puml_auth = False
+
+        if is_pure_puml or (puml_auth and puml_override.is_file()):
+            src_puml_text = raw_text if is_pure_puml else puml_override.read_text(encoding="utf-8")
+            pmeta = DiagramLoopEngine.extract_puml_meta(src_puml_text, safe_id)
+            base_title = pmeta.get("title") or safe_id
+            raw_slug = (req_obj.slug or "").strip()
+            clean_base = re.sub(r"[^a-zA-Z0-9_-]", "_", raw_slug).strip("_") if raw_slug else f"{safe_id.replace('km_', '')}_copy"
+            candidate_slug = clean_base
+            seq_n = 2
+            while True:
+                cand_id = candidate_slug if candidate_slug.startswith("km_") else f"km_{candidate_slug}"
+                cand_puml = settings.DATA_DIR / "models" / f"{cand_id}.puml"
+                if not cand_puml.exists() and _find_model_file(cand_id) is None:
+                    new_id = cand_id
+                    target_puml = cand_puml
+                    break
+                candidate_slug = f"{clean_base}_{seq_n}"
+                seq_n += 1
+
+            new_title = (req_obj.title or "").strip() or f"{base_title} (副本)"
+            cloned_puml = src_puml_text
+            if re.search(r"(?mi)^\s*title\s+.+$", cloned_puml):
+                cloned_puml = re.sub(r"(?mi)^\s*title\s+.+$", lambda _: f"title {new_title}", cloned_puml, count=1)
+            cloned_puml = re.sub(r'(\$model_meta\()"[^"]*"', rf'\1"{new_id}"', cloned_puml, count=1)
+
+            def _sync_clone_puml() -> Dict[str, Any]:
+                engine = DiagramLoopEngine(settings)
+                _atomic_write_text(target_puml, cloned_puml)
+                rec = engine.process_puml_model_file(
+                    target_puml,
+                    output_dir=settings.OUTPUT_DIR / "models",
+                    model_id=new_id,
+                    include_dual=bool(req_obj.dual_theme),
+                    puml_authoritative=True,
+                )
+                rec.pop("_dual_info", None)
+                collect_diagrams(settings, settings.OUTPUT_DIR / "models")
+                return {"ok": True, "id": rec["id"], "record": rec}
+
+            res = await asyncio.to_thread(_sync_clone_puml)
+            res["catalog"] = await asyncio.to_thread(_build_catalog)
+            return res
+
         parsed = _load_parsed_model(mf)
         dtype = str(parsed.get("diagram_type", "component")).lower().strip()
         base_title = str(parsed.get("title") or safe_id)
@@ -1666,11 +1952,17 @@ def create_app() -> FastAPI:
 
         manifest_path = settings.BASE_DIR / "assets" / "manifest.json"
         prev_batch_theme: Optional[str] = None
+        prev_cat_themes: Dict[str, str] = {}
         if manifest_path.is_file():
             try:
-                prev_batch_theme = json.loads(manifest_path.read_text(encoding="utf-8")).get("_batch_theme")
+                mf_raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+                if isinstance(mf_raw, dict):
+                    prev_batch_theme = mf_raw.get("_batch_theme")
+                    if isinstance(mf_raw.get("_cat_themes"), dict):
+                        prev_cat_themes = {str(k): str(v) for k, v in mf_raw["_cat_themes"].items()}
             except Exception:
                 prev_batch_theme = None
+        target_theme_token = clean_theme or "auto"
         theme_switched = clean_theme != prev_batch_theme
 
         async def event_generator():
@@ -1681,7 +1973,12 @@ def create_app() -> FastAPI:
                 if cat == "models":
                     models_dir = settings.DATA_DIR / "models"
                     if models_dir.exists():
-                        for mf in sorted(list(models_dir.glob("*.yaml")) + list(models_dir.glob("*.yml")) + list(models_dir.glob("*.json"))):
+                        for mf in sorted(
+                            list(models_dir.glob("*.yaml"))
+                            + list(models_dir.glob("*.yml"))
+                            + list(models_dir.glob("*.json"))
+                            + list(models_dir.glob("*.puml"))
+                        ):
                             tasks_queue.append({"cat": "models", "file": mf, "label": mf.name})
                 elif cat in ("wbs", "sequences", "activity", "mindmap"):
                     src_dir = settings.DATA_DIR / cat
@@ -1729,13 +2026,14 @@ def create_app() -> FastAPI:
                         ok = bool(rec.get("render_valid", False))
                         return ok, f"{rec.get('id', fp.stem)}.svg", rec.get("size", "-"), rec.get("error"), was_cached
                     elif c in ("wbs", "sequences", "activity", "mindmap"):
+                        cat_switched = prev_cat_themes.get(c, "auto") != target_theme_token
                         out_d = settings.OUTPUT_DIR / f"{c}_diagrams"
                         out_d.mkdir(parents=True, exist_ok=True)
                         svg_p = out_d / f"{fp.stem}_{c}.svg"
                         dark_svg_p = out_d / "themes" / f"{fp.stem}_{c}.tech_slate.svg"
                         puml_src = fp if fp.suffix.lower() == ".puml" else fp.with_suffix(".puml")
                         if (
-                            not force_non_models
+                            not (force_non_models or cat_switched)
                             and svg_p.exists()
                             and dark_svg_p.exists()
                             and puml_src.exists()
@@ -1748,6 +2046,7 @@ def create_app() -> FastAPI:
                         sz = f"{svg_p.stat().st_size / 1024:.1f} KB" if ok and svg_p.exists() else "-"
                         return ok, svg_p.name, sz, None if ok else "渲染失败", False
                     elif c == "json":
+                        cat_switched = prev_cat_themes.get("json", "auto") != target_theme_token
                         src_d = settings.DATA_DIR / "json"
                         out_d = settings.OUTPUT_DIR / "json"
                         json_f = src_d / f"{fp.stem}.json"
@@ -1755,7 +2054,7 @@ def create_app() -> FastAPI:
                         expected_svg = out_d / f"{fp.stem}_{variant}.svg"
                         expected_dark_svg = out_d / "themes" / f"{fp.stem}_{variant}.tech_slate.svg"
                         if (
-                            not force_non_models
+                            not (force_non_models or cat_switched)
                             and expected_svg.exists()
                             and expected_dark_svg.exists()
                             and fp.exists()
@@ -1828,6 +2127,10 @@ def create_app() -> FastAPI:
                                 mf_data = loaded
                         except Exception:
                             mf_data = {}
+                    cat_map = dict(mf_data.get("_cat_themes")) if isinstance(mf_data.get("_cat_themes"), dict) else {}
+                    for sc in selected_cats:
+                        cat_map[sc] = target_theme_token
+                    mf_data["_cat_themes"] = cat_map
                     if clean_theme:
                         mf_data["_batch_theme"] = clean_theme
                         mf_data["_batch_categories"] = selected_cats

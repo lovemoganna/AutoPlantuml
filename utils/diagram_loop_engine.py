@@ -69,20 +69,20 @@ class DiagramLoopEngine:
         self.manifest_file = self.assets_dir / "manifest.json"
 
     def compile_model_to_puml(self, model: Dict[str, Any], theme_override: Optional[str] = None) -> str:
-        """将结构化知识模型编译为符合规范的 PlantUML 源代码"""
+        """将结构化知识模型编译为符合规范的 PlantUML 源代码（默认采用 templates/style.puml）"""
         m_id = model.get("id", "km_unnamed")
         title = model.get("title", "未命名模型")
         version = model.get("version", "1.0.0")
         dtype = str(model.get("diagram_type") or model.get("type") or "activity").lower()
-        theme_key = str(theme_override or model.get("theme", "nord_light")).strip().lower()
+        theme_key = str(theme_override or model.get("theme", "classic_ivory")).strip().lower()
         metadata = model.get("metadata", {})
         source = metadata.get("source", "未知源")
         unit = metadata.get("unit", "指标")
         updated_at = metadata.get("updated_at", datetime.now().strftime("%Y-%m-%d"))
 
-        # 选择项目内相对主题路径（支持 8 套内置主题与 templates/themes/custom/ 用户自定义主题）
+        # 选择项目内相对主题路径（默认 templates/style.puml，支持 8 套内置主题与自定义主题）
         theme_rec = self.theme_registry.get_theme(theme_key)
-        theme_rel_path = theme_rec.get("rel_path", self.SUPPORTED_THEMES["nord_light"])
+        theme_rel_path = theme_rec.get("rel_path", self.SUPPORTED_THEMES["classic_ivory"])
         theme_abs_path = Path(theme_rel_path).as_posix()
         components_abs_path = "templates/components/common_macros.puml"
 
@@ -93,7 +93,7 @@ class DiagramLoopEngine:
             lines.append("@startgantt")
             lines.append(f'!include {theme_abs_path}')
             lines.append(f'title {title}')
-            lines.extend(self._render_gantt_model(model))
+            lines.extend(self._render_gantt_model(model, theme_rec=theme_rec))
             lines.append("@endgantt")
             return "\n".join(lines)
         elif dtype == "wbs":
@@ -133,7 +133,7 @@ class DiagramLoopEngine:
             lines.append("@startnwdiag")
             lines.append(f'!include {theme_abs_path}')
             lines.append(f'title {title}')
-            lines.extend(self._render_nwdiag_model(model))
+            lines.extend(self._render_nwdiag_model(model, theme_key=theme_key, theme_rec=theme_rec))
             lines.append("@endnwdiag")
             return "\n".join(lines)
         elif dtype == "chart":
@@ -173,7 +173,7 @@ class DiagramLoopEngine:
         elif dtype == "component":
             lines.extend(self._render_component_model(model, layout_plan))
         elif dtype == "timing":
-            lines.extend(self._render_timing_model(model))
+            lines.extend(self._render_timing_model(model, theme_key=theme_key, theme_rec=theme_rec))
         elif dtype == "class":
             lines.extend(self._render_class_model(model, layout_plan))
         else:
@@ -359,6 +359,7 @@ class DiagramLoopEngine:
                     and plan.direction == "tb"
                     and 1 <= len(sub_trs) <= 4
                     and all(c == 1 for c in src_counts.values())
+                    and all(len(str(t.get("event") or "")) <= 4 for t in sub_trs)
                 )
                 sub_arrow = "-right->" if is_linear_subflow else "-->"
                 if sub_init:
@@ -500,8 +501,14 @@ class DiagramLoopEngine:
 
         return lines
 
-    def _render_gantt_model(self, model: Dict[str, Any]) -> List[str]:
+    def _render_gantt_model(
+        self, model: Dict[str, Any], theme_rec: Optional[Dict[str, Any]] = None
+    ) -> List[str]:
         """渲染高保真项目路线图甘特图"""
+        from utils.svg_beautifier import _mix_hex, _rel_lum
+
+        is_dark = bool((theme_rec or {}).get("is_dark"))
+        canvas_bg = str((theme_rec or {}).get("palette", {}).get("canvas_bg") or "#0D1117")
         lines = []
         scale = model.get("scale", "daily")
         lines.append(f"projectscale {scale}")
@@ -516,6 +523,9 @@ class DiagramLoopEngine:
             tname = t.get("name")
             duration = t.get("duration", "5 days")
             color = t.get("color")
+            if is_dark and isinstance(color, str) and re.match(r"^#[0-9a-fA-F]{6}$", color.strip()):
+                if _rel_lum(color.strip()) > 0.18:
+                    color = _mix_hex(canvas_bg, color.strip(), 0.34)
             starts = t.get("starts")
             progress = t.get("progress")
 
@@ -546,7 +556,12 @@ class DiagramLoopEngine:
 
         return lines
 
-    def _render_timing_model(self, model: Dict[str, Any]) -> List[str]:
+    def _render_timing_model(
+        self,
+        model: Dict[str, Any],
+        theme_key: Optional[str] = None,
+        theme_rec: Optional[Dict[str, Any]] = None,
+    ) -> List[str]:
         """渲染微秒级时序状态波形图"""
         lines = []
         signals = model.get("signals", [])
@@ -572,8 +587,8 @@ class DiagramLoopEngine:
 
         # 高亮时间区间与说明
         highlights = model.get("highlights", [])
-        theme_lower = model.get("theme", "").lower()
-        is_dark = theme_lower in self.DARK_THEMES
+        theme_lower = str(theme_key or model.get("theme", "")).lower()
+        is_dark = bool(theme_rec.get("is_dark")) if theme_rec else (theme_lower in self.DARK_THEMES)
         hl_color = "#2E2418" if theme_lower == "amethyst_dark" else ("#3B2F13" if is_dark else "#FEF3C7")
         for h in highlights:
             lines.append(f'highlight {h.get("from")} to {h.get("to")} {hl_color} : {h.get("label")}')
@@ -667,19 +682,27 @@ class DiagramLoopEngine:
 
         return lines
 
-    def _render_nwdiag_model(self, model: Dict[str, Any]) -> List[str]:
+    def _render_nwdiag_model(
+        self,
+        model: Dict[str, Any],
+        theme_key: Optional[str] = None,
+        theme_rec: Optional[Dict[str, Any]] = None,
+    ) -> List[str]:
         """渲染零信任网络拓扑与网段微隔离图"""
         lines = ["nwdiag {"]
         networks = model.get("networks", [])
-        theme_lower = model.get("theme", "").lower()
+        theme_lower = str(theme_key or model.get("theme", "")).lower()
         nw_bg_map = {
             "tech_slate": "#1A283B",
             "amethyst_dark": "#241F3D",
+            "tokyo_night": "#24283B",
             "linear_indigo": "#EEF2FF",
             "emerald_mint": "#ECFDF5",
-            "classic_ivory": "#FEF3C7",
+            "vermilion_paper": "#F3EFE6",
+            "classic_ivory": "#F1EEE6",
         }
-        net_bg = nw_bg_map.get(theme_lower, "#EFF6FF")
+        pal_hl = (theme_rec or {}).get("palette", {}).get("highlight_bg")
+        net_bg = nw_bg_map.get(theme_lower, pal_hl or "#EFF6FF")
         for net in networks:
             name = net.get("name")
             addr = net.get("address")
@@ -761,6 +784,209 @@ class DiagramLoopEngine:
                 h.update(f"{rel_p}:{st.st_mtime_ns}:{st.st_size}|".encode("utf-8"))
         return h.hexdigest()[:24]
 
+    @staticmethod
+    def extract_puml_meta(raw_puml: str, fallback_id: str) -> Dict[str, str]:
+        """Extract theme, title, and diagram_type from a native PlantUML model source."""
+        text = raw_puml or ""
+        theme_id = "classic_ivory"
+        m_inc = re.search(
+            r"(?mi)^\s*!include\s+[^\r\n]*templates/(style\.puml|themes/(?:custom/)?([a-zA-Z0-9_-]+)\.puml)\b",
+            text,
+        )
+        if m_inc:
+            if m_inc.group(1).lower() == "style.puml":
+                theme_id = "classic_ivory"
+            elif m_inc.group(2):
+                theme_id = m_inc.group(2).strip().lower()
+
+        title = fallback_id
+        m_title = re.search(r"(?mi)^\s*title\s+(.+?)\s*$", text)
+        if m_title:
+            cleaned = re.sub(r"<[^>]+>", "", m_title.group(1)).strip().strip("\"'")
+            if cleaned:
+                title = cleaned
+        else:
+            m_root = re.search(r"(?m)^\s*\*(?:\[[^\]]*\])?\s+(.+?)\s*$", text)
+            if m_root:
+                cleaned = re.sub(r"<[^>]+>", "", m_root.group(1)).strip().strip("\"'")
+                if cleaned:
+                    title = cleaned
+
+        low = text.lower()
+        if "@startwbs" in low:
+            dtype = "wbs"
+        elif "@startmindmap" in low:
+            dtype = "mindmap"
+        elif "@startgantt" in low:
+            dtype = "gantt"
+        elif "@startebnf" in low:
+            dtype = "ebnf"
+        elif "@startnwdiag" in low or re.search(r"(?m)^\s*nwdiag\s*\{", low):
+            dtype = "nwdiag"
+        elif "@startsalt" in low or re.search(r"(?m)^\s*salt\b", low):
+            dtype = "chart"
+        elif "@startjson" in low or re.search(r"(?m)^\s*json\s+\w+", low):
+            dtype = "json"
+        elif re.search(r"(?m)^\s*(?:clock|robust|concise)\s+", low):
+            dtype = "timing"
+        elif re.search(r"(?m)^\s*(?:class|interface|enum|abstract)\s+", low):
+            dtype = "class"
+        elif re.search(r"(?m)^\s*state\s+|^\s*\[\*\]\s*--?>", low):
+            dtype = "state"
+        elif re.search(r"(?m)^\s*start\s*$|^\s*:[^;\n]+;", text):
+            dtype = "activity"
+        elif re.search(r"(?m)^\s*(?:participant|actor|boundary|control|entity)\b|->|-->", text):
+            dtype = "sequence"
+        else:
+            dtype = "component"
+
+        return {"theme": theme_id, "title": title, "diagram_type": dtype}
+
+    def process_puml_model_file(
+        self,
+        puml_file: Path,
+        output_dir: Path,
+        model_id: Optional[str] = None,
+        include_dual: bool = False,
+        use_cache: bool = False,
+        theme_override: Optional[str] = None,
+        puml_authoritative: bool = False,
+        source_model_rel: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """直接编译与渲染纯 PlantUML 知识模型（无需 YAML 文件），或保存用户在 PlantUML 标签页的权威编辑"""
+        from utils.plantuml_pipe import compile_native_puml_with_theme
+
+        raw_bytes = puml_file.read_bytes()
+        raw_puml = raw_bytes.decode("utf-8")
+        m_id = model_id or puml_file.stem
+        meta = self.extract_puml_meta(raw_puml, m_id)
+
+        clean_override = (
+            theme_override.strip().lower()
+            if theme_override and theme_override.strip().lower() not in ("", "auto")
+            else None
+        )
+        native_theme = meta["theme"]
+        effective_theme = clean_override or native_theme
+        title = meta["title"]
+        dtype = meta["diagram_type"]
+        fingerprint = self._compute_model_fingerprint(raw_bytes, include_dual, clean_override)
+
+        target_output_dir = output_dir.resolve()
+        target_output_dir.mkdir(parents=True, exist_ok=True)
+        svg_target = target_output_dir / f"{m_id}.svg"
+
+        if use_cache and svg_target.exists():
+            with _MANIFEST_LOCK:
+                existing_rec = self._read_manifest_unlocked().get(m_id, {})
+            dual_ok = True
+            if include_dual:
+                themes_dir = (self.settings.OUTPUT_DIR / "models" / "themes").resolve()
+                dual_ok = (themes_dir / f"{m_id}.nord_light.svg").exists() and (themes_dir / f"{m_id}.tech_slate.svg").exists()
+            if existing_rec.get("content_hash") == fingerprint and dual_ok:
+                cached_copy = dict(existing_rec)
+                cached_copy["cached"] = True
+                return cached_copy
+
+        compiled_primary = compile_native_puml_with_theme(raw_puml, "models", effective_theme)
+        is_safe, sec_msg = self.security_validator.validate_puml_security(compiled_primary, puml_file)
+        if not is_safe:
+            raise SecurityError(sec_msg)
+
+        # Ensure data/models/puml/<id>.puml stays synced for standalone JVM builder parity
+        canonical_puml_dir = (self.settings.DATA_DIR / "models" / "puml").resolve()
+        canonical_puml_dir.mkdir(parents=True, exist_ok=True)
+        canonical_puml = canonical_puml_dir / f"{m_id}.puml"
+        if not clean_override and puml_file.resolve() != canonical_puml:
+            _atomic_write_text(canonical_puml, compile_native_puml_with_theme(raw_puml, "models", native_theme))
+
+        pool = get_plantuml_pipe_pool(Path(self.settings.PLANTUML_JAR), self.settings.BASE_DIR)
+        ok_svg, svg_content, diag_msg = pool.render_svg(compiled_primary, include_dir=self.settings.BASE_DIR)
+        if not ok_svg:
+            return {
+                "id": m_id,
+                "title": title,
+                "type": dtype,
+                "theme": effective_theme,
+                "syntax_valid": False,
+                "render_valid": False,
+                "error": diag_msg,
+            }
+        _atomic_write_text(svg_target, svg_content)
+
+        dual_info: Optional[Dict[str, Any]] = None
+        if include_dual:
+            dual_info = self.render_dual_theme_puml_variants(raw_puml, m_id, ["nord_light", "tech_slate"])
+
+        file_size_kb = f"{svg_target.stat().st_size / 1024:.1f} KB"
+        base_dir_resolved = self.settings.BASE_DIR.resolve()
+        rel_puml = puml_file.resolve().relative_to(base_dir_resolved).as_posix()
+        asset_record: Dict[str, Any] = {
+            "id": m_id,
+            "title": title,
+            "version": "1.0.0",
+            "diagram_type": dtype,
+            "theme": native_theme,
+            "source_kind": "yaml_puml_override" if source_model_rel else "puml",
+            "puml_authoritative": True if (puml_authoritative or not source_model_rel) else False,
+            "source_model": source_model_rel or rel_puml,
+            "puml_file": rel_puml,
+            "svg_file": svg_target.resolve().relative_to(base_dir_resolved).as_posix(),
+            "size": file_size_kb,
+            "content_hash": fingerprint,
+            "metadata": {"source": rel_puml, "unit": "PlantUML 模型"},
+            "syntax_valid": True,
+            "render_valid": True,
+            "updated_at": datetime.now().isoformat(),
+        }
+        if dual_info and "variants" in dual_info:
+            asset_record["dual_themes"] = {k: v["svg_file"] for k, v in dual_info["variants"].items()}
+        self._record_asset(asset_record)
+        if dual_info is not None:
+            asset_record["_dual_info"] = dual_info
+        return asset_record
+
+    def render_dual_theme_puml_variants(
+        self, raw_puml: str, m_id: str, themes: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        """为纯 PlantUML 模型生成浅色/深色对比变体"""
+        from utils.plantuml_pipe import compile_native_puml_with_theme
+
+        target_themes = themes or ["nord_light", "tech_slate"]
+        puml_themes_dir = (self.settings.DATA_DIR / "models" / "puml" / "themes").resolve()
+        svg_themes_dir = (self.settings.OUTPUT_DIR / "models" / "themes").resolve()
+        puml_themes_dir.mkdir(parents=True, exist_ok=True)
+        svg_themes_dir.mkdir(parents=True, exist_ok=True)
+        pool = get_plantuml_pipe_pool(Path(self.settings.PLANTUML_JAR), self.settings.BASE_DIR)
+        base_dir_resolved = self.settings.BASE_DIR.resolve()
+        variants: Dict[str, Dict[str, Any]] = {}
+
+        for th in target_themes:
+            puml_code = compile_native_puml_with_theme(raw_puml, "models", th)
+            is_safe, sec_msg = self.security_validator.validate_puml_security(puml_code)
+            if not is_safe:
+                raise SecurityError(sec_msg)
+            puml_path = puml_themes_dir / f"{m_id}.{th}.puml"
+            _atomic_write_text(puml_path, puml_code)
+            svg_path = svg_themes_dir / f"{m_id}.{th}.svg"
+            ok_svg, svg_content, diag_msg = pool.render_svg(puml_code, include_dir=self.settings.BASE_DIR)
+            if not ok_svg:
+                raise ValueError(f"[{th}] 语法或渲染错误: {diag_msg}")
+            _atomic_write_text(svg_path, svg_content)
+            variants[th] = {
+                "theme": th,
+                "puml_file": puml_path.relative_to(base_dir_resolved).as_posix(),
+                "svg_file": svg_path.relative_to(base_dir_resolved).as_posix(),
+                "size": f"{svg_path.stat().st_size / 1024:.1f} KB",
+            }
+
+        with _MANIFEST_LOCK:
+            manifest = self._read_manifest_unlocked()
+            if m_id in manifest:
+                manifest[m_id]["dual_themes"] = {k: v["svg_file"] for k, v in variants.items()}
+                _atomic_write_text(self.manifest_file, json.dumps(manifest, ensure_ascii=False, indent=2))
+        return {"id": m_id, "variants": variants}
+
     def process_model_file(
         self,
         model_file: Path,
@@ -770,9 +996,20 @@ class DiagramLoopEngine:
         include_dual: bool = False,
         use_cache: bool = False,
         theme_override: Optional[str] = None,
+        reset_puml_authoritative: bool = False,
     ) -> Dict[str, Any]:
         """完整执行：加载模型 -> 安全校验 -> 源码落盘(data) -> 语法检查 -> 渲染SVG(output) -> 资产持久化"""
         self.logger.info(f"[bold cyan]📦 正在处理知识资产模型: [white]{model_file.name}[/][/]")
+
+        if model_file.suffix.lower() == ".puml":
+            return self.process_puml_model_file(
+                model_file,
+                output_dir=output_dir,
+                include_dual=include_dual,
+                use_cache=use_cache,
+                theme_override=theme_override,
+                puml_authoritative=True,
+            )
 
         raw_bytes = model_file.read_bytes()
         raw_text = raw_bytes.decode("utf-8")
@@ -787,7 +1024,7 @@ class DiagramLoopEngine:
             if theme_override and theme_override.strip().lower() not in ("", "auto")
             else None
         )
-        theme = clean_override or model_data.get("theme", "nord_light")
+        theme = clean_override or model_data.get("theme", "classic_ivory")
         dtype = model_data.get("diagram_type", "activity")
         title = model_data.get("title", model_file.stem)
         fingerprint = self._compute_model_fingerprint(raw_bytes, include_dual, clean_override)
@@ -795,6 +1032,23 @@ class DiagramLoopEngine:
         target_puml_dir = (puml_dir or (model_file.parent / "puml")).resolve()
         target_puml_dir.mkdir(parents=True, exist_ok=True)
         puml_target = target_puml_dir / f"{m_id}.puml"
+
+        # If the user saved direct PlantUML edits in Studio and didn't re-save YAML, preserve their PlantUML!
+        if not reset_puml_authoritative and puml_target.exists():
+            with _MANIFEST_LOCK:
+                prev_rec = self._read_manifest_unlocked().get(m_id, {})
+            if prev_rec.get("puml_authoritative"):
+                base_rel = model_file.resolve().relative_to(self.settings.BASE_DIR.resolve()).as_posix()
+                return self.process_puml_model_file(
+                    puml_target,
+                    output_dir=output_dir,
+                    model_id=m_id,
+                    include_dual=include_dual,
+                    use_cache=use_cache,
+                    theme_override=clean_override,
+                    puml_authoritative=True,
+                    source_model_rel=base_rel,
+                )
 
         target_output_dir = output_dir.resolve()
         target_output_dir.mkdir(parents=True, exist_ok=True)
@@ -927,8 +1181,12 @@ class DiagramLoopEngine:
         skip_syntax_check: bool = False,
         preloaded_model: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """单模型一键多主题同步对比生成（单次 JVM 批量渲染：源码入 data/models/puml/themes，成图入 output/models/themes）"""
+        """单模型一键多主题同步对比生成（支持 YAML 模型与纯 PlantUML 模型）"""
         target_themes = themes or ["nord_light", "tech_slate"]
+        if model_file.suffix.lower() == ".puml":
+            return self.render_dual_theme_puml_variants(
+                model_file.read_text(encoding="utf-8"), model_file.stem, target_themes
+            )
         if preloaded_model is not None:
             base_model = preloaded_model
         else:

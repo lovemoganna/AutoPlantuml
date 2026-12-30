@@ -2,7 +2,7 @@ id: km_knowledge_governance_wbs
 title: DiagramLoop｜企业级知识资产工程化治理与价值分解树 (WBS)
 version: 1.0.0
 diagram_type: wbs
-theme: tech_slate
+theme: classic_ivory
 
 metadata:
   source: Software Architecture Economics & Asset Valuation 2026

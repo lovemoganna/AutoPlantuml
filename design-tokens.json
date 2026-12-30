@@ -17,7 +17,7 @@
         "50": { "$type": "color", "$value": "#FFFFFF" },
         "100": { "$type": "color", "$value": "#FCFBF8" },
         "120": { "$type": "color", "$value": "#FAF8F5" },
-        "150": { "$type": "color", "$value": "#FDFBF4" },
+        "150": { "$type": "color", "$value": "#FAF8F3" },
         "180": { "$type": "color", "$value": "#F8F6F2" },
         "200": { "$type": "color", "$value": "#F1EEE6" },
         "260": { "$type": "color", "$value": "#E8E4DC" },

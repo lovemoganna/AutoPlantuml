@@ -1,5 +1,5 @@
 @startuml
-!include templates/themes/tech_slate.puml
+!include templates/style.puml
 !include templates/components/common_macros.puml
 skinparam linetype ortho
 skinparam nodesep 38

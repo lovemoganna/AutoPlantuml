@@ -2,7 +2,7 @@ id: km_metrics_compounding_roi
 title: "DiagramLoop｜知识资产复利与长期维护成本评估矩阵"
 version: "1.0.0"
 diagram_type: "chart"
-theme: "tech_slate"
+theme: classic_ivory
 
 metadata:
   source: "Enterprise Architecture Benchmark 2026Q1 (N=120 Diagrams)"

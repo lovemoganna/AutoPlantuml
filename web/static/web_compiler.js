@@ -170,14 +170,14 @@
     const title = S(model.title || "未命名模型");
     const version = S(model.version || "1.0.0");
     const dtype = S(model.diagram_type || model.type || "activity").toLowerCase();
-    const themeKey = S(opts.theme || model.theme || "nord_light").trim().toLowerCase();
+    const themeKey = S(opts.theme || model.theme || "classic_ivory").trim().toLowerCase();
     const md = model.metadata || {};
     const source = S(md.source || "未知源");
     const unit = S(md.unit || "指标");
     const updated = S(md.updated_at || new Date().toISOString().slice(0, 10));
     const pal = (opts.themeMeta && opts.themeMeta.palette) || {};
     const isDark = Boolean(opts.themeMeta && opts.themeMeta.is_dark);
-    const themeInc = `!include templates/themes/${themeKey}.puml`;
+    const themeInc = themeKey === "classic_ivory" ? "!include templates/style.puml" : `!include templates/themes/${themeKey}.puml`;
     const macroInc = "!include templates/components/common_macros.puml";
     const L = [];
 
@@ -191,7 +191,7 @@
       return L.join("\n");
     };
 
-    if (dtype === "gantt") return framed("gantt", gantt(model));
+    if (dtype === "gantt") return framed("gantt", gantt(model, isDark, pal.canvas_bg || "#0D1117"));
     if (dtype === "wbs") return framed("wbs", wbs(model));
     if (dtype === "mindmap") return framed("mindmap", mindmap(model));
     if (dtype === "ebnf") {
@@ -338,13 +338,25 @@
     return o;
   }
 
-  function gantt(m) {
+  function gantt(m, isDark, canvasBg) {
     const o = [`projectscale ${S(m.scale || "daily")}`];
     if (m.start_date) o.push(`Project starts ${S(m.start_date)}`);
     o.push("");
+    const tintDarkBar = (hex) => {
+      const c = S(hex).trim();
+      if (!isDark || !/^#[0-9a-fA-F]{6}$/.test(c)) return c;
+      const n = parseInt(c.slice(1), 16);
+      const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+      const lum = [r, g, b].map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); });
+      if (0.2126 * lum[0] + 0.7152 * lum[1] + 0.0722 * lum[2] <= 0.18) return c;
+      const bn = parseInt(S(canvasBg || "#0D1117").replace(/^#/, ""), 16) || 0x0d1117;
+      const br = (bn >> 16) & 255, bg = (bn >> 8) & 255, bb = bn & 255;
+      const mix = (a, d) => Math.round(a * 0.66 + d * 0.34).toString(16).padStart(2, "0").toUpperCase();
+      return `#${mix(br, r)}${mix(bg, g)}${mix(bb, b)}`;
+    };
     arr(m.tasks).forEach((t) => {
       let ln = `[${S(t.name)}] lasts ${S(t.duration || "5 days")}`;
-      if (t.color) ln += ` and is colored in ${S(t.color)}`;
+      if (t.color) ln += ` and is colored in ${tintDarkBar(t.color)}`;
       o.push(ln);
       if (t.starts) o.push(`[${S(t.name)}] starts at [${S(t.starts)}]'s end`);
       if (t.progress !== undefined && t.progress !== null) o.push(`[${S(t.name)}] is ${S(t.progress)}% completed`);
@@ -443,19 +455,23 @@
     return "uml";
   }
 
-  const DEPRECATED_PAD_RE = /^[ \t]*skinparam[ \t]+(?:ParticipantPadding|BoxPadding|Padding)\b[^\r\n]*$/gim;
+  const DEPRECATED_PAD_RE = /^[ \t]*(?:skinparam[ \t]+)?(?:ParticipantPadding|BoxPadding|Padding)\b[ \t]+\d+[^\r\n]*$/gim;
 
   function sanitizeDeprecatedSkinparams(src) {
     if (!src) return "";
-    const pm = src.match(/^[ \t]*skinparam[ \t]+ParticipantPadding[ \t]+(\d+)/im);
-    const bm = src.match(/^[ \t]*skinparam[ \t]+BoxPadding[ \t]+(\d+)/im);
+    const pm = src.match(/^[ \t]*(?:skinparam[ \t]+)?ParticipantPadding[ \t]+(\d+)/im);
+    const bm = src.match(/^[ \t]*(?:skinparam[ \t]+)?BoxPadding[ \t]+(\d+)/im);
     let cleaned = src.replace(DEPRECATED_PAD_RE, "");
-    if ((pm || bm) && !/sequenceDiagram\s*\{/i.test(cleaned)) {
-      const seqRule = `sequenceDiagram { participant { Padding ${pm ? pm[1] : 20} } box { Padding ${bm ? bm[1] : 18} } }`;
-      if (/<\s*style\s*>/i.test(cleaned)) {
-        cleaned = cleaned.replace(/<\s*style\s*>/i, (m0) => `${m0}\n${seqRule}`);
+    if (pm || bm) {
+      const pRule = `participant { Padding ${pm ? pm[1] : 20} } box { Padding ${bm ? bm[1] : 18} }`;
+      if (/sequenceDiagram\s*\{/i.test(cleaned)) {
+        if (!/sequenceDiagram\s*\{[\s\S]*?\bparticipant\s*\{/i.test(cleaned)) {
+          cleaned = cleaned.replace(/sequenceDiagram\s*\{/i, (m0) => `${m0}\n  ${pRule}`);
+        }
+      } else if (/<\s*style\s*>/i.test(cleaned)) {
+        cleaned = cleaned.replace(/<\s*style\s*>/i, (m0) => `${m0}\nsequenceDiagram { ${pRule} }`);
       } else {
-        cleaned += `\n<style>\n${seqRule}\n</style>`;
+        cleaned += `\n<style>\nsequenceDiagram { ${pRule} }\n</style>`;
       }
     }
     return cleaned;
@@ -503,16 +519,24 @@
     }
 
     const hadTheme = (body.match(new RegExp(THEME_INC_RE.source, "im")) || [])[0];
-    const hadThemeId = hadTheme ? ((hadTheme.match(/themes\/([\w./-]+?)\.puml/i) || [])[1] || "nord_light").split("/").pop() : null;
-    const usedThemeId = opts.themeId || hadThemeId || opts.fallbackThemeId || "nord_light";
+    const hadThemeId = hadTheme
+      ? (/templates\/style\.puml/i.test(hadTheme)
+          ? "classic_ivory"
+          : ((hadTheme.match(/themes\/([\w./-]+?)\.puml/i) || [])[1] || "classic_ivory").split("/").pop())
+      : null;
+    const usedThemeId = opts.themeId || hadThemeId || opts.fallbackThemeId || "classic_ivory";
     const needsMacros = /\$(?:model_meta|citation|status_badge)\s*\(/.test(body);
 
     body = body.replace(THEME_INC_RE, "").replace(MACRO_INC_RE, "");
+    const stripIncludeAndComments = (s) =>
+      S(s)
+        .replace(/^[ \t]*!include\b.*$/gim, "")
+        .replace(/^[ \t]*'.*$/gm, "");
     const inject = [];
-    if (tag !== "ebnf" && opts.themeSource) inject.push(synthesizeStyleBlock(opts.themeSource.replace(/^[ \t]*!include\b.*$/gim, ""), opts.themeMeta));
-    if (needsMacros && opts.macrosSource) inject.push(opts.macrosSource);
+    if (tag !== "ebnf" && opts.themeSource) inject.push(synthesizeStyleBlock(stripIncludeAndComments(opts.themeSource), opts.themeMeta));
+    if (needsMacros && opts.macrosSource) inject.push(stripIncludeAndComments(opts.macrosSource));
     const injected = inject.join("\n");
-    body = body.replace(START_RE, (full) => `${full.trim()}\n${injected}`);
+    body = body.replace(/^[ \t]*'.*!include.*$/gim, "").replace(START_RE, (full) => `${full.trim()}\n${injected}`);
     return { puml: body, themeId: usedThemeId, tag };
   }
 
@@ -522,12 +546,18 @@
   function beautifySvg(svg) {
     if (!svg || !/^\s*<svg/.test(svg) || svg.includes('data-ap-beautified="1"')) return svg;
     if (svg.includes(">Syntax Error") || svg.includes("Cannot include ")) return svg;
-    let out = svg.replace(/font-family="[^"]*"/g, `font-family="${FONT_STACK}"`);
+    let out = svg
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+      .replace(/<script\b[^>]*\/>/gi, "")
+      .replace(/<style\b[^>]*>[^<]*(?:\.elem,\s*\.link\s*\{\s*opacity:\s*0\.3|data-mouse-over-selected|path:hover\s*\{)[\s\S]*?<\/style>/gi, "")
+      .replace(/font-family="[^"]*"/g, `font-family="${FONT_STACK}"`);
     let bg = "#FFFFFF";
+    const defsIdx = out.indexOf("</defs>");
+    const bodyHead = defsIdx >= 0 ? out.slice(defsIdx, defsIdx + 3600) : out.slice(0, 3600);
     const mb = out.slice(0, 700).match(/background\s*:\s*(#[0-9a-fA-F]{6})/);
     if (mb) bg = mb[1].toUpperCase();
     else {
-      const mr = out.slice(0, 1000).match(/<rect\s+fill="(#[0-9a-fA-F]{6})"[^>]*x="0"\s+y="0"/);
+      const mr = bodyHead.match(/<rect\s+fill="(#[0-9a-fA-F]{6})"[^>]*x="0"\s+y="0"/);
       if (mr) bg = mr[1].toUpperCase();
     }
     const vb = out.slice(0, 700).match(/viewBox="(-?[\d.]+)\s+(-?[\d.]+)\s+([\d.]+)\s+([\d.]+)"/);
@@ -535,10 +565,25 @@
     if (vb) {
       const nx = Math.round(parseFloat(vb[1]) - 24), ny = Math.round(parseFloat(vb[2]) - 20);
       const nw = Math.round(parseFloat(vb[3]) + 48), nh = Math.round(parseFloat(vb[4]) + 40);
+      const openEnd = out.indexOf(">");
+      const openTag = openEnd > 0 ? out.slice(0, openEnd) : out.slice(0, 400);
       out = out.replace(/viewBox="[^"]*"/, `viewBox="${nx} ${ny} ${nw} ${nh}"`);
-      out = out.replace(/\bwidth="[\d.]+px"/, `width="${nw}px"`).replace(/\bheight="[\d.]+px"/, `height="${nh}px"`);
-      out = out.replace(/style="width:[\d.]+px;height:[\d.]+px;([^"]*)"/, `style="width:${nw}px;height:${nh}px;background:${bg};"`);
-      backdrop = `<rect class="ap-canvas-bg" fill="${bg}" height="${nh}" style="stroke:none;" width="${nw}" x="${nx}" y="${ny}"/>`;
+      if (/\bwidth="/.test(openTag)) {
+        out = out.replace(/\bwidth="[\d.]+px"/, `width="${nw}px"`).replace(/\bheight="[\d.]+px"/, `height="${nh}px"`);
+      } else {
+        out = out.replace('viewBox="', `width="${nw}px" height="${nh}px" viewBox="`);
+      }
+      if (/style="width:/.test(openTag)) {
+        out = out.replace(/style="width:[\d.]+px;height:[\d.]+px;([^"]*)"/, `style="width:${nw}px;height:${nh}px;background:${bg};"`);
+      } else if (!/\bstyle=/.test(openTag)) {
+        out = out.replace('viewBox="', `style="width:${nw}px;height:${nh}px;background:${bg};" viewBox="`);
+      }
+      const firstBgRe = /<rect\s+fill="#[0-9a-fA-F]{6}"\s+height="[\d.]+"\s+style="stroke:none;[^"]*"\s+width="[\d.]+"\s+x="0"\s+y="0"\s*\/>/;
+      if (firstBgRe.test(out)) {
+        out = out.replace(firstBgRe, `<rect class="ap-canvas-bg" fill="${bg}" height="${nh}" style="stroke:none;stroke-width:1.0;" width="${nw}" x="${nx}" y="${ny}"/>`);
+      } else {
+        backdrop = `<rect class="ap-canvas-bg" fill="${bg}" height="${nh}" style="stroke:none;" width="${nw}" x="${nx}" y="${ny}"/>`;
+      }
     }
     out = out.replace(/<rect\b([^>]*?)\/>/g, (full, attrs) => {
       if (/ap-canvas-bg|fill="none"|fill-opacity=|stroke:none/.test(attrs)) return full;
@@ -558,7 +603,67 @@
     return out.replace("<svg ", '<svg data-ap-beautified="1" ');
   }
 
+  function extractPumlMeta(rawPuml, fallbackId) {
+    const text = S(rawPuml);
+    let theme = "classic_ivory";
+    const incM = text.match(/^[ \t]*!include\s+\S*templates\/(style\.puml|themes\/([\w./-]+?)\.puml)/im);
+    if (incM) {
+      theme = /^style\.puml$/i.test(incM[1]) ? "classic_ivory" : (incM[2] || "classic_ivory").split("/").pop().toLowerCase();
+    }
+    let title = S(fallbackId || "未命名模型");
+    const tm = text.match(/^[ \t]*title[ \t]+(.+?)[ \t]*$/im);
+    if (tm) {
+      const c = tm[1].replace(/<[^>]+>/g, "").trim().replace(/^["']|["']$/g, "");
+      if (c) title = c;
+    } else {
+      const rm = text.match(/^[ \t]*\*(?:\[[^\]]*\])?[ \t]+(.+?)[ \t]*$/m);
+      if (rm) {
+        const c = rm[1].replace(/<[^>]+>/g, "").trim().replace(/^["']|["']$/g, "");
+        if (c) title = c;
+      }
+    }
+    const low = text.toLowerCase();
+    let diagram_type = "component";
+    if (low.includes("@startwbs")) diagram_type = "wbs";
+    else if (low.includes("@startmindmap")) diagram_type = "mindmap";
+    else if (low.includes("@startgantt")) diagram_type = "gantt";
+    else if (low.includes("@startebnf")) diagram_type = "ebnf";
+    else if (low.includes("@startnwdiag") || /^[ \t]*nwdiag[ \t]*\{/m.test(low)) diagram_type = "nwdiag";
+    else if (low.includes("@startsalt") || /^[ \t]*salt\b/m.test(low)) diagram_type = "chart";
+    else if (low.includes("@startjson") || /^[ \t]*json[ \t]+\w+/m.test(low)) diagram_type = "json";
+    else if (/^[ \t]*(?:clock|robust|concise)[ \t]+/m.test(low)) diagram_type = "timing";
+    else if (/^[ \t]*(?:class|interface|enum|abstract)[ \t]+/m.test(low)) diagram_type = "class";
+    else if (/^[ \t]*state[ \t]+|^[ \t]*\[\*\][ \t]*--?>/m.test(low)) diagram_type = "state";
+    else if (/^[ \t]*start[ \t]*$|^[ \t]*:[^;\n]+;/m.test(text)) diagram_type = "activity";
+    else if (/^[ \t]*(?:participant|actor|boundary|control|entity)\b|->|-->/m.test(text)) diagram_type = "sequence";
+    return { theme, title, diagram_type };
+  }
+
+  function applyThemeDirectiveToPuml(rawPuml, themeId, themeMeta) {
+    let text = S(rawPuml).replace(/\r\n/g, "\n");
+    const tid = S(themeId || "classic_ivory").trim().toLowerCase();
+    const rel = (themeMeta && themeMeta.rel_path) || (tid === "classic_ivory" ? "templates/style.puml" : `templates/themes/${tid}.puml`);
+    const incLine = `!include ${rel}`;
+    if (/^\s*@startebnf\b/im.test(text) && themeMeta && themeMeta.palette) {
+      const p = themeMeta.palette;
+      const st = `<style>\ndocument { BackGroundColor ${p.canvas_bg || "#FAF8F3"} }\nebnf { BackGroundColor ${p.card_bg || "#FFFFFF"}; LineColor ${p.accent || "#211551"}; FontColor ${p.fg || "#1B1836"}; LineThickness 1.4 }\ntitle { FontColor ${p.title_fg || p.fg || "#1B1836"}; FontSize 17; FontStyle bold }\n</style>`;
+      if (/<\s*style\s*>[\s\S]*?<\s*\/\s*style\s*>/i.test(text)) {
+        return text.replace(/<\s*style\s*>[\s\S]*?<\s*\/\s*style\s*>/i, st);
+      }
+      return text.replace(/^(\s*@startebnf\b[^\n]*)/im, `$1\n${st}`);
+    }
+    const incRe = /^[ \t]*!include\s+\S*templates\/(?:style\.puml|themes\/[\w./-]+?\.puml)[ \t]*$/im;
+    if (incRe.test(text)) {
+      return text.replace(incRe, incLine);
+    }
+    if (START_RE.test(text)) {
+      return text.replace(/^(\s*@start\w+\b[^\n]*)/im, `$1\n${incLine}`);
+    }
+    return `${incLine}\n${text}`;
+  }
+
   root.AutoPlantWeb = {
     parseYamlLite, compileYamlModelToPuml, buildSelfContainedPuml, beautifySvg, synthesizeStyleBlock,
+    extractPumlMeta, applyThemeDirectiveToPuml,
   };
 })(typeof window !== "undefined" ? window : globalThis);

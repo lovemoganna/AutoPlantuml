@@ -1,39 +1,5 @@
 @startjson
-<style>
-document {
-  BackGroundColor #FFFFFF
-  Margin 12
-}
-jsonDiagram {
-  node {
-    BackgroundColor #FFFFFF
-    LineColor #CBD5E1
-    FontName "Noto Sans SC"
-    FontColor #0F172A
-    FontSize 13
-    FontStyle normal
-    RoundCorner 10
-    Padding 8
-    LineThickness 1.3
-    LineStyle solid
-    separator {
-      LineThickness 1
-      LineColor #E2E8F0
-      LineStyle solid
-    }
-  }
-  arrow {
-    LineColor #3B82F6
-    LineThickness 1.4
-    LineStyle solid
-  }
-  highlight {
-    BackgroundColor #DBEAFE
-    FontColor #1E3A8A
-    FontStyle bold
-  }
-}
-</style>
+!include templates/style.puml
 #highlight "1" / "hr"
 {
     "用户意图": {

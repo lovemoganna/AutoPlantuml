@@ -1,5 +1,5 @@
 @startsalt
-!include templates/themes/tech_slate.puml
+!include templates/style.puml
 title DiagramLoop｜知识资产复利与长期维护成本评估矩阵
 {
   "知识资产 ID: km_metrics_compounding_roi  ·  版本: v1.0.0  ·  计量单位: 多维基准指标 (人时/错误率/复用率/维护成本)"

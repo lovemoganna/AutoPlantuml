@@ -97,7 +97,19 @@ def compile_native_puml_with_theme(
         r"(?mi)^\s*!include\s+[^\r\n]*templates/(?:style\.puml|themes/[a-zA-Z0-9_./-]+\.puml)\s*$\n?",
         "",
         body,
-    )
+    ).strip()
+
+    if tag == "ebnf":
+        pal = theme_rec.get("palette", {})
+        body = re.sub(r"(?is)<\s*style\s*>.*?<\s*/\s*style\s*>\s*", "", body).strip()
+        ebnf_style = "\n".join([
+            "<style>",
+            f"document {{ BackGroundColor {pal.get('canvas_bg', '#FAF8F5')} }}",
+            f"ebnf {{ BackGroundColor {pal.get('card_bg', '#FFFFFF')}; LineColor {pal.get('accent', '#B45309')}; FontColor {pal.get('fg', '#1C1917')}; LineThickness 1.4 }}",
+            f"title {{ FontColor {pal.get('title_fg', pal.get('fg', '#1C1917'))}; FontSize 17; FontStyle bold }}",
+            "</style>",
+        ])
+        return f"@startebnf\n{ebnf_style}\n{body}\n@endebnf"
 
     if tag in ("wbs", "mindmap"):
         body = _LEGACY_TREE_BG_RE.sub("", body)

@@ -138,7 +138,12 @@ async def process_diagram_loop_models(settings: Settings, artifacts_list: List[D
     if not models_dir.exists():
         return
         
-    model_files = sorted(list(models_dir.glob("*.yaml")) + list(models_dir.glob("*.json")))
+    model_files = sorted(
+        list(models_dir.glob("*.yaml"))
+        + list(models_dir.glob("*.yml"))
+        + list(models_dir.glob("*.json"))
+        + list(models_dir.glob("*.puml"))
+    )
     for mf in model_files:
         try:
             res = engine.process_model_file(mf, output_dir=output_dir, puml_dir=puml_dir, include_dual=True)

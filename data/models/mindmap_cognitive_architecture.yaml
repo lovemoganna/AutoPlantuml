@@ -2,7 +2,7 @@ id: km_cognitive_architecture_mindmap
 title: DiagramLoop｜自适应认知智能体架构分类学 (MindMap)
 version: 1.0.0
 diagram_type: mindmap
-theme: nord_light
+theme: classic_ivory
 
 metadata:
   source: Cognitive Agent Systems Handbook 2026

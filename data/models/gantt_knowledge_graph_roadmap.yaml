@@ -2,7 +2,7 @@ id: km_kg_evolution_roadmap
 title: "DiagramLoop｜行业知识图谱本体演化与认知对齐工程路线图"
 version: "1.0.0"
 diagram_type: "gantt"
-theme: "tech_slate"
+theme: classic_ivory
 
 metadata:
   source: "Cognitive Knowledge Engineering PMO 2026 Roadmap"

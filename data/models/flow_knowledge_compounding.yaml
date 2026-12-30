@@ -2,7 +2,7 @@ id: km_flow_compounding
 title: "DiagramLoop｜知识资产复利工作流与闭环演进"
 version: "1.0.0"
 diagram_type: "activity"
-theme: "tech_slate"
+theme: classic_ivory
 
 metadata:
   source: "DiagramLoop Architecture Whitepaper 2026"

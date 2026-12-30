@@ -2,7 +2,7 @@ id: km_zerotrust_mesh_nwdiag
 title: DiagramLoop｜零信任微隔离与多网格物理网络拓扑 (nwdiag)
 version: 1.0.0
 diagram_type: nwdiag
-theme: tech_slate
+theme: classic_ivory
 
 metadata:
   source: Cloud-Native Zero-Trust Security Specification 2026

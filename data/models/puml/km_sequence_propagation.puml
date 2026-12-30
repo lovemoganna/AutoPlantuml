@@ -1,5 +1,5 @@
 @startuml
-!include templates/themes/linear_indigo.puml
+!include templates/style.puml
 !include templates/components/common_macros.puml
 title DiagramLoop｜知识模型变更传播与自动化验证时序
 $model_meta("km_sequence_propagation", "1.0.0", "2026-11-07")

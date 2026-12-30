@@ -2,7 +2,7 @@ id: km_ddd_knowledge_mesh
 title: DiagramLoop｜领域驱动设计 (DDD) 知识网格与事件驱动聚合根模型 (Class)
 version: 1.0.0
 diagram_type: class
-theme: tech_slate
+theme: classic_ivory
 
 metadata:
   source: Domain-Driven Tactical Architecture Specification 2026

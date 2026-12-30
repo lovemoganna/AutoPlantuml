@@ -2,7 +2,12 @@ id: km_zerotrust_rag
 title: "DiagramLoop｜企业私有大模型 RAG 零信任数据流拓扑架构"
 version: "1.0.0"
 diagram_type: "component"
-theme: "nord_light"
+theme: classic_ivory
+
+layout:
+  direction: tb
+  routing: polyline
+  compact: true
 
 metadata:
   source: "Enterprise Zero-Trust AI Reference Architecture 2026"

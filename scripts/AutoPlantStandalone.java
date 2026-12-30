@@ -9,6 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -142,6 +143,8 @@ public class AutoPlantStandalone {
 
     private static Map<String, ThemeSpec> loadThemes(Path root) throws IOException {
         Map<String, ThemeSpec> map = new LinkedHashMap<>();
+        map.put("classic_ivory", new ThemeSpec("classic_ivory", "默认样式 · 暖纸象牙 (style.puml)", "templates/style.puml", null,
+                true, false, "#FAF8F3", "#FFFFFF", "#F4F1E9", "#CFC9B8", "#211551", "#1B1836", "#1B1836", "#F1EEE6"));
         map.put("nord_light", new ThemeSpec("nord_light", "极地白 (Nord Light)", "templates/themes/nord_light.puml", null,
                 true, false, "#FFFFFF", "#FFFFFF", "#F8FAFC", "#CBD5E1", "#2563EB", "#0F172A", "#0F172A", "#DBEAFE"));
         map.put("tech_slate", new ThemeSpec("tech_slate", "岩板黑 (Tech Slate)", "templates/themes/tech_slate.puml", null,
@@ -156,8 +159,6 @@ public class AutoPlantStandalone {
                 true, true, "#0F0E17", "#1D1A2E", "#161424", "#3D375E", "#A78BFA", "#F3F1FA", "#F3F1FA", "#2E2654"));
         map.put("tokyo_night", new ThemeSpec("tokyo_night", "东京夜幕 (Tokyo Night)", "templates/themes/tokyo_night.puml", null,
                 true, true, "#16161E", "#1F2335", "#1A1B26", "#414868", "#7AA2F7", "#EAEFFF", "#EAEFFF", "#2D3F76"));
-        map.put("classic_ivory", new ThemeSpec("classic_ivory", "暖纸象牙 (Warm Ivory)", "templates/style.puml", null,
-                true, false, "#FAF8F5", "#FFFFFF", "#F3EFE8", "#D6D0C4", "#B45309", "#1C1917", "#1C1917", "#FEF3C7"));
 
         Path customDir = root.resolve("templates/themes/custom");
         if (Files.isDirectory(customDir)) {
@@ -409,8 +410,8 @@ public class AutoPlantStandalone {
             if (ms.reset().find()) {
                 return normalized;
             }
-            ThemeSpec ivory = new ThemeSpec("classic_ivory", "Warm Ivory", "templates/style.puml", null,
-                    true, false, "#FAF8F5", "#FFFFFF", "#F3EFE8", "#D6D0C4", "#B45309", "#1C1917", "#1C1917", "#FEF3C7");
+            ThemeSpec ivory = new ThemeSpec("classic_ivory", "默认样式 · 暖纸象牙 (style.puml)", "templates/style.puml", null,
+                    true, false, "#FAF8F3", "#FFFFFF", "#F4F1E9", "#CFC9B8", "#211551", "#1B1836", "#1B1836", "#F1EEE6");
             return applyThemeToPuml(rawPuml, category, ivory);
         }
 
@@ -482,22 +483,26 @@ public class AutoPlantStandalone {
         if (svg.contains("data-ap-beautified=\"1\"")) return svg;
         svg = svg.replaceAll("font-family=\"[^\"]*\"", "font-family=\"" + MODERN_FONT_STACK + "\"");
 
-        String head = svg.substring(0, Math.min(svg.length(), 2600));
+        int defsEnd = svg.indexOf("</defs>");
+        int bodyStart = defsEnd >= 0 ? defsEnd : 0;
+        String bodyHead = svg.substring(bodyStart, Math.min(svg.length(), bodyStart + 3600));
+        String head = svg.substring(0, Math.min(svg.length(), 900)) + bodyHead;
         String bg = "#FFFFFF";
         Matcher ms = STYLE_BG_RE.matcher(svg.substring(0, Math.min(svg.length(), 600)));
         if (ms.find()) {
             bg = ms.group(1).toUpperCase(Locale.ROOT);
         } else {
-            Matcher mr = FIRST_BG_RECT_RE.matcher(head);
+            Matcher mr = FIRST_BG_RECT_RE.matcher(bodyHead);
             if (mr.find()) bg = mr.group(1).toUpperCase(Locale.ROOT);
         }
         if ("#FFFFFF".equals(bg)) {
-            Matcher mr = FIRST_BG_RECT_RE.matcher(head);
+            Matcher mr = FIRST_BG_RECT_RE.matcher(bodyHead);
             if (mr.find() && !"#FFFFFF".equalsIgnoreCase(mr.group(1))) bg = mr.group(1).toUpperCase(Locale.ROOT);
             else if (head.contains("fill=\"#0D1117\"") || head.contains("fill=\"#172130\"")) bg = "#0D1117";
             else if (head.contains("fill=\"#0F0E17\"") || head.contains("fill=\"#1D1A2E\"")) bg = "#0F0E17";
             else if (head.contains("fill=\"#16161E\"") || head.contains("fill=\"#1F2335\"")) bg = "#16161E";
             else if (head.contains("fill=\"#FCFBF8\"")) bg = "#FCFBF8";
+            else if (head.contains("fill=\"#FAF8F3\"")) bg = "#FAF8F3";
             else if (head.contains("fill=\"#FAF8F5\"")) bg = "#FAF8F5";
         }
 
@@ -517,6 +522,8 @@ public class AutoPlantStandalone {
             pillFill = mixHex(bg, "#FFFFFF", 0.075);
         } else if ("#FCFBF8".equals(bg)) {
             zoneFill = "#F3EFE6"; zoneStroke = "#C8BFAE"; pillFill = "#FFFFFF";
+        } else if ("#FAF8F3".equals(bg)) {
+            zoneFill = "#F4F1E9"; zoneStroke = "#CFC9B8"; pillFill = "#FFFFFF";
         } else if ("#FAF8F5".equals(bg)) {
             zoneFill = "#F3EFE8"; zoneStroke = "#D6D0C4"; pillFill = "#FCFBF9";
         } else if (!"#FFFFFF".equals(bg)) {
@@ -541,6 +548,11 @@ public class AutoPlantStandalone {
             svg = svg.replace("fill=\"#FEFECE\"", "fill=\"#FFFFFF\"").replace("fill=\"#fefece\"", "fill=\"#FFFFFF\"");
         }
 
+        // Strip any interactive SVG scripts or 0.3 ghost opacity styles so offline SVGs & <img> previews render at 100% opacity
+        svg = svg.replaceAll("(?is)<script\\b[^>]*>.*?</script>", "");
+        svg = svg.replaceAll("(?is)<script\\b[^>]*/>", "");
+        svg = svg.replaceAll("(?is)<style\\b[^>]*>[^<]*(?:\\.elem,\\s*\\.link\\s*\\{\\s*opacity:\\s*0\\.3|data-mouse-over-selected|path:hover\\s*\\{).*?</style>", "");
+
         Matcher cm = CLUSTER_RECT_RE.matcher(svg);
         StringBuffer csb = new StringBuffer();
         while (cm.find()) {
@@ -561,14 +573,28 @@ public class AutoPlantStandalone {
             int nw = (int) Math.round(Double.parseDouble(vbm.group(3)) + 48);
             int nh = (int) Math.round(Double.parseDouble(vbm.group(4)) + 40);
             svg = VIEWBOX_RE.matcher(svg).replaceFirst("viewBox=\"" + nx + " " + ny + " " + nw + " " + nh + "\"");
-            svg = svg.replaceFirst("\\bwidth=\"\\d+(?:\\.\\d+)?px\"", "width=\"" + nw + "px\"");
-            svg = svg.replaceFirst("\\bheight=\"\\d+(?:\\.\\d+)?px\"", "height=\"" + nh + "px\"");
-            svg = svg.replaceFirst("style=\"width:\\d+(?:\\.\\d+)?px;height:\\d+(?:\\.\\d+)?px;([^\"]*)\"",
-                    "style=\"width:" + nw + "px;height:" + nh + "px;background:" + bg + ";\"");
+            int openEnd = svg.indexOf('>');
+            String openTag = openEnd > 0 ? svg.substring(0, openEnd) : svg.substring(0, Math.min(svg.length(), 400));
+            if (openTag.contains("width=\"")) {
+                svg = svg.replaceFirst("\\bwidth=\"\\d+(?:\\.\\d+)?px\"", "width=\"" + nw + "px\"");
+                svg = svg.replaceFirst("\\bheight=\"\\d+(?:\\.\\d+)?px\"", "height=\"" + nh + "px\"");
+            } else {
+                svg = svg.replaceFirst("viewBox=\"", "width=\"" + nw + "px\" height=\"" + nh + "px\" viewBox=\"");
+            }
+            if (openTag.contains("style=\"width:")) {
+                svg = svg.replaceFirst("style=\"width:\\d+(?:\\.\\d+)?px;height:\\d+(?:\\.\\d+)?px;([^\"]*)\"",
+                        "style=\"width:" + nw + "px;height:" + nh + "px;background:" + bg + ";\"");
+            } else if (!openTag.contains("style=")) {
+                svg = svg.replaceFirst("viewBox=\"",
+                        "style=\"width:" + nw + "px;height:" + nh + "px;background:" + bg + ";\" viewBox=\"");
+            }
+            int defsPos = svg.indexOf("</defs>");
             Matcher fbr = FIRST_BG_RECT_RE.matcher(svg);
-            if (fbr.find() && fbr.start() < 1200) {
-                svg = fbr.replaceFirst("<rect class=\"ap-canvas-bg\" fill=\"" + bg + "\" height=\"" + nh
-                        + "\" style=\"stroke:none;stroke-width:1.0;\" width=\"" + nw + "\" x=\"" + nx + "\" y=\"" + ny + "\"/>");
+            if (fbr.find(Math.max(0, defsPos)) && fbr.start() < Math.max(1200, defsPos + 1600)) {
+                svg = svg.substring(0, fbr.start())
+                        + "<rect class=\"ap-canvas-bg\" fill=\"" + bg + "\" height=\"" + nh
+                        + "\" style=\"stroke:none;stroke-width:1.0;\" width=\"" + nw + "\" x=\"" + nx + "\" y=\"" + ny + "\"/>"
+                        + svg.substring(fbr.end());
             } else {
                 backdropTag = "<rect class=\"ap-canvas-bg\" fill=\"" + bg + "\" height=\"" + nh
                         + "\" style=\"stroke:none;\" width=\"" + nw + "\" x=\"" + nx + "\" y=\"" + ny + "\"/>";
@@ -642,20 +668,40 @@ public class AutoPlantStandalone {
         Path outDir = root.resolve("output");
 
         if (categories.contains("models")) {
+            Path modelsRoot = dataDir.resolve("models");
             Path pumlDir = dataDir.resolve("models/puml");
             Path modelOut = outDir.resolve("models");
-            if (Files.isDirectory(pumlDir)) {
-                try (var s = Files.list(pumlDir)) {
+            Set<String> seenModelIds = new LinkedHashSet<>();
+            if (Files.isDirectory(modelsRoot)) {
+                try (var s = Files.list(modelsRoot)) {
                     s.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".puml"))
                             .sorted()
                             .forEach(pf -> {
                                 String stem = pf.getFileName().toString().replaceFirst("\\.puml$", "");
+                                seenModelIds.add(stem);
                                 tasks.add(new BuildTask(
                                         "models",
                                         stem,
                                         pf,
                                         modelOut.resolve(stem + ".svg"),
                                         modelOut.resolve("themes").resolve(stem + ".tech_slate.svg")));
+                            });
+                }
+            }
+            if (Files.isDirectory(pumlDir)) {
+                try (var s = Files.list(pumlDir)) {
+                    s.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".puml"))
+                            .sorted()
+                            .forEach(pf -> {
+                                String stem = pf.getFileName().toString().replaceFirst("\\.puml$", "");
+                                if (!seenModelIds.contains(stem)) {
+                                    tasks.add(new BuildTask(
+                                            "models",
+                                            stem,
+                                            pf,
+                                            modelOut.resolve(stem + ".svg"),
+                                            modelOut.resolve("themes").resolve(stem + ".tech_slate.svg")));
+                                }
                             });
                 }
             }

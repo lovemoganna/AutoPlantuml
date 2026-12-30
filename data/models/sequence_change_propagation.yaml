@@ -2,7 +2,7 @@ id: km_sequence_propagation
 title: "DiagramLoop｜知识模型变更传播与自动化验证时序"
 version: "1.0.0"
 diagram_type: "sequence"
-theme: linear_indigo
+theme: classic_ivory
 
 metadata:
   source: "Continuous Knowledge Integration (CKI) Specification"

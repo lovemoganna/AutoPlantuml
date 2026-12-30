@@ -51,6 +51,7 @@
   - 必须完整覆盖 `default`、`hover`、`active/aria-pressed`、`focus-visible`、`disabled` 五态。
   - 任何控件不得在隐藏默认 `outline` 后缺失替代焦点指示：普通按钮、卡片（`.asset-card:focus-visible`）、分栏手柄（`.split-sash:focus-visible`）、对比滑块（`.cw-stage:focus-visible`）与输入框/下拉框均呈现 ≥ 3.0:1 实色 `--ring` 焦点指示，源码编辑区与复选框标签使用 `:focus-within` 实色 `--ring` 焦点环。
   - 静态托管环境（`html[data-static-host="true"]`，如 GitHub Pages）通过前端自包含编译器（`web_compiler.js`：YAML 子集解析、12 类模型转 PlantUML、主题与公共宏内联及客户端 SVG 矢量美化）启用完整的网页端「批量导入 `.puml/.yaml/.json` → 统一主题批量编译 → 新建/克隆/编辑保存并渲染 → `.zip` 归档导出」闭环，并提供 `云端 Kroki HTTPS` / `自定义编译端点 (CORS + Private Network Access)` / `离线极速换肤` 三档引擎与外发边界提示；同时仅隐藏严格依赖服务端磁盘 mtime 缓存或 Graphviz 后端重排的专属控件（`#rowBuildCache`、`#btnOptimizeLayout`、`#studioLayoutSelect` 及未修改内置示例上的删除按钮），确保所有可见按钮 100% 真实可执行。
+  - **PlantUML 原生一等公民与默认 `templates/style.puml` 主题契约**：全库 6 大分类 23 幅图表、12 类启动模板、构建面板与新建弹窗默认统一采用 `templates/style.puml`（`classic_ivory` 暖纸象牙 `#FAF8F3`）。「新建知识模型」默认处于 `PlantUML 语法` 模式（可直接创建零 `.yaml` 依赖的纯 `.puml` 模型，亦支持按需切换至 `YAML 模型`）；编辑台严禁弹出强制切回 YAML 的警告横幅，在 `PlantUML` 标签页执行保存、主题切换或排版优化时直接作用于 PlantUML 源码并持久化为权威源，批量构建不得用旧 YAML 覆盖用户已保存的 PlantUML 修改。
 - **键盘导航与 ARIA 语义**：
   - 所有 `role="tablist"` 组件（图库分类栏、编辑器源码标签、移动端画布/源码切换栏）支持 `ArrowLeft` / `ArrowRight` / `Home` / `End` 循环切换焦点并激活对应标签；阅读器导出菜单（`#qlMoreMenu[role="menu"]`）打开时自动聚焦首项并支持 `ArrowUp` / `ArrowDown` / `Home` / `End` 键盘巡航。
   - 画廊卡片（`.asset-card`）与目录清单行（`.asset-row`）均具备 `tabindex="0"` 键盘可达性，支持 `Enter` / `Space` 打开全屏阅读器、`Ctrl/Cmd + Enter` 直达编辑台；卡片默认静止态不强制渲染刺眼红框，仅在键盘导航激活或 `:focus-visible` 时高亮选中环。

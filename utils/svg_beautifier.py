@@ -57,18 +57,20 @@ def _rel_lum(h: str) -> float:
 def _detect_canvas_palette(svg: str) -> Tuple[str, bool, str, str, str, str]:
     """Return (canvas_bg, is_dark, zone_fill, zone_stroke, pill_fill, pill_stroke)."""
     bg = "#FFFFFF"
+    defs_end = svg.find("</defs>")
+    body_head = svg[defs_end : defs_end + 3600] if defs_end >= 0 else svg[:3600]
     m_style = _STYLE_BG_RE.search(svg[:600])
     if m_style:
         bg = m_style.group(1).upper()
     else:
-        m_rect = _FIRST_BG_RECT_RE.search(svg[:900])
+        m_rect = _FIRST_BG_RECT_RE.search(body_head)
         if m_rect:
             bg = m_rect.group(1).upper()
 
     # Sub-diagrams like @startebnf emit background:#FFFFFF on root <svg> even when dark/custom theme styles cards
-    head_early = svg[:2600]
+    head_early = svg[:900] + body_head
     if bg == "#FFFFFF":
-        m_first_rect = _FIRST_BG_RECT_RE.search(head_early)
+        m_first_rect = _FIRST_BG_RECT_RE.search(body_head)
         if m_first_rect and m_first_rect.group(1).upper() != "#FFFFFF":
             bg = m_first_rect.group(1).upper()
         elif 'fill="#0D1117"' in head_early or 'fill="#172130"' in head_early:
@@ -79,6 +81,8 @@ def _detect_canvas_palette(svg: str) -> Tuple[str, bool, str, str, str, str]:
             bg = "#16161E"
         elif 'fill="#FCFBF8"' in head_early:
             bg = "#FCFBF8"
+        elif 'fill="#FAF8F3"' in head_early:
+            bg = "#FAF8F3"
         elif 'fill="#FAF8F5"' in head_early:
             bg = "#FAF8F5"
 
@@ -90,6 +94,8 @@ def _detect_canvas_palette(svg: str) -> Tuple[str, bool, str, str, str, str]:
         return "#16161E", True, "#1A1B26", "#3B4261", "#1F2335", "#414868"
     if bg == "#FCFBF8":
         return "#FCFBF8", False, "#F3EFE6", "#C8BFAE", "#FFFFFF", "#DFD9CA"
+    if bg == "#FAF8F3":
+        return "#FAF8F3", False, "#F4F1E9", "#CFC9B8", "#FFFFFF", "#DFD9CA"
     if bg in ("#FAF8F5", "#FDFBF4", "#F6F3EC"):
         return "#FAF8F5", False, "#F3EFE8", "#D6D0C4", "#FCFBF9", "#E5E0D5"
 
@@ -294,23 +300,58 @@ def _build_rounded_ortho_d(pts: List[Tuple[float, float]], corner_radius: float 
 
 
 def _extract_elem_boxes(svg: str) -> List[Tuple[float, float, float, float]]:
-    """Collect bounding boxes (x1, y1, x2, y2) of foreground node cards (<g id='elem_...'>)."""
+    """Collect obstacle boxes (x1, y1, x2, y2) for ALL foreground node cards and composite state borders,
+    covering component/class (<g id='elem_...'>) as well as state/activity bare <rect> cards."""
     boxes: List[Tuple[float, float, float, float]] = []
-    for em in _ELEM_GROUP_RE.finditer(svg):
-        chunk = em.group(1)
-        for rm in _CARD_RECT_RE.finditer(chunk):
-            attrs = rm.group(1)
-            xm = re.search(r'\bx="(-?\d+(?:\.\d+)?)"', attrs)
-            ym = re.search(r'\by="(-?\d+(?:\.\d+)?)"', attrs)
-            wm = re.search(r'\bwidth="(\d+(?:\.\d+)?)"', attrs)
-            hm = re.search(r'\bheight="(\d+(?:\.\d+)?)"', attrs)
-            if xm and ym and wm and hm:
-                w = float(wm.group(1))
-                h = float(hm.group(1))
-                if w > 20.0 and h > 20.0:
-                    x = float(xm.group(1))
-                    y = float(ym.group(1))
-                    boxes.append((x, y, x + w, y + h))
+    # Collect horizontal divider lines so composite state header bands (top..divider) are protected too
+    h_lines: List[Tuple[float, float, float]] = []
+    for lm in re.finditer(
+        r'<line\b[^>]*?\bx1="(-?\d+(?:\.\d+)?)"[^>]*?\bx2="(-?\d+(?:\.\d+)?)"[^>]*?\by1="(-?\d+(?:\.\d+)?)"[^>]*?\by2="(-?\d+(?:\.\d+)?)"',
+        svg,
+    ):
+        lx1, lx2, ly1, ly2 = float(lm.group(1)), float(lm.group(2)), float(lm.group(3)), float(lm.group(4))
+        if abs(ly1 - ly2) <= 0.5 and abs(lx2 - lx1) > 40.0:
+            h_lines.append((min(lx1, lx2), max(lx1, lx2), ly1))
+
+    defs_end = svg.find("</defs>")
+    scan_body = svg[defs_end:] if defs_end >= 0 else svg
+    for rm in _CARD_RECT_RE.finditer(scan_body):
+        attrs = rm.group(1)
+        if (
+            "ap-canvas-bg" in attrs
+            or "ap-zone-box" in attrs
+            or "ap-edge-pill" in attrs
+            or "ap-legend-box" in attrs
+            or 'id="_legend"' in attrs
+            or "stroke:none" in attrs
+            or "fill-opacity=" in attrs
+        ):
+            continue
+        xm = re.search(r'\bx="(-?\d+(?:\.\d+)?)"', attrs)
+        ym = re.search(r'\by="(-?\d+(?:\.\d+)?)"', attrs)
+        wm = re.search(r'\bwidth="(\d+(?:\.\d+)?)"', attrs)
+        hm = re.search(r'\bheight="(\d+(?:\.\d+)?)"', attrs)
+        if not (xm and ym and wm and hm):
+            continue
+        x = float(xm.group(1))
+        y = float(ym.group(1))
+        w = float(wm.group(1))
+        h = float(hm.group(1))
+        if w <= 18.0 or h <= 18.0:
+            continue
+        if 'fill="none"' in attrs:
+            # Composite state / group frame: protect its header band & 4 border lines while allowing inner child pills
+            header_y2 = y + 2.0
+            for lx1, lx2, ly in h_lines:
+                if abs(lx1 - x) <= 2.0 and abs(lx2 - (x + w)) <= 2.0 and 14.0 <= (ly - y) <= 42.0:
+                    header_y2 = ly
+                    break
+            boxes.append((x, y, x + w, header_y2))
+            boxes.append((x, y + h - 2.0, x + w, y + h))
+            boxes.append((x, y, x + 2.0, y + h))
+            boxes.append((x + w - 2.0, y, x + w, y + h))
+        elif w <= 520.0 and h <= 240.0:
+            boxes.append((x, y, x + w, y + h))
     return boxes
 
 
@@ -329,34 +370,51 @@ def _box_overlap_area(
 def _solve_pill_decollision(
     pill: Tuple[float, float, float, float],
     elem_boxes: List[Tuple[float, float, float, float]],
-    margin: float = 5.0,
+    margin: float = 3.5,
 ) -> Tuple[float, float]:
-    """Return minimal (dx, dy) displacement so edge label pill clears all node cards."""
+    """Return minimal (dx, dy) displacement so edge label pill clears all node cards & composite borders."""
     if not elem_boxes:
         return 0.0, 0.0
-    total_ov = sum(_box_overlap_area(pill, eb) for eb in elem_boxes)
-    if total_ov <= 4.0:
+    pad_guard = 1.5
+    padded_boxes = [(b[0] - pad_guard, b[1] - pad_guard, b[2] + pad_guard, b[3] + pad_guard) for b in elem_boxes]
+    total_ov = sum(_box_overlap_area(pill, pb) for pb in padded_boxes)
+    if total_ov <= 0.5:
         return 0.0, 0.0
 
     px1, py1, px2, py2 = pill
+    ph = py2 - py1
     candidates: List[Tuple[float, float]] = [(0.0, 0.0)]
+    nearby_boxes: List[Tuple[float, float, float, float]] = []
     for ex1, ey1, ex2, ey2 in elem_boxes:
-        if _box_overlap_area(pill, (ex1, ey1, ex2, ey2)) > 4.0:
-            candidates.append((0.0, (ey1 - margin) - py2))  # nudge above card
-            candidates.append((0.0, (ey2 + margin) - py1))  # nudge below card
-            candidates.append(((ex1 - margin) - px2, 0.0))  # nudge left of card
-            candidates.append(((ex2 + margin) - px1, 0.0))  # nudge right of card
+        if max(px1, ex1) - min(px2, ex2) <= 24.0 and abs(((ey1 + ey2) - (py1 + py2)) * 0.5) <= 140.0:
+            nearby_boxes.append((ex1, ey1, ex2, ey2))
+        if _box_overlap_area(pill, (ex1 - pad_guard, ey1 - pad_guard, ex2 + pad_guard, ey2 + pad_guard)) > 0.5:
+            for m_step in (margin, 2.2):
+                candidates.append((0.0, (ey1 - m_step) - py2))  # nudge above card
+                candidates.append((0.0, (ey2 + m_step) - py1))  # nudge below card
+                candidates.append(((ex1 - m_step) - px2, 0.0))  # nudge left of card
+                candidates.append(((ex2 + m_step) - px1, 0.0))  # nudge right of card
+
+    # Also test vertical midpoints between stacked neighbor boxes so tight rank gaps center cleanly
+    for i in range(len(nearby_boxes)):
+        for j in range(i + 1, len(nearby_boxes)):
+            b1, b2 = nearby_boxes[i], nearby_boxes[j]
+            upper, lower = (b1, b2) if b1[3] <= b2[1] else ((b2, b1) if b2[3] <= b1[1] else (None, None))
+            if upper and lower and (lower[1] - upper[3]) >= ph + 1.0:
+                mid_y1 = 0.5 * (upper[3] + lower[1] - ph)
+                candidates.append((0.0, mid_y1 - py1))
 
     best_dx, best_dy = 0.0, 0.0
-    best_score = (total_ov, 0.0)
+    best_score = (round(sum(_box_overlap_area(pill, eb) for eb in elem_boxes), 1), round(total_ov, 1), 0.0)
     for dx, dy in candidates[1:]:
-        if math.hypot(dx, dy) > 96.0:
+        if math.hypot(dx, dy) > 110.0:
             continue
         shifted = (px1 + dx, py1 + dy, px2 + dx, py2 + dy)
-        rem_ov = sum(_box_overlap_area(shifted, eb) for eb in elem_boxes)
+        hard_ov = sum(_box_overlap_area(shifted, eb) for eb in elem_boxes)
+        guard_ov = sum(_box_overlap_area(shifted, pb) for pb in padded_boxes)
         # Prefer vertical clearance so horizontal rank order stays clean
-        dist_cost = math.hypot(dx * 1.18, dy)
-        score = (round(rem_ov, 1), dist_cost)
+        dist_cost = math.hypot(dx * 1.25, dy)
+        score = (round(hard_ov, 1), round(guard_ov, 1), dist_cost)
         if score < best_score:
             best_score = score
             best_dx, best_dy = dx, dy
@@ -369,7 +427,7 @@ def _beautify_link_groups(svg: str, pill_fill: str, pill_stroke: str) -> str:
     2. Refined dashed feedback cadence (`5,4` instead of chunky `7.0,7.0`)
     3. Crisp rounded pill backdrops behind edge labels with automatic node-card de-collision
     """
-    elem_boxes = _extract_elem_boxes(svg)
+    obstacle_boxes = list(_extract_elem_boxes(svg))
 
     def _process_group(m: re.Match) -> str:
         open_tag, body, close_tag = m.group(1), m.group(2), m.group(3)
@@ -447,9 +505,10 @@ def _beautify_link_groups(svg: str, pill_fill: str, pill_stroke: str) -> str:
                     py = cy1 - 2.5
                     pw = bw + 11.0
                     ph = bh + 5.0
-                    dx, dy = _solve_pill_decollision((px, py, px + pw, py + ph), elem_boxes)
+                    dx, dy = _solve_pill_decollision((px, py, px + pw, py + ph), obstacle_boxes)
                     px += dx
                     py += dy
+                    obstacle_boxes.append((px, py, px + pw, py + ph))
                     if abs(dx) > 0.2 or abs(dy) > 0.2:
                         for m_idx in members:
                             t_st, t_en, _x1, _y1, _x2, _y2 = text_spans[m_idx]
@@ -536,6 +595,15 @@ def beautify_plantuml_svg(svg: str) -> str:
     if ">Syntax Error" in svg or "Cannot include " in svg:
         return svg
 
+    # 0. Strip interactive SVG <script> tags, external CDN script refs, and 0.3 ghost opacity styles
+    svg = re.sub(r"(?is)<script\b[^>]*>.*?</script>", "", svg)
+    svg = re.sub(r"(?is)<script\b[^>]*/>", "", svg)
+    svg = re.sub(
+        r"(?is)<style\b[^>]*>[^<]*(?:\.elem,\s*\.link\s*\{\s*opacity:\s*0\.3|data-mouse-over-selected|path:hover\s*\{).*?</style>",
+        "",
+        svg,
+    )
+
     # 1. Normalize CJK + Latin modern font stack
     svg = re.sub(
         r'font-family="[^"]*"',
@@ -582,21 +650,40 @@ def beautify_plantuml_svg(svg: str) -> str:
         new_h = int(round(orig_h + pad_y * 2))
 
         svg = _VIEWBOX_RE.sub(f'viewBox="{new_x} {new_y} {new_w} {new_h}"', svg, count=1)
-        svg = re.sub(r'\bwidth="\d+(?:\.\d+)?px"', f'width="{new_w}px"', svg, count=1)
-        svg = re.sub(r'\bheight="\d+(?:\.\d+)?px"', f'height="{new_h}px"', svg, count=1)
-        svg = re.sub(
-            r"style=\"width:\d+(?:\.\d+)?px;height:\d+(?:\.\d+)?px;([^\"]*)\"",
-            f'style="width:{new_w}px;height:{new_h}px;background:{canvas_bg};"',
-            svg,
-            count=1,
-        )
-
-        if _FIRST_BG_RECT_RE.search(svg[:1100]):
-            svg = _FIRST_BG_RECT_RE.sub(
-                f'<rect class="ap-canvas-bg" fill="{canvas_bg}" height="{new_h}" '
-                f'style="stroke:none;stroke-width:1.0;" width="{new_w}" x="{new_x}" y="{new_y}"/>',
+        open_svg_end = svg.find(">")
+        open_svg_tag = svg[:open_svg_end] if open_svg_end > 0 else svg[:400]
+        if 'width="' in open_svg_tag:
+            svg = re.sub(r'\bwidth="\d+(?:\.\d+)?px"', f'width="{new_w}px"', svg, count=1)
+            svg = re.sub(r'\bheight="\d+(?:\.\d+)?px"', f'height="{new_h}px"', svg, count=1)
+        else:
+            svg = svg.replace(
+                'viewBox="',
+                f'width="{new_w}px" height="{new_h}px" viewBox="',
+                1,
+            )
+        if 'style="width:' in open_svg_tag:
+            svg = re.sub(
+                r"style=\"width:\d+(?:\.\d+)?px;height:\d+(?:\.\d+)?px;([^\"]*)\"",
+                f'style="width:{new_w}px;height:{new_h}px;background:{canvas_bg};"',
                 svg,
                 count=1,
+            )
+        elif "style=" not in open_svg_tag:
+            svg = svg.replace(
+                'viewBox="',
+                f'style="width:{new_w}px;height:{new_h}px;background:{canvas_bg};" viewBox="',
+                1,
+            )
+
+        defs_pos = svg.find("</defs>")
+        search_from = defs_pos if defs_pos >= 0 else 0
+        m_bg_rect = _FIRST_BG_RECT_RE.search(svg, pos=search_from, endpos=search_from + 1600)
+        if m_bg_rect:
+            svg = (
+                svg[: m_bg_rect.start()]
+                + f'<rect class="ap-canvas-bg" fill="{canvas_bg}" height="{new_h}" '
+                f'style="stroke:none;stroke-width:1.0;" width="{new_w}" x="{new_x}" y="{new_y}"/>'
+                + svg[m_bg_rect.end() :]
             )
         else:
             backdrop_rect_tag = (

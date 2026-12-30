@@ -63,7 +63,28 @@ def is_dark_hex(hex_color: str) -> bool:
     return relative_luminance(hex_color) < 0.22
 
 
+DEFAULT_THEME_ID = "classic_ivory"
+
 BUILTIN_THEMES: List[Dict[str, Any]] = [
+    {
+        "id": "classic_ivory",
+        "name": "暖纸象牙",
+        "label": "默认样式 · 暖纸象牙 (style.puml)",
+        "rel_path": "templates/style.puml",
+        "builtin": True,
+        "is_dark": False,
+        "is_ivory": True,
+        "palette": {
+            "canvas_bg": "#FAF8F3",
+            "card_bg": "#FFFFFF",
+            "zone_bg": "#F4F1E9",
+            "border": "#CFC9B8",
+            "accent": "#211551",
+            "fg": "#1B1836",
+            "title_fg": "#1B1836",
+            "highlight_bg": "#F1EEE6",
+        },
+    },
     {
         "id": "nord_light",
         "name": "极地白",
@@ -195,25 +216,6 @@ BUILTIN_THEMES: List[Dict[str, Any]] = [
             "fg": "#EAEFFF",
             "title_fg": "#EAEFFF",
             "highlight_bg": "#2D3F76",
-        },
-    },
-    {
-        "id": "classic_ivory",
-        "name": "暖纸象牙",
-        "label": "暖纸象牙 (Warm Ivory)",
-        "rel_path": "templates/style.puml",
-        "builtin": True,
-        "is_dark": False,
-        "is_ivory": True,
-        "palette": {
-            "canvas_bg": "#FAF8F5",
-            "card_bg": "#FFFFFF",
-            "zone_bg": "#F3EFE8",
-            "border": "#D6D0C4",
-            "accent": "#B45309",
-            "fg": "#1C1917",
-            "title_fg": "#1C1917",
-            "highlight_bg": "#FEF3C7",
         },
     },
 ]
@@ -612,7 +614,9 @@ class ThemeRegistry:
         return [*BUILTIN_THEMES, *self._read_custom_records()]
 
     def get_theme(self, theme_key: Optional[str]) -> Dict[str, Any]:
-        key = (theme_key or "nord_light").strip()
+        key = (theme_key or DEFAULT_THEME_ID).strip().lower()
+        if key in ("", "auto", "default", "style", "style.puml", "templates/style.puml"):
+            key = DEFAULT_THEME_ID
         for t in self.list_themes():
             if t["id"] == key:
                 return t
