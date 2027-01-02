@@ -2427,7 +2427,7 @@
         prompt.classList.remove("hidden");
       }
     } else {
-      const vis = getPreviewVisual(it, true, true);
+      const vis = getPreviewVisual(it, true, state.appearance !== "dark");
       const isDark = vis.isDark;
       const isIvory = vis.isIvory;
       const canFlipSingle = Boolean(it.has_dual_themes || it.dark_svg_url);
@@ -5679,7 +5679,7 @@
     $("stExportPng")?.addEventListener("click", () => {
       const it = getItem(state.activeUid);
       if (!it) return;
-      const vis = getPreviewVisual(it, true, true);
+      const vis = getPreviewVisual(it, true, state.appearance !== "dark");
       const canFlipSingle = Boolean(it.has_dual_themes || it.dark_svg_url);
       const themeSuffix = canFlipSingle && vis.themeKey ? `.${vis.themeKey}` : "";
       exportSvgToPng(
@@ -5692,7 +5692,7 @@
     $("stSingleFlipTheme")?.addEventListener("click", () => {
       const it = getItem(state.activeUid);
       if (!it || !(it.has_dual_themes || it.dark_svg_url)) return;
-      const curVis = getPreviewVisual(it, true, true);
+      const curVis = getPreviewVisual(it, true, state.appearance !== "dark");
       state.plateThemeOverrides[it.uid] = curVis.isDark ? "light" : "dark";
       renderStudioBoards();
     });
